@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Crosshair, Flag, Loader2, Pause, Play, Radio, Repeat, Skull, Square, Swords, Zap } from "lucide-react";
-import { BUILTIN_PRESETS, GAMES, type LiveState, type MatchState, type MatchPhase, type Team } from "@rcon/shared";
+import { BUILTIN_PRESETS, GAMES, type LiveState, type MatchState, type Team } from "@rcon/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,16 +15,7 @@ import { SideBadge, teamColor } from "@/components/team";
 import { api, type ServerView } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
-
-const PHASE_LABEL: Record<MatchPhase, string> = {
-  warmup: "Warmup · waiting for !ready",
-  knife: "Knife round",
-  "knife-choice": "Knife winner chooses side",
-  live: "Live",
-  halftime: "Halftime · waiting for !ready",
-  paused: "Paused",
-  ended: "Ended",
-};
+import { useT, type TKey } from "@/lib/i18n";
 
 export function useLive(serverId: number) {
   return useQuery({ queryKey: ["live", serverId], queryFn: () => api.live(serverId) });
@@ -38,6 +29,7 @@ export function MatchPanel({ server }: { server: ServerView }) {
   const match = useMatch(server.id);
   const live = useLive(server.id);
   const m = match.data;
+  const { t } = useT();
 
   return (
     <div className="grid gap-4">
@@ -45,8 +37,7 @@ export function MatchPanel({ server }: { server: ServerView }) {
         <Alert>
           <Radio />
           <AlertDescription>
-            Live logs are off for this server. Turn them on (toggle in the header) so players can use !ready, !pause and !switch and the panel can follow the
-            score. Without logs you can still start, force-start and end matches from here.
+            {t("match.logsOff")}
           </AlertDescription>
         </Alert>
       )}
@@ -71,6 +62,7 @@ function StartMatch({ server, last }: { server: ServerView; last: MatchState | n
   const [ready, setReady] = useState(builtin?.players ?? 10);
   const [knife, setKnife] = useState(server.game === "cs2");
   const [password, setPassword] = useState("");
+  const { t } = useT();
 
   useEffect(() => {
     if (builtin?.players) setReady(builtin.players);
@@ -89,13 +81,13 @@ function StartMatch({ server, last }: { server: ServerView; last: MatchState | n
         knife: server.game === "cs2" && knife,
         password: password || undefined,
       }),
-    onSuccess: () => toast.success("Match created. Players type !ready in chat"),
+    onSuccess: () => toast.success(t("match.created")),
     onError: (e) => toast.error((e as Error).message),
   });
 
   const apply = useMutation({
     mutationFn: (id: string) => api.applyPreset(server.id, id),
-    onSuccess: (r) => (r.ok ? toast.success("Preset applied") : toast.error(r.results.find((x) => !x.ok)?.error ?? "Failed")),
+    onSuccess: (r) => (r.ok ? toast.success(t("match.presetApplied")) : toast.error(r.results.find((x) => !x.ok)?.error ?? t("common.failed"))),
     onError: (e) => toast.error((e as Error).message),
   });
 
@@ -104,13 +96,13 @@ function StartMatch({ server, last }: { server: ServerView; last: MatchState | n
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Swords className="size-4" /> Start a match
+            <Swords className="size-4" /> {t("match.startTitle")}
           </CardTitle>
           <CardDescription>
-            Applies the config, sets team names and waits for every player to type <span className="font-mono">!ready</span>.
+            {t("match.startDescription")} <span className="font-mono">!ready</span>.
             {last && (
               <span className="mt-1 block">
-                Last match: {last.settings.team1} {last.score1} – {last.score2} {last.settings.team2}
+                {t("match.lastMatch")} {last.settings.team1} {last.score1} – {last.score2} {last.settings.team2}
               </span>
             )}
           </CardDescription>
@@ -118,14 +110,14 @@ function StartMatch({ server, last }: { server: ServerView; last: MatchState | n
         <CardContent className="grid gap-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-2">
-              <Label>Format</Label>
+              <Label>{t("match.format")}</Label>
               <Select value={presetId} onValueChange={setPresetId}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pick a format" />
+                  <SelectValue placeholder={t("match.pickFormat")} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectLabel>Built-in</SelectLabel>
+                    <SelectLabel>{t("match.builtIn")}</SelectLabel>
                     {matchPresets.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
                         {p.name}
@@ -134,7 +126,7 @@ function StartMatch({ server, last }: { server: ServerView; last: MatchState | n
                   </SelectGroup>
                   {saved.length > 0 && (
                     <SelectGroup>
-                      <SelectLabel>My presets</SelectLabel>
+                      <SelectLabel>{t("match.myPresets")}</SelectLabel>
                       {saved.map((p) => (
                         <SelectItem key={p.id} value={`db:${p.id}`}>
                           {p.name}
@@ -147,13 +139,13 @@ function StartMatch({ server, last }: { server: ServerView; last: MatchState | n
               {builtin && <p className="text-xs text-muted-foreground">{builtin.description}</p>}
             </div>
             <div className="grid gap-2">
-              <Label>Map</Label>
+              <Label>{t("servers.map")}</Label>
               <Select value={map} onValueChange={setMap}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__keep">Keep current map</SelectItem>
+                  <SelectItem value="__keep">{t("match.keepMap")}</SelectItem>
                   {maps.map((m) => (
                     <SelectItem key={m} value={m}>
                       {m}
@@ -166,48 +158,48 @@ function StartMatch({ server, last }: { server: ServerView; last: MatchState | n
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="team1">
-                Team 1 <SideBadge side="CT" className="ml-1" />
+                {t("match.team1")} <SideBadge side="CT" className="ml-1" />
               </Label>
               <Input id="team1" value={team1} maxLength={32} onChange={(e) => setTeam1(e.target.value)} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="team2">
-                Team 2 <SideBadge side="TERRORIST" className="ml-1" />
+                {t("match.team2")} <SideBadge side="TERRORIST" className="ml-1" />
               </Label>
               <Input id="team2" value={team2} maxLength={32} onChange={(e) => setTeam2(e.target.value)} />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="grid gap-2">
-              <Label htmlFor="ready">Players to ready</Label>
+              <Label htmlFor="ready">{t("match.playersToReady")}</Label>
               <Input id="ready" type="number" min={1} max={64} value={ready} onChange={(e) => setReady(Number(e.target.value))} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="mpw">Server password</Label>
-              <Input id="mpw" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="unchanged" />
+              <Label htmlFor="mpw">{t("match.serverPassword")}</Label>
+              <Input id="mpw" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("match.unchanged")} />
             </div>
             <div className="grid gap-2">
-              <Label>Knife round</Label>
+              <Label>{t("matchPhase.knife")}</Label>
               <div className="flex h-8 items-center gap-2">
                 <Switch checked={server.game === "cs2" && knife} onCheckedChange={setKnife} disabled={server.game !== "cs2"} />
-                <span className="text-xs text-muted-foreground">{server.game === "cs2" ? "Winner picks the side" : "CS2 only (needs a plugin elsewhere)"}</span>
+                <span className="text-xs text-muted-foreground">{server.game === "cs2" ? t("match.knifeWinnerPicks") : t("match.knifeCs2Only")}</span>
               </div>
             </div>
           </div>
           <Button onClick={() => start.mutate()} disabled={!canOperate || !presetId || start.isPending} className="justify-self-start">
             {start.isPending ? <Loader2 className="animate-spin" /> : <Play />}
-            Create match
+            {t("match.create")}
           </Button>
-          {map !== "__keep" && <p className="text-xs text-muted-foreground">The panel changes the map first, waits for it to load, then applies the config.</p>}
+          {map !== "__keep" && <p className="text-xs text-muted-foreground">{t("match.mapFirst")}</p>}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Zap className="size-4" /> Quick modes
+            <Zap className="size-4" /> {t("match.quickModes")}
           </CardTitle>
-          <CardDescription>Apply a config right away, without a match.</CardDescription>
+          <CardDescription>{t("match.quickModesDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2">
           {[...matchPresets, ...otherPresets].map((p) => (
@@ -231,15 +223,16 @@ function StartMatch({ server, last }: { server: ServerView; last: MatchState | n
 
 function MatchBoard({ server, match: m }: { server: ServerView; match: MatchState }) {
   const canOperate = useCan("operator");
+  const { t } = useT();
   const control = useMutation({
     mutationFn: (a: Parameters<typeof api.matchControl>[1]) => api.matchControl(server.id, a),
     onError: (e) => toast.error((e as Error).message),
   });
   const side2 = m.team1Side === "CT" ? "TERRORIST" : "CT";
   const waiting = m.phase === "warmup" || m.phase === "halftime";
-  const btn = (action: Parameters<typeof api.matchControl>[1], label: string, Icon: typeof Play, variant: "outline" | "destructive" | "default" = "outline") => (
+  const btn = (action: Parameters<typeof api.matchControl>[1], label: TKey, Icon: typeof Play, variant: "outline" | "destructive" | "default" = "outline") => (
     <Button size="sm" variant={variant} disabled={!canOperate || control.isPending} onClick={() => control.mutate(action)}>
-      <Icon /> {label}
+      <Icon /> {t(label)}
     </Button>
   );
 
@@ -249,9 +242,9 @@ function MatchBoard({ server, match: m }: { server: ServerView; match: MatchStat
         <CardContent className="grid gap-5 py-6">
           <div className="flex items-center justify-center gap-2">
             <Badge variant={m.phase === "live" ? "default" : "secondary"} className={cn(m.phase === "live" && "animate-pulse")}>
-              {PHASE_LABEL[m.phase]}
+              {t(`matchPhase.${m.phase}`)}
             </Badge>
-            {m.half === 2 && <Badge variant="outline">2nd half</Badge>}
+            {m.half === 2 && <Badge variant="outline">{t("match.secondHalf")}</Badge>}
           </div>
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6">
             <div className="text-right">
@@ -271,7 +264,7 @@ function MatchBoard({ server, match: m }: { server: ServerView; match: MatchStat
           {waiting && (
             <div className="mx-auto grid w-full max-w-md gap-1.5">
               <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Ready</span>
+                <span>{t("match.ready")}</span>
                 <span className="font-mono">
                   {m.ready.length}/{m.settings.readyNeeded}
                 </span>
@@ -283,20 +276,20 @@ function MatchBoard({ server, match: m }: { server: ServerView; match: MatchStat
           )}
           {m.phase === "knife-choice" && m.knifeWinner && (
             <p className="text-center text-sm">
-              <span className="font-medium">{m.knifeWinner === m.team1Side ? m.settings.team1 : m.settings.team2}</span> won the knife. Waiting for{" "}
-              <span className="font-mono">!stay</span> or <span className="font-mono">!switch</span>.
+              <span className="font-medium">{m.knifeWinner === m.team1Side ? m.settings.team1 : m.settings.team2}</span> {t("match.wonKnife")}{" "}
+              <span className="font-mono">!stay</span> {t("common.or")} <span className="font-mono">!switch</span>.
             </p>
           )}
           <div className="flex flex-wrap justify-center gap-2">
-            {waiting && btn("force-start", "Force start", Play, "default")}
-            {(m.phase === "knife" || m.phase === "knife-choice") && btn("go-live", "Skip to live", Play, "default")}
-            {(m.phase === "live" || m.phase === "knife") && btn("pause", "Pause", Pause)}
-            {m.phase === "paused" && btn("unpause", "Unpause", Play, "default")}
-            {btn("swap", "Fix sides", Repeat)}
-            {btn("end", "End match", Square, "destructive")}
+            {waiting && btn("force-start", "match.forceStart", Play, "default")}
+            {(m.phase === "knife" || m.phase === "knife-choice") && btn("go-live", "match.skipToLive", Play, "default")}
+            {(m.phase === "live" || m.phase === "knife") && btn("pause", "match.pause", Pause)}
+            {m.phase === "paused" && btn("unpause", "match.unpause", Play, "default")}
+            {btn("swap", "match.fixSides", Repeat)}
+            {btn("end", "match.end", Square, "destructive")}
           </div>
           <p className="text-center text-xs text-muted-foreground">
-            Chat commands: !ready !unready !pause !tech !unpause {server.game === "cs2" && "!stay !switch"} · preset {m.settings.presetId}
+            {t("match.chatCommands")} !ready !unready !pause !tech !unpause {server.game === "cs2" && "!stay !switch"} · {t("match.preset")} {m.settings.presetId}
           </p>
         </CardContent>
       </div>
@@ -306,6 +299,7 @@ function MatchBoard({ server, match: m }: { server: ServerView; match: MatchStat
 
 function LiveBoard({ live }: { live: LiveState }) {
   const players = Object.values(live.players);
+  const { t: tr } = useT();
   const side = (t: Team) => players.filter((p) => p.team === t).sort((a, b) => b.kills - a.kills);
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_1fr_20rem]">
@@ -313,13 +307,13 @@ function LiveBoard({ live }: { live: LiveState }) {
         <Card key={t} className="gap-2 py-4">
           <CardHeader className="px-4">
             <CardTitle className={cn("flex items-center justify-between text-sm", teamColor(t))}>
-              <span>{t === "CT" ? "Counter-Terrorists" : "Terrorists"}</span>
+              <span>{t === "CT" ? tr("match.counterTerrorists") : tr("match.terrorists")}</span>
               <span className="font-mono text-lg">{t === "CT" ? live.scoreCT : live.scoreT}</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="px-4">
             <div className="grid grid-cols-[1fr_2.5rem_2.5rem_2.5rem] gap-y-1 text-sm">
-              <span className="text-xs text-muted-foreground">Player</span>
+              <span className="text-xs text-muted-foreground">{tr("match.player")}</span>
               <span className="text-right text-xs text-muted-foreground">K</span>
               <span className="text-right text-xs text-muted-foreground">D</span>
               <span className="text-right text-xs text-muted-foreground">HS</span>
@@ -331,7 +325,7 @@ function LiveBoard({ live }: { live: LiveState }) {
                   <span className="text-right font-mono tabular-nums text-muted-foreground">{p.headshots}</span>
                 </div>
               ))}
-              {side(t).length === 0 && <span className="col-span-4 text-xs text-muted-foreground">No player seen in the logs yet.</span>}
+              {side(t).length === 0 && <span className="col-span-4 text-xs text-muted-foreground">{tr("match.noPlayerSeen")}</span>}
             </div>
           </CardContent>
         </Card>
@@ -339,7 +333,7 @@ function LiveBoard({ live }: { live: LiveState }) {
       <Card className="gap-2 py-4">
         <CardHeader className="px-4">
           <CardTitle className="flex items-center gap-2 text-sm">
-            <Skull className="size-4" /> Kill feed
+            <Skull className="size-4" /> {tr("match.killFeed")}
             {live.map && <span className="ml-auto flex items-center gap-1 text-xs font-normal text-muted-foreground"><Flag className="size-3" />{live.map}</span>}
           </CardTitle>
         </CardHeader>
@@ -352,7 +346,7 @@ function LiveBoard({ live }: { live: LiveState }) {
               <span className={cn("truncate", teamColor(k.victimTeam))}>{k.victim}</span>
             </div>
           ))}
-          {live.kills.length === 0 && <span className="text-muted-foreground">Kills appear here when logs are on.</span>}
+          {live.kills.length === 0 && <span className="text-muted-foreground">{tr("match.killsAppear")}</span>}
         </CardContent>
       </Card>
     </div>
