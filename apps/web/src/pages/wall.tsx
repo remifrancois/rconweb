@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { teamColor } from "@/components/team";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { DisplayControls } from "@/components/display-controls";
 import { useT } from "@/lib/i18n";
 import { matchLabel } from "@/lib/i18n-data";
 
@@ -37,6 +38,7 @@ export function WallPage() {
               <Users className="size-5" /> {t("wall.checkedIn", { n: w.checkedIn, total: w.players })}
             </div>
           </div>
+          <DisplayControls />
           <Button variant="ghost" size="icon" onClick={() => void document.documentElement.requestFullscreen()} aria-label={t("wall.fullScreen")}>
             <Maximize />
           </Button>
@@ -51,7 +53,7 @@ export function WallPage() {
             <div key={s.id} className={cn("rounded-2xl border bg-card/80 p-5", m?.phase === "live" && "border-emerald-500/50")}>
               <div className="flex items-center justify-between text-lg">
                 <span className="font-semibold">{s.name}</span>
-                <span className={cn("text-sm", s.status?.online ? "text-emerald-400" : "text-red-400")}>{s.status?.online ? s.status.info?.map : t("lan.offline")}</span>
+                <span className={cn("text-sm", s.status?.online ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400")}>{s.status?.online ? s.status.info?.map : t("lan.offline")}</span>
               </div>
               {m ? (
                 <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
@@ -72,7 +74,7 @@ export function WallPage() {
                 <div className="mt-3 flex items-center justify-between text-muted-foreground">
                   <span>{s.status?.info ? tp("players.count", s.status.info.players - s.status.info.bots) : "—"}</span>
                   <span className="font-mono text-2xl">
-                    <span className="text-sky-400">{s.scoreCT}</span> : <span className="text-amber-400">{s.scoreT}</span>
+                    <span className="text-sky-600 dark:text-sky-400">{s.scoreCT}</span> : <span className="text-amber-600 dark:text-amber-400">{s.scoreT}</span>
                   </span>
                 </div>
               )}
@@ -98,8 +100,8 @@ function WallTournament({ t }: { t: TournamentRecord }) {
   return (
     <section className="mb-10">
       <h2 className="mb-4 flex items-center gap-3 text-3xl font-semibold">
-        <Trophy className="size-7 text-amber-400" /> {t.name}
-        {champ && <span className="text-amber-400">— {name(champ)}</span>}
+        <Trophy className="size-7 text-amber-600 dark:text-amber-400" /> {t.name}
+        {champ && <span className="text-amber-600 dark:text-amber-400">— {name(champ)}</span>}
       </h2>
       <div className="grid gap-6">
         {brackets.map((b) =>
@@ -117,14 +119,14 @@ function WallTournament({ t }: { t: TournamentRecord }) {
                           const won = !!m.winnerId && m.winnerId === id;
                           const wins = m.maps.filter((x) => x.winnerId === id).length;
                           return (
-                            <div key={i} className={cn("flex justify-between", won && "font-bold text-emerald-400", !id && "text-muted-foreground")}>
+                            <div key={i} className={cn("flex justify-between", won && "font-bold text-emerald-600 dark:text-emerald-400", !id && "text-muted-foreground")}>
                               <span className="truncate">{name(id)}</span>
                               <span className="font-mono">{m.maps.length ? (m.bestOf === 1 ? (i === 0 ? m.maps[0]!.score1 : m.maps[0]!.score2) : wins) : ""}</span>
                             </div>
                           );
                         })}
                         {m.status === "live" && (
-                          <div className="mt-1 flex items-center gap-1 text-xs text-emerald-400">
+                          <div className="mt-1 flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
                             <Crosshair className="size-3" /> {tr("bracket.live")}
                           </div>
                         )}

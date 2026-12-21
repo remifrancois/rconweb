@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { LangSwitcher } from "@/components/lang-switcher";
+import { DisplayControls } from "@/components/display-controls";
 
 export function LoginPage({ setup, demo }: { setup: boolean; demo?: { username: string; role: Role | null }[] }) {
   const qc = useQueryClient();
@@ -42,7 +43,10 @@ export function LoginPage({ setup, demo }: { setup: boolean; demo?: { username: 
   return (
     <div className="relative flex min-h-svh items-center justify-center overflow-hidden p-4">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--color-primary)/12%,transparent_60%)]" />
-      <LangSwitcher className="absolute right-4 top-4" />
+      <div className="absolute right-4 top-4 flex items-center gap-1.5">
+        <DisplayControls />
+        <LangSwitcher />
+      </div>
       <Card className="relative w-full max-w-sm">
         <CardHeader className="items-center text-center">
           <div className="mx-auto mb-2 flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
@@ -120,7 +124,7 @@ function DemoEntry({ accounts }: { accounts: { username: string; role: Role | nu
         {t("login.or")}
         <div className="h-px flex-1 bg-border" />
       </div>
-      <Button variant="outline" size="lg" className="border-amber-500/40 text-amber-400 hover:text-amber-300" disabled={!!busy} onClick={() => void enter(first!.username)}>
+      <Button variant="outline" size="lg" className="border-amber-500/40 text-amber-600 dark:text-amber-400 hover:text-amber-300" disabled={!!busy} onClick={() => void enter(first!.username)}>
         {busy === first!.username ? <Loader2 className="animate-spin" /> : <FlaskConical />}
         {t("login.demoEnter")}
       </Button>

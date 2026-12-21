@@ -40,9 +40,9 @@ export function MatchesPage() {
                     </Link>
                   </TableCell>
                   <TableCell>
-                    <span className={cn(won1 && "font-semibold text-emerald-400")}>{m.settings.team1}</span>
+                    <span className={cn(won1 && "font-semibold text-emerald-600 dark:text-emerald-400")}>{m.settings.team1}</span>
                     <span className="text-muted-foreground"> {t("common.vs")} </span>
-                    <span className={cn(won2 && "font-semibold text-emerald-400")}>{m.settings.team2}</span>
+                    <span className={cn(won2 && "font-semibold text-emerald-600 dark:text-emerald-400")}>{m.settings.team2}</span>
                   </TableCell>
                   <TableCell className="text-center font-mono tabular-nums">
                     {m.score1} : {m.score2}

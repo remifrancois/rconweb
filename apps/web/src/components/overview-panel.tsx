@@ -109,7 +109,7 @@ export function OverviewPanel({ server, onOpenTab }: { server: ServerView; onOpe
               <div className="grid gap-1 text-center">
                 <span className="text-xs text-muted-foreground">{t("overview.noPanelMatch")}</span>
                 <div className="font-mono text-3xl font-bold">
-                  <span className="text-sky-400">{live.data?.scoreCT ?? 0}</span> : <span className="text-amber-400">{live.data?.scoreT ?? 0}</span>
+                  <span className="text-sky-600 dark:text-sky-400">{live.data?.scoreCT ?? 0}</span> : <span className="text-amber-600 dark:text-amber-400">{live.data?.scoreT ?? 0}</span>
                 </div>
                 <span className="text-xs text-muted-foreground">CT : T</span>
               </div>
@@ -119,7 +119,7 @@ export function OverviewPanel({ server, onOpenTab }: { server: ServerView; onOpe
                 <div key={`${k.ts}-${i}`} className="flex items-center gap-1.5">
                   <span className={cn("truncate", teamColor(k.killerTeam))}>{k.killer}</span>
                   <span className="rounded bg-muted px-1 font-mono text-[10px]">{k.weapon}</span>
-                  {k.headshot && <Crosshair className="size-3 text-red-400" />}
+                  {k.headshot && <Crosshair className="size-3 text-red-600 dark:text-red-400" />}
                   <span className={cn("truncate", teamColor(k.victimTeam))}>{k.victim}</span>
                 </div>
               ))}
@@ -220,7 +220,7 @@ function Tile({ icon: Icon, label, value, sub, tone }: { icon: typeof Users; lab
   return (
     <Card className="py-4">
       <CardContent className="flex items-start gap-3 px-4">
-        <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", tone === "good" ? "bg-emerald-500/15 text-emerald-400" : tone === "bad" ? "bg-red-500/15 text-red-400" : "bg-muted text-muted-foreground")}>
+        <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", tone === "good" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : tone === "bad" ? "bg-red-500/15 text-red-600 dark:text-red-400" : "bg-muted text-muted-foreground")}>
           <Icon className="size-4" />
         </div>
         <div className="min-w-0">

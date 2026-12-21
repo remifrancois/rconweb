@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 
 const GAME_STYLE: Record<GameId, { label: string; className: string }> = {
-  cs16: { label: "CS 1.6", className: "border-amber-500/40 bg-amber-500/10 text-amber-400" },
-  css: { label: "CSS", className: "border-sky-500/40 bg-sky-500/10 text-sky-400" },
-  cs2: { label: "CS2", className: "border-orange-500/40 bg-orange-500/10 text-orange-400" },
+  cs16: { label: "CS 1.6", className: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  css: { label: "CSS", className: "border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+  cs2: { label: "CS2", className: "border-orange-500/40 bg-orange-500/10 text-orange-600 dark:text-orange-400" },
 };
 
 export function GameBadge({ game }: { game: GameId }) {
@@ -30,7 +30,7 @@ export function StatusDot({ status }: { status: ServerStatus | null | undefined 
 
 export function PingText({ ping }: { ping: number | null | undefined }) {
   if (ping === null || ping === undefined) return <span className="text-muted-foreground">—</span>;
-  const color = ping < 50 ? "text-emerald-400" : ping < 100 ? "text-amber-400" : "text-red-400";
+  const color = ping < 50 ? "text-emerald-600 dark:text-emerald-400" : ping < 100 ? "text-amber-600 dark:text-amber-400" : "text-red-600 dark:text-red-400";
   return <span className={cn("font-mono tabular-nums", color)}>{ping} ms</span>;
 }
 

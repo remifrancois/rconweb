@@ -124,7 +124,7 @@ export function RankTable({ serverId, compact = false }: { serverId: number; com
           <TableBody>
             {rows.map((p) => (
               <TableRow key={p.steamId} className="cursor-pointer" onClick={() => setOpen(p)}>
-                <TableCell className={cn("font-mono", p.rank <= 3 && "font-bold text-amber-400")}>
+                <TableCell className={cn("font-mono", p.rank <= 3 && "font-bold text-amber-600 dark:text-amber-400")}>
                   {p.rank <= 3 ? <Trophy className="inline size-3.5" /> : null} {p.rank}
                 </TableCell>
                 <TableCell className="font-medium">{p.name}</TableCell>

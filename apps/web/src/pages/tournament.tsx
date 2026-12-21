@@ -93,7 +93,7 @@ export function TournamentPage() {
       {champ && (
         <Card className="border-amber-500/40 bg-amber-500/5 py-4">
           <CardContent className="flex items-center gap-3 px-5 text-lg">
-            <Trophy className="size-6 text-amber-400" /> {tr("tournament.champion")} <span className="font-semibold">{t.teams.find((x) => x.id === champ)?.name}</span>
+            <Trophy className="size-6 text-amber-600 dark:text-amber-400" /> {tr("tournament.champion")} <span className="font-semibold">{t.teams.find((x) => x.id === champ)?.name}</span>
           </CardContent>
         </Card>
       )}
