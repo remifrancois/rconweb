@@ -23,6 +23,16 @@ import type {
   PresetRecord,
   SavedMessage,
   Schedule,
+  LanEvent,
+  LanPlayer,
+  LaunchPlan,
+  MapResult,
+  PlayerStats,
+  RankSummary,
+  TournamentRecord,
+  WeaponStats,
+  Webhook,
+  WebhookEvent,
 } from "@rcon/shared";
 
 export class ApiError extends Error {
@@ -56,6 +66,16 @@ export interface Meta {
   games: Record<string, GameProfile>;
   plugins: Record<AdminPlugin, string>;
   quickActions: QuickAction[];
+}
+
+export type TournamentInput = Pick<TournamentRecord, "name" | "game" | "format" | "teams" | "options" | "settings" | "lanEventId">;
+
+export interface LanWall {
+  event: LanEvent;
+  checkedIn: number;
+  players: number;
+  servers: { id: number; name: string; game: GameId; status: ServerStatus | null; match: MatchState | null; scoreCT: number; scoreT: number }[];
+  tournaments: TournamentRecord[];
 }
 
 export interface AuthState {
@@ -128,6 +148,58 @@ export const api = {
   bans: (serverId: number) => request<BanEntry[]>("GET", `/api/servers/${serverId}/bans`),
   unban: (serverId: number, kind: "id" | "ip", value: string) =>
     request<{ ok: boolean; results: CommandResult[] }>("POST", `/api/servers/${serverId}/unban`, { kind, value }),
+
+  tournaments: () => request<TournamentRecord[]>("GET", "/api/tournaments"),
+  tournament: (id: number) => request<TournamentRecord>("GET", `/api/tournaments/${id}`),
+  createTournament: (t: TournamentInput) => request<TournamentRecord>("POST", "/api/tournaments", t),
+  updateTournament: (id: number, t: TournamentInput) => request<TournamentRecord>("PUT", `/api/tournaments/${id}`, t),
+  deleteTournament: (id: number) => request<{ ok: true }>("DELETE", `/api/tournaments/${id}`),
+  startTournament: (id: number) => request<TournamentRecord>("POST", `/api/tournaments/${id}/start`, {}),
+  resetTournament: (id: number) => request<TournamentRecord>("POST", `/api/tournaments/${id}/reset`, {}),
+  vetoStart: (id: number, mid: string) => request<TournamentRecord>("POST", `/api/tournaments/${id}/matches/${mid}/veto/start`, {}),
+  veto: (id: number, mid: string, team: 0 | 1, map: string) => request<TournamentRecord>("POST", `/api/tournaments/${id}/matches/${mid}/veto`, { team, map }),
+  launchPlan: (id: number, mid: string, o: { serverId?: number; map?: string }) => {
+    const p = new URLSearchParams();
+    if (o.serverId) p.set("serverId", String(o.serverId));
+    if (o.map) p.set("map", o.map);
+    return request<LaunchPlan>("GET", `/api/tournaments/${id}/matches/${mid}/plan?${p}`);
+  },
+  launch: (id: number, mid: string, o: { serverId?: number; map?: string }) =>
+    request<{ plan: LaunchPlan; match: MatchState }>("POST", `/api/tournaments/${id}/matches/${mid}/launch`, o),
+  mapResult: (id: number, mid: string, r: { map: string; score1: number; score2: number }) =>
+    request<TournamentRecord>("POST", `/api/tournaments/${id}/matches/${mid}/map-result`, r),
+  seriesResult: (id: number, mid: string, maps: MapResult[]) => request<TournamentRecord>("POST", `/api/tournaments/${id}/matches/${mid}/result`, { maps }),
+
+  lanEvents: () => request<LanEvent[]>("GET", "/api/lan"),
+  lanEvent: (id: number) => request<LanEvent>("GET", `/api/lan/${id}`),
+  createLan: (e: Omit<LanEvent, "id" | "createdAt">) => request<LanEvent>("POST", "/api/lan", e),
+  updateLan: (id: number, e: Omit<LanEvent, "id" | "createdAt">) => request<LanEvent>("PUT", `/api/lan/${id}`, e),
+  deleteLan: (id: number) => request<{ ok: true }>("DELETE", `/api/lan/${id}`),
+  lanPlayers: (id: number) => request<LanPlayer[]>("GET", `/api/lan/${id}/players`),
+  addLanPlayers: (id: number, players: Pick<LanPlayer, "name" | "steamId" | "team" | "seat">[]) => request<{ added: number }>("POST", `/api/lan/${id}/players`, { players }),
+  checkIn: (pid: number, checkedIn: boolean) => request<LanPlayer>("POST", `/api/lan/players/${pid}/checkin`, { checkedIn }),
+  deleteLanPlayer: (pid: number) => request<{ ok: true }>("DELETE", `/api/lan/players/${pid}`),
+  lanBulk: (id: number, body: { action: "command" | "preset" | "logs-on" | "restart" | "say"; command?: string; presetId?: string }) =>
+    request<{ results: { serverId: number; ok: boolean; error?: string }[] }>("POST", `/api/lan/${id}/bulk`, body),
+  lanWall: (id: number) => request<LanWall>("GET", `/api/lan/${id}/wall`),
+
+  webhooks: () => request<{ webhooks: Webhook[]; events: WebhookEvent[] }>("GET", "/api/webhooks"),
+  createWebhook: (w: { name: string; kind: Webhook["kind"]; url: string; events: WebhookEvent[]; enabled: boolean }) => request<Webhook>("POST", "/api/webhooks", w),
+  updateWebhook: (id: number, w: { name: string; kind: Webhook["kind"]; url?: string; events: WebhookEvent[]; enabled: boolean }) => request<Webhook>("PUT", `/api/webhooks/${id}`, w),
+  deleteWebhook: (id: number) => request<{ ok: true }>("DELETE", `/api/webhooks/${id}`),
+  testWebhook: (id: number) => request<{ ok: boolean }>("POST", `/api/webhooks/${id}/test`, {}),
+
+  rank: (o: { serverId?: number; q?: string; sort?: string; limit?: number; offset?: number }) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== "") p.set(k, String(v));
+    return request<{ rows: PlayerStats[]; total: number }>("GET", `/api/rank?${p}`);
+  },
+  rankSummary: (serverId = 0) => request<RankSummary>("GET", `/api/rank/summary?serverId=${serverId}`),
+  rankPlayer: (steamId: string, serverId = 0) =>
+    request<PlayerStats & { total: number; weapons: WeaponStats[] }>("GET", `/api/rank/player/${encodeURIComponent(steamId)}?serverId=${serverId}`),
+  rankChat: (serverId: number) => request<{ enabled: boolean }>("GET", `/api/servers/${serverId}/rank-chat`),
+  setRankChat: (serverId: number, enabled: boolean) => request<{ enabled: boolean }>("POST", `/api/servers/${serverId}/rank-chat`, { enabled }),
+  resetRank: (serverId?: number) => request<{ ok: true }>("DELETE", `/api/rank${serverId ? `?serverId=${serverId}` : ""}`),
 
   audit: (limit = 200) => request<AuditEntry[]>("GET", `/api/audit?limit=${limit}`),
 

@@ -29,6 +29,8 @@ import { MapsPanel } from "@/components/maps-panel";
 import { MatchPanel, useLive, useMatch } from "@/components/match-panel";
 import { ChatPanel } from "@/components/chat-panel";
 import { BansPanel } from "@/components/bans-panel";
+import { OverviewPanel, RankPanel } from "@/components/overview-panel";
+import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
@@ -43,6 +45,7 @@ export function ServerPage() {
   const navigate = useNavigate();
   const live = useLive(id);
   const match = useMatch(id);
+  const [tab, setTab] = useState("overview");
 
   const refresh = useMutation({
     mutationFn: () => api.refresh(id),
@@ -170,8 +173,9 @@ export function ServerPage() {
         </Alert>
       )}
 
-      <Tabs defaultValue="console">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex-wrap">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="console">Console</TabsTrigger>
           <TabsTrigger value="match">
             Match
@@ -182,7 +186,14 @@ export function ServerPage() {
           <TabsTrigger value="actions">Quick actions</TabsTrigger>
           <TabsTrigger value="maps">Maps</TabsTrigger>
           <TabsTrigger value="bans">Bans</TabsTrigger>
+          <TabsTrigger value="rank">Rank</TabsTrigger>
         </TabsList>
+        <TabsContent value="overview" className="mt-3">
+          <OverviewPanel server={server} onOpenTab={setTab} />
+        </TabsContent>
+        <TabsContent value="rank" className="mt-3">
+          <RankPanel server={server} />
+        </TabsContent>
         <TabsContent value="match" className="mt-3">
           <MatchPanel server={server} />
         </TabsContent>
