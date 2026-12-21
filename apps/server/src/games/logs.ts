@@ -64,6 +64,8 @@ const RE = {
   joined: new RegExp(`^${P} joined team "(.*)"$`),
   switched: /^"(.*?)<(-?\d+)><([^<>]*)>" switched from team <(\w*)> to <(\w*)>$/,
   kill: new RegExp(`^${P}${POS} killed ${P}${POS} with "([^"]*)"(.*)$`),
+  assist: new RegExp(`^${P} (?:flash-)?assisted killing ${P}`),
+  playerTrigger: new RegExp(`^${P} triggered "(\\w+)"`),
   roundEnd: /^Team "(CT|TERRORIST)" triggered "(\w+)" \(CT "(\d+)"\) \(T "(\d+)"\)/,
   roundEndShort: /^Team "(CT|TERRORIST)" triggered "(\w+)"/,
   teamScore: /^Team "(CT|TERRORIST)" scored "(\d+)" with "\d+" players/,
@@ -79,6 +81,8 @@ export function parseLogBody(body: string): LogEvent | null {
   if ((m = RE.kill.exec(body))) {
     return { kind: "kill", killer: player(m, 1), victim: player(m, 5), weapon: m[9]!, headshot: /headshot/.test(m[10] ?? "") };
   }
+  if ((m = RE.assist.exec(body))) return { kind: "assist", assister: player(m, 1), victim: player(m, 5) };
+  if ((m = RE.playerTrigger.exec(body))) return { kind: "player-trigger", player: player(m, 1), action: m[5]! };
   if ((m = RE.connect.exec(body))) return { kind: "connect", player: player(m, 1), address: m[5] || null };
   if ((m = RE.enter.exec(body))) return { kind: "enter", player: player(m, 1) };
   if ((m = RE.disconnect.exec(body))) return { kind: "disconnect", player: player(m, 1), reason: m[5] ?? "" };
@@ -106,8 +110,8 @@ export function parseLogBody(body: string): LogEvent | null {
   return null;
 }
 
-/** Chat commands players can type: "!ready", ".ready", "!r"… */
+/** Chat commands players can type: "!ready", ".ready", "/rank"… */
 export function chatCommand(message: string): string | null {
-  const m = /^[!.]([a-z]+)\b/i.exec(message.trim());
+  const m = /^[!./]([a-z]+[0-9]*)\b/i.exec(message.trim());
   return m ? m[1]!.toLowerCase() : null;
 }

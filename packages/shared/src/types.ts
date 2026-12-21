@@ -167,6 +167,8 @@ export type LogEvent =
   | { kind: "disconnect"; player: LogPlayer; reason: string }
   | { kind: "team"; player: LogPlayer; team: Team }
   | { kind: "kill"; killer: LogPlayer; victim: LogPlayer; weapon: string; headshot: boolean }
+  | { kind: "assist"; assister: LogPlayer; victim: LogPlayer }
+  | { kind: "player-trigger"; player: LogPlayer; action: string }
   | { kind: "round-start" }
   | { kind: "round-end"; winner: Team | null; reason: string | null; ct: number | null; t: number | null }
   | { kind: "team-score"; team: Team; score: number }
@@ -394,4 +396,40 @@ export interface Webhook {
   urlHost: string;
   events: WebhookEvent[];
   enabled: boolean;
+}
+
+// ---------------------------------------------------------------- rank / statistics
+
+export interface PlayerStats {
+  steamId: string;
+  /** 0 = all servers. */
+  serverId: number;
+  name: string;
+  kills: number;
+  deaths: number;
+  headshots: number;
+  assists: number;
+  rounds: number;
+  roundsWon: number;
+  plants: number;
+  defuses: number;
+  /** Skill points (starts at 1000, ELO-like: beating stronger players earns more). */
+  skill: number;
+  playtimeSec: number;
+  firstSeen: string;
+  lastSeen: string;
+  rank: number;
+}
+
+export interface WeaponStats {
+  weapon: string;
+  kills: number;
+  headshots: number;
+}
+
+export interface RankSummary {
+  players: number;
+  kills: number;
+  headshots: number;
+  topWeapons: WeaponStats[];
 }
