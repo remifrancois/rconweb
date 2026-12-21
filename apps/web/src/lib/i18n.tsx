@@ -48,6 +48,7 @@ const en = {
     edit: "Edit",
     create: "Create",
     loading: "Loading…",
+    close: "Close",
   },
   nav: {
     dashboard: "Dashboard",
@@ -884,6 +885,11 @@ const en = {
     configFiles: "{name} · config files",
     configFilesDescription: "Only cfg files, mapcycle and motd can be edited. Changes apply on the next map or restart.",
   },
+  ui: {
+    sidebar: "Sidebar",
+    sidebarDescription: "Displays the mobile sidebar.",
+    toggleSidebar: "Toggle sidebar",
+  },
   // @@en-end
 };
 
@@ -923,6 +929,7 @@ const fr: Messages = {
     edit: "Modifier",
     create: "Créer",
     loading: "Chargement…",
+    close: "Fermer",
   },
   nav: {
     dashboard: "Tableau de bord",
@@ -1758,6 +1765,11 @@ const fr: Messages = {
     files: "Fichiers",
     configFiles: "{name} · fichiers de config",
     configFilesDescription: "Seuls les fichiers cfg, mapcycle et motd sont modifiables. Les changements s'appliquent à la carte suivante ou au redémarrage.",
+  },
+  ui: {
+    sidebar: "Barre latérale",
+    sidebarDescription: "Affiche la barre latérale sur mobile.",
+    toggleSidebar: "Afficher/masquer la barre latérale",
   },
   // @@fr-end
 };
