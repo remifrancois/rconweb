@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ServerPicker } from "@/components/server-picker";
 import { api } from "@/lib/api";
 import { useCan, useServers } from "@/lib/hooks";
+import { useT } from "@/lib/i18n";
 
 type Draft = Omit<Schedule, "id" | "lastRunAt">;
 const empty = (): Draft => ({ name: "", kind: "daily", time: "04:00", intervalMin: null, serverIds: [], commands: "", enabled: true });
@@ -26,10 +27,11 @@ export function SchedulesPage() {
   const names = new Map(servers.map((s) => [s.id, s.name]));
   const q = useQuery({ queryKey: ["schedules"], queryFn: api.schedules });
   const refresh = () => void qc.invalidateQueries({ queryKey: ["schedules"] });
+  const { t, tp, formatDateTime } = useT();
   const run = useMutation({
     mutationFn: (id: number) => api.runSchedule(id),
     onSuccess: (r) => {
-      toast.success(`Ran on ${r.results.length} servers`);
+      toast.success(tp("schedules.ran", r.results.length));
       refresh();
     },
     onError: (e) => toast.error((e as Error).message),
@@ -45,20 +47,20 @@ export function SchedulesPage() {
     <div className="mx-auto grid max-w-4xl gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Scheduled commands</h1>
-          <p className="text-sm text-muted-foreground">Run commands daily at a time or every X minutes, e.g. a nightly restart or a map rotation. Times use the panel's clock.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("schedules.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("schedules.subtitle")}</p>
         </div>
         {isAdmin && (
           <ScheduleDialog
             trigger={
               <Button>
-                <Plus /> New schedule
+                <Plus /> {t("schedules.new")}
               </Button>
             }
           />
         )}
       </div>
-      {(q.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">No schedule yet.</p>}
+      {(q.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">{t("schedules.empty")}</p>}
       {q.data?.map((s) => (
         <Card key={s.id} className="py-3">
           <CardContent className="flex flex-wrap items-center gap-3 px-4">
@@ -66,29 +68,29 @@ export function SchedulesPage() {
               <p className="flex items-center gap-2 font-medium">
                 {s.kind === "daily" ? <CalendarClock className="size-4 text-muted-foreground" /> : <Timer className="size-4 text-muted-foreground" />}
                 {s.name}
-                <Badge variant={s.enabled ? "default" : "outline"}>{s.kind === "daily" ? `daily ${s.time}` : `every ${s.intervalMin} min`}</Badge>
+                <Badge variant={s.enabled ? "default" : "outline"}>{s.kind === "daily" ? t("schedules.dailyAt", { time: s.time ?? "" }) : t("messages.every", { n: s.intervalMin ?? 0 })}</Badge>
               </p>
               <p className="truncate font-mono text-xs text-muted-foreground">{s.commands.split("\n").join(" ; ")}</p>
               <p className="text-xs text-muted-foreground">
                 {s.serverIds.map((id) => names.get(id) ?? `#${id}`).join(", ")}
-                {s.lastRunAt && ` · last run ${new Date(s.lastRunAt).toLocaleString()}`}
+                {s.lastRunAt && ` · ${t("schedules.lastRun", { time: formatDateTime(s.lastRunAt) })}`}
               </p>
             </div>
             {isAdmin && (
               <div className="flex items-center gap-1.5">
-                <Switch checked={s.enabled} onCheckedChange={() => toggle.mutate(s)} aria-label="Enabled" />
+                <Switch checked={s.enabled} onCheckedChange={() => toggle.mutate(s)} aria-label={t("webhooks.enabled")} />
                 <Button size="sm" variant="secondary" disabled={run.isPending} onClick={() => run.mutate(s.id)}>
-                  <Play /> Run now
+                  <Play /> {t("schedules.runNow")}
                 </Button>
                 <ScheduleDialog
                   schedule={s}
                   trigger={
-                    <Button size="icon-sm" variant="ghost" aria-label="Edit">
+                    <Button size="icon-sm" variant="ghost" aria-label={t("common.edit")}>
                       <Pencil />
                     </Button>
                   }
                 />
-                <Button size="icon-sm" variant="ghost" aria-label="Delete" onClick={() => del.mutate(s.id)}>
+                <Button size="icon-sm" variant="ghost" aria-label={t("common.delete")} onClick={() => del.mutate(s.id)}>
                   <Trash2 />
                 </Button>
               </div>
@@ -104,6 +106,7 @@ function ScheduleDialog({ schedule, trigger }: { schedule?: Schedule; trigger: R
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [d, setD] = useState<Draft>(empty);
+  const { t } = useT();
   useEffect(() => {
     if (open) setD(schedule ? { ...schedule } : empty());
   }, [open, schedule]);
@@ -114,7 +117,7 @@ function ScheduleDialog({ schedule, trigger }: { schedule?: Schedule; trigger: R
       return schedule ? api.updateSchedule(schedule.id, body) : api.createSchedule(body);
     },
     onSuccess: () => {
-      toast.success("Schedule saved");
+      toast.success(t("schedules.saved"));
       void qc.invalidateQueries({ queryKey: ["schedules"] });
       setOpen(false);
     },
@@ -131,53 +134,53 @@ function ScheduleDialog({ schedule, trigger }: { schedule?: Schedule; trigger: R
       <DialogContent className="sm:max-w-lg">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{schedule ? "Edit schedule" : "New schedule"}</DialogTitle>
-            <DialogDescription>Commands run unattended over RCON, so only admins can manage schedules.</DialogDescription>
+            <DialogTitle>{schedule ? t("schedules.edit") : t("schedules.new")}</DialogTitle>
+            <DialogDescription>{t("schedules.dialogDescription")}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
-            <Label htmlFor="sname">Name</Label>
-            <Input id="sname" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} required maxLength={80} placeholder="Nightly restart" />
+            <Label htmlFor="sname">{t("servers.name")}</Label>
+            <Input id="sname" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} required maxLength={80} placeholder={t("schedules.namePlaceholder")} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label>When</Label>
+              <Label>{t("schedules.when")}</Label>
               <Select value={d.kind} onValueChange={(v) => setD({ ...d, kind: v as Draft["kind"], intervalMin: d.intervalMin ?? 30 })}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="daily">Every day at</SelectItem>
-                  <SelectItem value="interval">Every X minutes</SelectItem>
+                  <SelectItem value="daily">{t("schedules.everyDayAt")}</SelectItem>
+                  <SelectItem value="interval">{t("schedules.everyXMinutes")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             {d.kind === "daily" ? (
               <div className="grid gap-2">
-                <Label htmlFor="stime">Time</Label>
+                <Label htmlFor="stime">{t("schedules.time")}</Label>
                 <Input id="stime" type="time" value={d.time ?? ""} onChange={(e) => setD({ ...d, time: e.target.value })} required />
               </div>
             ) : (
               <div className="grid gap-2">
-                <Label htmlFor="sint">Minutes</Label>
+                <Label htmlFor="sint">{t("schedules.minutes")}</Label>
                 <Input id="sint" type="number" min={1} max={10080} value={d.intervalMin ?? ""} onChange={(e) => setD({ ...d, intervalMin: Number(e.target.value) })} required />
               </div>
             )}
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="scmd">Commands (one per line)</Label>
+            <Label htmlFor="scmd">{t("schedules.commands")}</Label>
             <Textarea id="scmd" rows={5} className="font-mono text-xs" value={d.commands} onChange={(e) => setD({ ...d, commands: e.target.value })} required placeholder={'say "Server restarts in 1 minute"\nmp_restartgame 60'} />
           </div>
           <div className="grid gap-2">
-            <Label>Servers</Label>
+            <Label>{t("common.servers")}</Label>
             <ServerPicker value={d.serverIds} onChange={(serverIds) => setD({ ...d, serverIds })} />
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <Switch checked={d.enabled} onCheckedChange={(v) => setD({ ...d, enabled: v })} /> Enabled
+            <Switch checked={d.enabled} onCheckedChange={(v) => setD({ ...d, enabled: v })} /> {t("webhooks.enabled")}
           </label>
           <DialogFooter>
             <Button type="submit" disabled={save.isPending || d.serverIds.length === 0}>
               {save.isPending && <Loader2 className="animate-spin" />}
-              Save
+              {t("common.save")}
             </Button>
           </DialogFooter>
         </form>
