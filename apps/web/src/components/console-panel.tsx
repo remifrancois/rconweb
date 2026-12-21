@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { addLocalLine, clearConsole, isLiveConnected, useConsoleLines } from "@/lib/live";
 import { useAuth, useCan } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 const HISTORY_KEY = "rcon.history";
 const loadHistory = (): string[] => {
@@ -29,6 +30,7 @@ export function ConsolePanel({ serverId, game }: { serverId: number; game: GameI
   const [sel, setSel] = useState(0);
   const [showSuggest, setShowSuggest] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { t, formatTime } = useT();
 
   const commands = GAMES[game].commands;
   const suggestions = useMemo(() => {
@@ -61,13 +63,13 @@ export function ConsolePanel({ serverId, game }: { serverId: number; game: GameI
         addLocalLine({
           serverId,
           ts: new Date().toISOString(),
-          username: auth?.user?.username ?? "you",
+          username: auth?.user?.username ?? t("console.you"),
           command,
           output: res.ok ? res.output : (res.error ?? ""),
           ok: res.ok,
         });
       }
-      if (!res.ok) toast.error(res.error ?? "Command failed");
+      if (!res.ok) toast.error(res.error ?? t("console.failed"));
       setValue("");
     } catch (e) {
       toast.error((e as Error).message);
@@ -115,22 +117,22 @@ export function ConsolePanel({ serverId, game }: { serverId: number; game: GameI
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
         <div className="flex items-center gap-2 text-xs text-zinc-400">
           <TerminalSquare className="size-3.5" />
-          Console · shared live with everyone on this server
+          {t("console.header")}
         </div>
         <Button variant="ghost" size="xs" className="text-zinc-400" onClick={() => clearConsole(serverId)}>
-          <Eraser /> Clear
+          <Eraser /> {t("console.clear")}
         </Button>
       </div>
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 font-mono text-[12.5px] leading-relaxed">
         {lines.length === 0 ? (
           <p className="text-zinc-500">
-            Type a command below, e.g. <span className="text-zinc-300">status</span>. ↑/↓ browse history, Tab completes.
+            {t("console.emptyBefore")} <span className="text-zinc-300">status</span>. {t("console.emptyAfter")}
           </p>
         ) : (
           lines.map((l) => (
             <div key={l.id} className="mb-2">
               <div className="flex gap-2 text-zinc-500">
-                <span>{new Date(l.ts).toLocaleTimeString()}</span>
+                <span>{formatTime(l.ts)}</span>
                 <span className="text-sky-400">{l.username}</span>
                 <span className="text-emerald-400">❯</span>
                 <span className="text-zinc-100">{l.command}</span>
@@ -172,13 +174,13 @@ export function ConsolePanel({ serverId, game }: { serverId: number; game: GameI
             onKeyDown={onKey}
             onBlur={() => setShowSuggest(false)}
             disabled={!canOperate}
-            placeholder={canOperate ? "rcon command…" : "Viewers can't send commands"}
+            placeholder={canOperate ? t("console.placeholder") : t("console.viewerPlaceholder")}
             className="border-white/10 bg-transparent font-mono text-zinc-100 dark:bg-transparent"
             spellCheck={false}
             autoComplete="off"
-            aria-label="RCON command"
+            aria-label={t("console.inputLabel")}
           />
-          <Button onClick={() => void send()} disabled={!canOperate || busy || !value.trim()} size="icon" aria-label="Send">
+          <Button onClick={() => void send()} disabled={!canOperate || busy || !value.trim()} size="icon" aria-label={t("console.send")}>
             {busy ? <Loader2 className="animate-spin" /> : <CornerDownLeft />}
           </Button>
         </div>
