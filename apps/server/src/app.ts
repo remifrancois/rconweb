@@ -133,7 +133,8 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
       directives: {
         defaultSrc: ["'self'"],
         connectSrc: ["'self'"],
-        imgSrc: ["'self'", "data:"],
+        // Steam avatars come from Valve's CDN.
+        imgSrc: ["'self'", "data:", "https://avatars.steamstatic.com", "https://avatars.akamai.steamstatic.com", "https://avatars.cloudflare.steamstatic.com"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         scriptSrc: ["'self'"],
         objectSrc: ["'none'"],

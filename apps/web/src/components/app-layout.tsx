@@ -13,6 +13,11 @@ import {
   HardDrive,
   Map as MapIcon,
   CircleDot,
+  SlidersHorizontal,
+  MessageSquareText,
+  CalendarClock,
+  MessagesSquare,
+  Settings,
 } from "lucide-react";
 import {
   Sidebar,
@@ -40,7 +45,6 @@ import { useLiveConnected } from "@/lib/live";
 import { cn } from "@/lib/utils";
 
 const PLANNED = [
-  { label: "Match presets", icon: Swords, phase: 2 },
   { label: "Tournaments", icon: Trophy, phase: 3 },
   { label: "LAN manager", icon: Network, phase: 3 },
   { label: "Server manager", icon: HardDrive, phase: 3 },
@@ -86,12 +90,27 @@ export function AppLayout() {
             <SidebarGroupContent>
               <SidebarMenu>
                 <NavItem to="/" icon={LayoutDashboard} label="Dashboard" end />
+                <NavItem to="/matches" icon={Swords} label="Matches" />
                 {canOperate && <NavItem to="/broadcast" icon={Megaphone} label="Broadcast" />}
-                {isAdmin && <NavItem to="/audit" icon={ScrollText} label="Audit log" />}
-                {isAdmin && <NavItem to="/users" icon={Users} label="Users" />}
+                <NavItem to="/messages" icon={MessageSquareText} label="Messages" />
+                <NavItem to="/schedules" icon={CalendarClock} label="Schedules" />
+                <NavItem to="/presets" icon={SlidersHorizontal} label="Presets" />
+                <NavItem to="/chat" icon={MessagesSquare} label="Chat log" />
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
+          {isAdmin && (
+            <SidebarGroup>
+              <SidebarGroupLabel>Admin</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <NavItem to="/audit" icon={ScrollText} label="Audit log" />
+                  <NavItem to="/users" icon={Users} label="Users" />
+                  <NavItem to="/settings" icon={Settings} label="Settings" />
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )}
 
           {[...groups.entries()].map(([name, list]) => (
             <SidebarGroup key={name}>

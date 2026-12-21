@@ -9,8 +9,13 @@ A modern web panel to control **Counter-Strike 1.6**, **Counter-Strike: Source**
 - Quick actions: bots, change map, Workshop maps, restart, warmup, pause, game mode, shutdown
 - Broadcast a command to many servers
 - Multi-user with roles and an audit log
+- **Matches**: 5v5, 2v2 wingman, 1v1 aim duel. Players type `!ready`; CS2 knife round with `!stay` / `!switch`; LO3 on CSS and 1.6; `!pause`, `!tech`, `!unpause`; live score and winner
+- **Live logs**: in-game chat (searchable history), kill feed, scoreboard, raw log
+- Config presets (built-in practice, deathmatch, bot training, or your own cfgs)
+- Saved messages with auto-repeat, scheduled commands (daily or every X minutes)
+- Ban list and unban, Steam profiles with VAC/game bans, GeoIP country flags
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for match presets (5v5, 1v1, practice), tournaments (single and double elimination, round robin, Swiss), LAN management and the server manager agent.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for tournaments (single and double elimination, round robin, Swiss), LAN management and the server manager agent.
 
 ## Requirements
 
@@ -41,7 +46,7 @@ No game server at hand? Start a fake CS2 server that speaks RCON and A2S:
 pnpm --filter @rcon/server fake-cs2
 ```
 
-Then add a server: game **CS2**, host `127.0.0.1`, port `27115`, RCON password `demo-rcon`.
+Then add a server: game **CS2**, host `127.0.0.1`, port `27115`, RCON password `demo-rcon`. Turn on **Live logs** in the server header and start a 5v5 from the **Match** tab: ten fake players ready up, play a knife round and a full match. `FAKE_SPEED=5` makes it faster.
 
 ## Configuration
 
@@ -54,6 +59,23 @@ Copy `.env.example` to `.env`.
 | `DATA_DIR` | `./data` | SQLite database and generated keys |
 | `RCON_SECRET_KEY` | generated | 64 hex chars used to encrypt RCON passwords |
 | `POLL_INTERVAL` | `10` | Seconds between status queries |
+| `LOG_HOST` | `127.0.0.1` | Interface of the game log receiver (UDP + HTTP) |
+| `LOG_PORT` | `8743` | Log receiver port. `0` disables it |
+| `LOG_PUBLIC_ADDRESS` | `LOG_HOST` | Address the game servers send logs to |
+| `STEAM_API_KEY` | – | Steam Web API key for avatars and VAC/game bans |
+| `GEOIP_DB` | – | Path to a MaxMind GeoLite2-Country `.mmdb` for country flags |
+
+### Live logs
+
+Chat, kill feed, scores and the `!ready` system need the game server to send its log to the panel. The **Live logs** switch sends the right commands:
+
+- CS 1.6: `logaddress_add <ip> <port>` over UDP. Packets are accepted only from the server's IP and port.
+- CSS: `sv_logsecret <random>` + `logaddress_add <ip>:<port>` over UDP. Packets must carry the secret.
+- CS2: `logaddress_add_http "http://<ip>:<port>/log/<id>/<secret>"` over HTTP.
+
+The panel re-sends these every 5 minutes if a server stops sending logs (for example after a restart).
+
+The default `127.0.0.1` works when the game servers run on the same machine. For game servers on other LAN machines, set `LOG_HOST` and `LOG_PUBLIC_ADDRESS` to the panel's LAN IP. Only the log receiver listens there; the panel stays on `HOST`. Keep `LOG_PORT` closed to the internet.
 
 ## Server setup
 
@@ -79,7 +101,9 @@ The panel holds the RCON password of every server, so treat it like a root conso
 - Requests with an unknown `Host` header are rejected (DNS-rebinding protection). Cross-origin writes and WebSocket upgrades are rejected (CSRF protection).
 - Quick-action parameters are validated per type, so a map name or reason can't inject a second console command.
 - Every command, moderation action, login and config change goes to the audit log.
-- The status poller only uses A2S. A wrong RCON password is never retried automatically, so the panel won't trip `sv_rcon_maxfailures` bans.
+- The status poller only uses A2S. Automatic jobs (log keeper) skip servers whose last RCON login failed, so the panel won't trip `sv_rcon_maxfailures` bans.
+- The log receiver only accepts lines from enabled servers that prove who they are (per-server secret, or source address for CS 1.6). It never accepts commands.
+- Scheduled commands run unattended, so only admins can create them.
 
 ## Project layout
 

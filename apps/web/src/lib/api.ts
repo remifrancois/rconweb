@@ -12,6 +12,17 @@ import type {
   ServerInput,
   ServerStatus,
   User,
+  BanEntry,
+  BuiltinPreset,
+  ChatMessage,
+  GameId,
+  Integrations,
+  LiveState,
+  MatchSettings,
+  MatchState,
+  PresetRecord,
+  SavedMessage,
+  Schedule,
 } from "@rcon/shared";
 
 export class ApiError extends Error {
@@ -75,6 +86,48 @@ export const api = {
     request<{ ok: boolean; results: CommandResult[] }>("POST", `/api/servers/${id}/player-action`, input),
   broadcast: (serverIds: number[], command: string) =>
     request<{ results: CommandResult[] }>("POST", "/api/broadcast", { serverIds, command }),
+
+  integrations: () => request<Integrations>("GET", "/api/integrations"),
+
+  presets: () => request<{ builtin: BuiltinPreset[]; saved: PresetRecord[] }>("GET", "/api/presets"),
+  createPreset: (p: { name: string; description: string; game: GameId; body: string }) => request<PresetRecord>("POST", "/api/presets", p),
+  updatePreset: (id: number, p: { name: string; description: string; game: GameId; body: string }) => request<PresetRecord>("PUT", `/api/presets/${id}`, p),
+  deletePreset: (id: number) => request<{ ok: true }>("DELETE", `/api/presets/${id}`),
+  applyPreset: (serverId: number, presetId: string) =>
+    request<{ ok: boolean; results: CommandResult[] }>("POST", `/api/servers/${serverId}/preset`, { presetId }),
+
+  setLogs: (serverId: number, enabled: boolean) =>
+    request<{ ok: boolean; results: CommandResult[] }>("POST", `/api/servers/${serverId}/logs`, { enabled }),
+  live: (serverId: number) => request<LiveState>("GET", `/api/servers/${serverId}/live`),
+  chat: (opts: { serverId?: number; q?: string; limit?: number; beforeId?: number }) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(opts)) if (v !== undefined && v !== "") p.set(k, String(v));
+    return request<ChatMessage[]>("GET", `/api/chat?${p}`);
+  },
+  say: (serverId: number, message: string) => request<{ ok: boolean; results: CommandResult[] }>("POST", `/api/servers/${serverId}/say`, { message }),
+
+  match: (serverId: number) => request<MatchState | null>("GET", `/api/servers/${serverId}/match`),
+  startMatch: (serverId: number, s: MatchSettings) => request<MatchState>("POST", `/api/servers/${serverId}/match`, s),
+  matchControl: (serverId: number, action: "force-start" | "pause" | "unpause" | "end" | "go-live" | "swap") =>
+    request<MatchState>("POST", `/api/servers/${serverId}/match/${action}`, {}),
+  matches: () => request<(MatchState & { serverName: string | null })[]>("GET", "/api/matches"),
+
+  messages: () => request<SavedMessage[]>("GET", "/api/messages"),
+  createMessage: (m: Omit<SavedMessage, "id" | "lastSentAt">) => request<SavedMessage>("POST", "/api/messages", m),
+  updateMessage: (id: number, m: Omit<SavedMessage, "id" | "lastSentAt">) => request<SavedMessage>("PUT", `/api/messages/${id}`, m),
+  deleteMessage: (id: number) => request<{ ok: true }>("DELETE", `/api/messages/${id}`),
+  sendMessage: (id: number, serverIds?: number[]) =>
+    request<{ results: { serverId: number; ok: boolean }[] }>("POST", `/api/messages/${id}/send`, { serverIds }),
+
+  schedules: () => request<Schedule[]>("GET", "/api/schedules"),
+  createSchedule: (s: Omit<Schedule, "id" | "lastRunAt">) => request<Schedule>("POST", "/api/schedules", s),
+  updateSchedule: (id: number, s: Omit<Schedule, "id" | "lastRunAt">) => request<Schedule>("PUT", `/api/schedules/${id}`, s),
+  deleteSchedule: (id: number) => request<{ ok: true }>("DELETE", `/api/schedules/${id}`),
+  runSchedule: (id: number) => request<{ results: { serverId: number; ok: boolean }[] }>("POST", `/api/schedules/${id}/run`, {}),
+
+  bans: (serverId: number) => request<BanEntry[]>("GET", `/api/servers/${serverId}/bans`),
+  unban: (serverId: number, kind: "id" | "ip", value: string) =>
+    request<{ ok: boolean; results: CommandResult[] }>("POST", `/api/servers/${serverId}/unban`, { kind, value }),
 
   audit: (limit = 200) => request<AuditEntry[]>("GET", `/api/audit?limit=${limit}`),
 
