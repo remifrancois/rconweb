@@ -1,6 +1,6 @@
 {
   "name": "rcon-admin",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Modern web RCON admin for Counter-Strike 1.6, Counter-Strike: Source and Counter-Strike 2 servers",
   "license": "MIT",
@@ -11,7 +11,7 @@
   },
   "scripts": {
     "dev": "pnpm -r --parallel --filter ./apps/* dev",
-    "build": "pnpm --filter @rcon/web build && pnpm --filter @rcon/server build",
+    "build": "pnpm --filter @rcon/web build && pnpm --filter @rcon/server build && pnpm --filter @rcon/agent build",
     "start": "pnpm --filter @rcon/server start",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck"
