@@ -14,6 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { GameBadge } from "@/components/server-bits";
 import { api } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
+import { useT } from "@/lib/i18n";
+import { presetDescription, presetName } from "@/lib/i18n-data";
 
 type Draft = { name: string; description: string; game: GameId; body: string };
 
@@ -21,10 +23,11 @@ export function PresetsPage() {
   const isAdmin = useCan("admin");
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["presets"], queryFn: api.presets });
+  const { t, tp, tx } = useT();
   const del = useMutation({
     mutationFn: (id: number) => api.deletePreset(id),
     onSuccess: () => {
-      toast.success("Preset deleted");
+      toast.success(t("presets.deleted"));
       void qc.invalidateQueries({ queryKey: ["presets"] });
     },
     onError: (e) => toast.error((e as Error).message),
@@ -34,14 +37,14 @@ export function PresetsPage() {
     <div className="mx-auto grid max-w-6xl gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Config presets</h1>
-          <p className="text-sm text-muted-foreground">Match formats and cfg bundles, applied line by line over RCON. Copy a built-in one to tune it.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("presets.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("presets.subtitle")}</p>
         </div>
         {isAdmin && (
           <PresetDialog
             trigger={
               <Button>
-                <Plus /> New preset
+                <Plus /> {t("presets.new")}
               </Button>
             }
           />
@@ -49,8 +52,8 @@ export function PresetsPage() {
       </div>
 
       <section className="grid gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">My presets</h2>
-        {(q.data?.saved ?? []).length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
+        <h2 className="text-sm font-medium text-muted-foreground">{t("match.myPresets")}</h2>
+        {(q.data?.saved ?? []).length === 0 && <p className="text-sm text-muted-foreground">{t("presets.noneYet")}</p>}
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {q.data?.saved.map((p) => (
             <Card key={p.id} className="gap-3 py-4">
@@ -59,7 +62,7 @@ export function PresetsPage() {
                   <CardTitle className="truncate text-sm">{p.name}</CardTitle>
                   <GameBadge game={p.game} />
                 </div>
-                <CardDescription className="text-xs">{p.description || `${presetCommands(p.body).length} commands`}</CardDescription>
+                <CardDescription className="text-xs">{p.description || tp("presets.commandCount", presetCommands(p.body).length)}</CardDescription>
               </CardHeader>
               {isAdmin && (
                 <CardContent className="flex gap-2 px-4">
@@ -67,12 +70,12 @@ export function PresetsPage() {
                     preset={p}
                     trigger={
                       <Button variant="outline" size="sm">
-                        <Pencil /> Edit
+                        <Pencil /> {t("common.edit")}
                       </Button>
                     }
                   />
                   <Button variant="ghost" size="sm" onClick={() => del.mutate(p.id)}>
-                    <Trash2 /> Delete
+                    <Trash2 /> {t("common.delete")}
                   </Button>
                 </CardContent>
               )}
@@ -82,25 +85,23 @@ export function PresetsPage() {
       </section>
 
       <section className="grid gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Built-in</h2>
+        <h2 className="text-sm font-medium text-muted-foreground">{t("match.builtIn")}</h2>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {q.data?.builtin.map((p) => (
             <Card key={p.id} className="gap-3 py-4">
               <CardHeader className="px-4">
                 <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-sm">{p.name}</CardTitle>
-                  <Badge variant="secondary" className="capitalize">
-                    {p.kind}
-                  </Badge>
+                  <CardTitle className="text-sm">{presetName(tx, p)}</CardTitle>
+                  <Badge variant="secondary">{t(`presets.kind.${p.kind}`)}</Badge>
                 </div>
-                <CardDescription className="text-xs">{p.description}</CardDescription>
+                <CardDescription className="text-xs">{presetDescription(tx, p)}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-wrap gap-1.5 px-4">
                 {GAME_IDS.filter((g) => p.lines[g]).map((g) =>
                   isAdmin ? (
                     <PresetDialog
                       key={g}
-                      initial={{ name: `${p.name} (${GAMES[g].short})`, description: p.description, game: g, body: p.lines[g]!.join("\n") }}
+                      initial={{ name: `${presetName(tx, p)} (${GAMES[g].short})`, description: presetDescription(tx, p), game: g, body: p.lines[g]!.join("\n") }}
                       trigger={
                         <Button variant="outline" size="xs">
                           <Copy /> {GAMES[g].short}
@@ -124,6 +125,7 @@ function PresetDialog({ preset, initial, trigger }: { preset?: PresetRecord; ini
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [d, setD] = useState<Draft>({ name: "", description: "", game: "cs2", body: "" });
+  const { t } = useT();
 
   useEffect(() => {
     if (open) setD(preset ? { name: preset.name, description: preset.description, game: preset.game, body: preset.body } : (initial ?? { name: "", description: "", game: "cs2", body: "" }));
@@ -132,7 +134,7 @@ function PresetDialog({ preset, initial, trigger }: { preset?: PresetRecord; ini
   const save = useMutation({
     mutationFn: () => (preset ? api.updatePreset(preset.id, d) : api.createPreset(d)),
     onSuccess: () => {
-      toast.success("Preset saved");
+      toast.success(t("presets.saved"));
       void qc.invalidateQueries({ queryKey: ["presets"] });
       setOpen(false);
     },
@@ -150,16 +152,16 @@ function PresetDialog({ preset, initial, trigger }: { preset?: PresetRecord; ini
       <DialogContent className="sm:max-w-2xl">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{preset ? `Edit ${preset.name}` : "New preset"}</DialogTitle>
-            <DialogDescription>One console command per line. Lines starting with // are comments.</DialogDescription>
+            <DialogTitle>{preset ? t("servers.editTitle", { name: preset.name }) : t("presets.new")}</DialogTitle>
+            <DialogDescription>{t("presets.dialogDescription")}</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-[1fr_10rem] gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="pname">Name</Label>
+              <Label htmlFor="pname">{t("servers.name")}</Label>
               <Input id="pname" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} required maxLength={80} />
             </div>
             <div className="grid gap-2">
-              <Label>Game</Label>
+              <Label>{t("servers.game")}</Label>
               <Select value={d.game} onValueChange={(v) => setD({ ...d, game: v as GameId })}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -175,17 +177,17 @@ function PresetDialog({ preset, initial, trigger }: { preset?: PresetRecord; ini
             </div>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="pdesc">Description</Label>
+            <Label htmlFor="pdesc">{t("presets.description")}</Label>
             <Input id="pdesc" value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} maxLength={300} />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="pbody">Commands ({presetCommands(d.body).length})</Label>
+            <Label htmlFor="pbody">{t("presets.commands", { n: presetCommands(d.body).length })}</Label>
             <Textarea id="pbody" rows={16} className="font-mono text-xs" value={d.body} onChange={(e) => setD({ ...d, body: e.target.value })} spellCheck={false} />
           </div>
           <DialogFooter>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending && <Loader2 className="animate-spin" />}
-              Save
+              {t("common.save")}
             </Button>
           </DialogFooter>
         </form>
