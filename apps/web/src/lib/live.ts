@@ -106,6 +106,14 @@ export function useLiveEvents(enabled: boolean) {
           qc.setQueryData(["live", ev.state.serverId], ev.state);
         } else if (ev.type === "match") {
           qc.setQueryData(["match", ev.serverId], ev.match);
+        } else if (ev.type === "tournament") {
+          void qc.invalidateQueries({ queryKey: ["tournament", ev.id] });
+          void qc.invalidateQueries({ queryKey: ["tournaments"] });
+          void qc.invalidateQueries({ queryKey: ["lan-wall"] });
+        } else if (ev.type === "lan") {
+          void qc.invalidateQueries({ queryKey: ["lan", ev.id] });
+          void qc.invalidateQueries({ queryKey: ["lan-players", ev.id] });
+          void qc.invalidateQueries({ queryKey: ["lan-wall", ev.id] });
         } else if (ev.type === "servers-changed") {
           void qc.invalidateQueries({ queryKey: ["servers"] });
         }

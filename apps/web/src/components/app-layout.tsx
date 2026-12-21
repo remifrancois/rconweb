@@ -10,7 +10,7 @@ import {
   Swords,
   Trophy,
   Network,
-  HardDrive,
+
   Map as MapIcon,
   CircleDot,
   SlidersHorizontal,
@@ -18,6 +18,7 @@ import {
   CalendarClock,
   MessagesSquare,
   Settings,
+  Medal,
 } from "lucide-react";
 import {
   Sidebar,
@@ -44,11 +45,7 @@ import { useAuth, useCan, useServers } from "@/lib/hooks";
 import { useLiveConnected } from "@/lib/live";
 import { cn } from "@/lib/utils";
 
-const PLANNED = [
-  { label: "Tournaments", icon: Trophy, phase: 3 },
-  { label: "LAN manager", icon: Network, phase: 3 },
-  { label: "Server manager", icon: HardDrive, phase: 3 },
-];
+const PLANNED: { label: string; icon: typeof Trophy; phase: number }[] = [];
 
 export function AppLayout() {
   const { data: auth } = useAuth();
@@ -91,6 +88,9 @@ export function AppLayout() {
               <SidebarMenu>
                 <NavItem to="/" icon={LayoutDashboard} label="Dashboard" end />
                 <NavItem to="/matches" icon={Swords} label="Matches" />
+                <NavItem to="/tournaments" icon={Trophy} label="Tournaments" />
+                <NavItem to="/lan" icon={Network} label="LAN events" />
+                <NavItem to="/rank" icon={Medal} label="Rank" />
                 {canOperate && <NavItem to="/broadcast" icon={Megaphone} label="Broadcast" />}
                 <NavItem to="/messages" icon={MessageSquareText} label="Messages" />
                 <NavItem to="/schedules" icon={CalendarClock} label="Schedules" />
@@ -146,7 +146,6 @@ export function AppLayout() {
           ))}
 
           <SidebarGroup>
-            <SidebarGroupLabel>Coming next</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {PLANNED.map((p) => (

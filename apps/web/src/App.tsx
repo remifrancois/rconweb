@@ -16,6 +16,11 @@ import { SchedulesPage } from "@/pages/schedules";
 import { ChatLogPage } from "@/pages/chat-log";
 import { MatchesPage } from "@/pages/matches";
 import { SettingsPage } from "@/pages/settings";
+import { TournamentsPage } from "@/pages/tournaments";
+import { TournamentPage } from "@/pages/tournament";
+import { LanEventPage, LanListPage } from "@/pages/lan";
+import { WallPage } from "@/pages/wall";
+import { RankPage } from "@/pages/rank";
 
 export function App() {
   const { data, isLoading, error } = useAuth();
@@ -39,6 +44,7 @@ export function App() {
 
   return (
     <Routes>
+      <Route path="wall/:id" element={<WallPage />} />
       <Route element={<AppLayout />}>
         <Route index element={<DashboardPage />} />
         <Route path="servers/:id" element={<ServerPage />} />
@@ -52,6 +58,11 @@ export function App() {
         <Route path="chat" element={<ChatLogPage />} />
         <Route path="matches" element={<MatchesPage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="tournaments" element={<TournamentsPage />} />
+        <Route path="tournaments/:id" element={<TournamentPage />} />
+        <Route path="lan" element={<LanListPage />} />
+        <Route path="lan/:id" element={<LanEventPage />} />
+        <Route path="rank" element={<RankPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

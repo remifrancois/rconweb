@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, CircleSlash, Globe, Radio, Shield } from "lucide-react";
+import { Activity, CheckCircle2, CircleSlash, Globe, Radio, Shield } from "lucide-react";
+import { WebhooksCard } from "@/components/webhooks-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
 
@@ -63,6 +64,18 @@ export function SettingsPage() {
           </CardTitle>
           <CardDescription>
             Country flags from a local MaxMind GeoLite2-Country .mmdb file (free account at maxmind.com). Set GEOIP_DB. LAN addresses always show “LAN”.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+      <WebhooksCard />
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Activity className="size-4" /> Prometheus metrics
+          </CardTitle>
+          <CardDescription>
+            Set METRICS_TOKEN and scrape <span className="font-mono">/metrics</span> with <span className="font-mono">Authorization: Bearer &lt;token&gt;</span>: server up, players, bots, ping,
+            live matches, RCON commands and log lines.
           </CardDescription>
         </CardHeader>
       </Card>
