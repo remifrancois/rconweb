@@ -72,6 +72,11 @@ export interface AppOptions {
   dataDir?: string;
   /** Delay before the next map of a series auto-launches. */
   nextMapDelayMs?: number;
+  /**
+   * DEMO ONLY (set by scripts/demo, never by the real entrypoint): usernames anyone can sign in as
+   * without a password via POST /api/auth/demo. When unset the route does not exist.
+   */
+  demoAccounts?: string[];
 }
 
 const SESSION_TTL_MS = 7 * 24 * 3600_000;
@@ -240,7 +245,12 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
 
   app.get("/api/health", async () => ({ ok: true }));
 
-  app.get("/api/auth/state", async (req) => ({ setupRequired: users.count() === 0, user: req.user }));
+  const demoAccounts = opts.demoAccounts?.length ? opts.demoAccounts : null;
+  app.get("/api/auth/state", async (req) => ({
+    setupRequired: users.count() === 0,
+    user: req.user,
+    demo: demoAccounts ? demoAccounts.map((u) => ({ username: u, role: users.findForLogin(u)?.user.role ?? null })) : undefined,
+  }));
 
   const authLimit = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
 
@@ -253,6 +263,19 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     audit.add(user.username, null, "setup", "first admin created");
     return { user };
   });
+
+  if (demoAccounts) {
+    app.log.warn("DEMO MODE: password-less sign-in is enabled for " + demoAccounts.join(", "));
+    app.post("/api/auth/demo", authLimit, async (req, reply) => {
+      const { username } = z.object({ username: z.enum(demoAccounts as [string, ...string[]]).default(demoAccounts[0]!) }).parse(req.body ?? {});
+      const found = users.findForLogin(username);
+      if (!found) return reply.code(404).send({ error: "Demo account not found" });
+      await req.session.regenerate();
+      req.session.userId = found.user.id;
+      audit.add(found.user.username, null, "demo-login", req.ip);
+      return { user: found.user };
+    });
+  }
 
   app.post("/api/auth/login", authLimit, async (req, reply) => {
     const body = z.object({ username: z.string().max(64), password: z.string().max(256) }).parse(req.body);

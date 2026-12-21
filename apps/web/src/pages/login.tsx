@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Crosshair, Loader2 } from "lucide-react";
+import { Crosshair, FlaskConical, Loader2 } from "lucide-react";
+import type { Role } from "@rcon/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,7 @@ import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { LangSwitcher } from "@/components/lang-switcher";
 
-export function LoginPage({ setup }: { setup: boolean }) {
+export function LoginPage({ setup, demo }: { setup: boolean; demo?: { username: string; role: Role | null }[] }) {
   const qc = useQueryClient();
   const { t } = useT();
   const [username, setUsername] = useState("");
@@ -87,8 +88,57 @@ export function LoginPage({ setup }: { setup: boolean }) {
               {setup ? t("login.createAccount") : t("login.signIn")}
             </Button>
           </form>
+          {demo && demo.length > 0 && !setup && <DemoEntry accounts={demo} />}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function DemoEntry({ accounts }: { accounts: { username: string; role: Role | null }[] }) {
+  const qc = useQueryClient();
+  const { t } = useT();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const enter = async (username: string) => {
+    setBusy(username);
+    setError(null);
+    try {
+      await api.demoLogin(username);
+      await qc.invalidateQueries({ queryKey: ["auth"] });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const [first, ...others] = accounts;
+  return (
+    <div className="mt-5 grid gap-3">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <div className="h-px flex-1 bg-border" />
+        {t("login.or")}
+        <div className="h-px flex-1 bg-border" />
+      </div>
+      <Button variant="outline" size="lg" className="border-amber-500/40 text-amber-400 hover:text-amber-300" disabled={!!busy} onClick={() => void enter(first!.username)}>
+        {busy === first!.username ? <Loader2 className="animate-spin" /> : <FlaskConical />}
+        {t("login.demoEnter")}
+      </Button>
+      <p className="text-center text-xs text-muted-foreground">{t("login.demoHint")}</p>
+      {others.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs">
+          {others.map((a) => (
+            <button key={a.username} type="button" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" disabled={!!busy} onClick={() => void enter(a.username)}>
+              {t("login.demoAs", { name: a.username, role: a.role ?? "?" })}
+            </button>
+          ))}
+        </div>
+      )}
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
     </div>
   );
 }

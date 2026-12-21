@@ -84,6 +84,10 @@ const en = {
     confirm: "Confirm password",
     createAccount: "Create account",
     signIn: "Sign in",
+    or: "or",
+    demoEnter: "Enter demo mode",
+    demoHint: "Demo with fake servers. No password needed.",
+    demoAs: "Sign in as {name} ({role})",
   },
   dashboard: {
     subtitle: "Live status of your Counter-Strike servers.",
@@ -964,6 +968,11 @@ const fr: Messages = {
     confirm: "Confirmer le mot de passe",
     createAccount: "Créer le compte",
     signIn: "Se connecter",
+
+    or: "ou",
+    demoEnter: "Entrer en mode démo",
+    demoHint: "Démo avec des serveurs simulés. Aucun mot de passe nécessaire.",
+    demoAs: "Se connecter en tant que {name} ({role})",
   },
   dashboard: {
     subtitle: "État en direct de vos serveurs Counter-Strike.",
