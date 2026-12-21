@@ -1,0 +1,289 @@
+/**
+ * DEMO MODE — runs the whole panel locally with fake game servers, a fake game host agent and
+ * seeded data, so you can click through every feature without a real Counter-Strike server.
+ *
+ *   pnpm demo            (from the repository root; builds the web app first)
+ *
+ * Everything listens on 127.0.0.1 only. Data lives in ./data-demo and is wiped on every start.
+ * Never use the demo accounts for a real panel.
+ */
+import "reflect-metadata";
+import { spawn, type ChildProcess } from "node:child_process";
+import fs from "node:fs";
+import net from "node:net";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createAgentServer, type AgentServer } from "@rcon/agent";
+import type { AgentBundle, TournamentRecord } from "@rcon/shared";
+import { buildApp } from "../../src/app.js";
+import { loadKey, SecretBox } from "../../src/lib/crypto.js";
+import { openDb } from "../../src/lib/db.js";
+import { fakeSourceServer, fakeUdpServer } from "../../test/fakes.js";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const serverDir = path.resolve(here, "../..");
+const root = path.resolve(serverDir, "../..");
+const DATA = path.join(root, "data-demo");
+const HOST = "127.0.0.1";
+const PANEL = 8742;
+const LOGS = 8743;
+const AGENT = 8744;
+const PORTS = { lan1: 27115, lan2: 27116, css: 27117, cs16: 27118 };
+const RCON = "demo-rcon";
+const SPEED = process.env.FAKE_SPEED ?? "0.4";
+
+const ACCOUNTS = [
+  { username: "admin", password: "demo-admin-pass", role: "admin" },
+  { username: "referee", password: "demo-referee-pass", role: "operator" },
+  { username: "screen", password: "demo-screen-pass", role: "viewer" },
+] as const;
+
+const children: ChildProcess[] = [];
+const closers: (() => Promise<unknown> | void)[] = [];
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function portFree(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const s = net.createServer().once("error", () => resolve(false));
+    s.listen(port, HOST, () => s.close(() => resolve(true)));
+  });
+}
+
+async function main(): Promise<void> {
+  for (const p of [PANEL, LOGS, AGENT, ...Object.values(PORTS)]) {
+    if (!(await portFree(p))) throw new Error(`Port ${p} on ${HOST} is busy. Stop whatever uses it (another panel?) and retry.`);
+  }
+  const webDist = path.join(root, "apps/web/dist");
+  if (!fs.existsSync(path.join(webDist, "index.html"))) throw new Error("apps/web/dist is missing: run `pnpm demo` from the repository root (it builds the web app).");
+
+  // Fresh demo data every time. Only ever delete our own folder.
+  if (path.basename(DATA) !== "data-demo") throw new Error("refusing to wipe an unexpected folder");
+  fs.rmSync(DATA, { recursive: true, force: true });
+  fs.mkdirSync(DATA, { recursive: true, mode: 0o700 });
+
+  // ------------------------------------------------------------------ fake game servers
+  const tsx = path.join(serverDir, "node_modules/.bin/tsx");
+  for (const port of [PORTS.lan1, PORTS.lan2]) {
+    const child = spawn(tsx, ["scripts/fake-cs2.ts"], { cwd: serverDir, env: { ...process.env, FAKE_PORT: String(port), FAKE_SPEED: SPEED }, stdio: "ignore" });
+    children.push(child);
+  }
+
+  const cssStatus = `hostname: Retro CSS
+version : 9540945/24 9540945 secure
+map     : de_dust2 at: 0 x, 0 y, 0 z
+players : 3 humans, 1 bots (24 max)
+# userid name                uniqueid            connected ping loss state  adr
+#      2 "kennyS"            [U:1:64640068]      15:02       22    0 active 127.0.0.1:27005
+#      3 "shox"              [U:1:46654567]      14:40       31    0 active 127.0.0.1:27006
+#      4 "NBK-"              [U:1:444845]        09:12       27    0 active 127.0.0.1:27007
+#      5 "Bot Kurt"          BOT                                 active
+#end
+`;
+  const css = await fakeSourceServer({
+    password: RCON,
+    port: PORTS.css,
+    responses: { status: cssStatus, "sm plugins list": '[SourceMod] Listing 3 plugins:\n  01 "Admin File Reader" (1.12) by AlliedModders\n  02 "Basic Commands" (1.12)\n  03 "Basic Bans" (1.12)\n', listid: "ID filter list: 1 entry\n1 [U:1:666] : permanent\n" },
+    onCommand: (c) => (c in { status: 1, "sm plugins list": 1, listid: 1 } ? undefined : ""),
+  });
+  const cssA2s = await fakeUdpServer({ port: PORTS.css, infoFormat: "source" });
+  const cs16 = await fakeUdpServer({
+    password: RCON,
+    port: PORTS.cs16,
+    infoFormat: "goldsrc",
+    responses: {
+      status: `hostname:  Old School 1.6
+version :  48/1.1.2.7/Stdio 8684 secure  (10)
+map     :  de_dust2 at: 0 x, 0 y, 0 z
+players :  2 active (32 max)
+
+#      name userid uniqueid frag time ping loss adr
+# 1 "f0rest" 7 STEAM_0:1:12345   14 12:34  50    0 127.0.0.1:27005
+# 2 "GeT_RiGhT" 8 STEAM_0:0:6789   11 12:30  45    0 127.0.0.1:27006
+2 users
+`,
+      "amxx plugins": "Currently loaded plugins:\n  admin.amxx  running\n  adminchat.amxx  running\n2 plugins, 2 running\n",
+      "meta list": "Currently loaded plugins:\n  [ 1] AMX Mod X  RUN   -    amxmodx_mm_i386.so  v1.10.0\n",
+    },
+  });
+  closers.push(() => css.close(), () => cssA2s.close(), () => cs16.close());
+
+  // ------------------------------------------------------------------ panel
+  const db = openDb(DATA);
+  const { app } = await buildApp({
+    db,
+    box: new SecretBox(loadKey(DATA, "secret.key", null)),
+    sessionSecret: loadKey(DATA, "session.key", null).toString("hex"),
+    port: PANEL,
+    pollIntervalSec: 5,
+    allowedHosts: ["127.0.0.1", "localhost", "[::1]"],
+    extraOrigins: ["http://127.0.0.1:5173", "http://localhost:5173"],
+    webDist,
+    logger: false,
+    logReceiver: { host: HOST, port: LOGS, publicAddress: HOST },
+    metricsToken: "demo-metrics-token",
+    dataDir: DATA,
+    nextMapDelayMs: 8000,
+  });
+  await app.listen({ host: HOST, port: PANEL });
+  closers.push(async () => {
+    await app.close();
+    db.close();
+  });
+
+  // Seeding goes through the real API (same validation and audit log as clicks in the UI).
+  let cookie = "";
+  const api = async <T = unknown>(method: "GET" | "POST" | "PUT", url: string, body?: unknown): Promise<T> => {
+    const res = await app.inject({
+      method,
+      url,
+      headers: { host: `${HOST}:${PANEL}`, origin: `http://${HOST}:${PANEL}`, cookie, ...(body !== undefined ? { "content-type": "application/json" } : {}) },
+      payload: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (res.statusCode >= 400) throw new Error(`${method} ${url} → ${res.statusCode} ${res.body}`);
+    const sc = res.headers["set-cookie"];
+    if (sc) cookie = String(sc).split(";")[0]!;
+    return (res.body ? JSON.parse(res.body) : null) as T;
+  };
+
+  await api("POST", "/api/auth/setup", { username: ACCOUNTS[0].username, password: ACCOUNTS[0].password });
+  for (const u of ACCOUNTS.slice(1)) await api("POST", "/api/users", u);
+
+  await wait(1500); // let the fake CS2 processes boot
+  const servers = [
+    { name: "LAN-1 · CS2", game: "cs2", port: PORTS.lan1, adminPlugin: "none", group: "Demo LAN" },
+    { name: "LAN-2 · CS2", game: "cs2", port: PORTS.lan2, adminPlugin: "cssharp", group: "Demo LAN" },
+    { name: "Retro · CSS", game: "css", port: PORTS.css, adminPlugin: "sourcemod", group: "Public" },
+    { name: "Old school · CS 1.6", game: "cs16", port: PORTS.cs16, adminPlugin: "amxmodx", group: "Public" },
+  ];
+  const ids: number[] = [];
+  for (const s of servers) ids.push((await api<{ id: number }>("POST", "/api/servers", { ...s, host: HOST, rconPassword: RCON })).id);
+  const [lan1, lan2] = ids as [number, number, number, number];
+  for (const id of [lan1, lan2]) await api("POST", `/api/servers/${id}/logs`, { enabled: true });
+
+  await api("POST", "/api/messages", { text: "Welcome to the Demo LAN! Type !rank to see your stats", intervalMin: 5, serverIds: [lan1, lan2] });
+  await api("POST", "/api/messages", { text: "Matches start in 5 minutes, get ready", intervalMin: null, serverIds: ids });
+  await api("POST", "/api/schedules", { name: "Nightly restart", kind: "daily", time: "04:00", serverIds: ids, commands: 'say "Nightly restart in 10 seconds"\nmp_restartgame 10' });
+  await api("POST", "/api/presets", { name: "Quick scrim MR8", description: "Short practice match", game: "cs2", body: "// short scrim\nmp_maxrounds 16\nmp_freezetime 10\nmp_overtime_enable 0\nmp_roundtime 1.92" });
+
+  const lan = await api<{ id: number }>("POST", "/api/lan", {
+    name: "Demo LAN 2026",
+    venue: "Your living room",
+    startsAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
+    endsAt: new Date(Date.now() + 30 * 3600_000).toISOString(),
+    notes: "Demo event",
+    serverIds: ids,
+  });
+  const roster = [
+    ["ZywOo", "Vitality"], ["apEX", "Vitality"], ["ropz", "Vitality"], ["flameZ", "Vitality"], ["mezii", "Vitality"],
+    ["s1mple", "NaVi"], ["b1t", "NaVi"], ["Aleksib", "NaVi"], ["iM", "NaVi"], ["jL", "NaVi"],
+    ["NiKo", "Falcons"], ["m0NESY", "Falcons"], ["kyxsan", "Falcons"], ["TeSeS", "Falcons"], ["Magisk", "Falcons"],
+    ["donk", "Spirit"], ["sh1ro", "Spirit"], ["zont1x", "Spirit"], ["chopper", "Spirit"], ["magixx", "Spirit"],
+  ];
+  await api("POST", `/api/lan/${lan.id}/players`, { players: roster.map(([name, team], i) => ({ name, team, seat: `${String.fromCharCode(65 + Math.floor(i / 5))}${(i % 5) + 1}`, steamId: null })) });
+  const players = await api<{ id: number }[]>("GET", `/api/lan/${lan.id}/players`);
+  for (const p of players.slice(0, 14)) await api("POST", `/api/lan/players/${p.id}/checkin`, { checkedIn: true });
+
+  const teams = ["Vitality", "NaVi", "Falcons", "Spirit"].map((name, i) => ({ id: `t${i + 1}`, name, seed: i + 1, players: roster.filter((r) => r[1] === name).map(([n]) => ({ name: n! })) }));
+  const pool = ["de_mirage", "de_inferno", "de_nuke", "de_ancient", "de_anubis", "de_dust2", "de_train"];
+  const cup = await api<TournamentRecord>("POST", "/api/tournaments", {
+    name: "Demo Cup",
+    game: "cs2",
+    format: "single-elim",
+    teams,
+    options: { bestOf: 1, mapPool: pool, thirdPlace: true },
+    settings: { presetId: "5v5", knife: true, serverIds: [lan1, lan2], password: "", record: true, autoAdvance: true, playersPerTeam: 5 },
+    lanEventId: lan.id,
+  });
+  await api("POST", `/api/tournaments/${cup.id}/start`, {});
+  // Both semifinals: veto down to de_mirage (the fake servers report that map), then start them.
+  for (const [mid, sid] of [["W1-1", lan1], ["W1-2", lan2]] as const) {
+    await api("POST", `/api/tournaments/${cup.id}/matches/${mid}/veto/start`, {});
+    let team: 0 | 1 = 0;
+    for (const map of pool.filter((m) => m !== "de_mirage")) {
+      await api("POST", `/api/tournaments/${cup.id}/matches/${mid}/veto`, { team, map });
+      team = team === 0 ? 1 : 0;
+    }
+    await api("POST", `/api/tournaments/${cup.id}/matches/${mid}/launch`, { serverId: sid });
+  }
+  // A second, draft tournament to show the other formats.
+  await api("POST", "/api/tournaments", {
+    name: "Sunday Swiss (draft)",
+    game: "cs2",
+    format: "swiss",
+    teams: ["Astralis", "Heroic", "MOUZ", "G2", "FaZe", "Liquid", "Complexity", "3DMAX"].map((name, i) => ({ id: `t${i + 1}`, name, seed: i + 1, players: [] })),
+    options: { bestOf: 1, mapPool: pool },
+    settings: { presetId: "5v5", knife: true, serverIds: [lan1, lan2], password: "", record: false, autoAdvance: true, playersPerTeam: 5 },
+    lanEventId: lan.id,
+  });
+
+  // ------------------------------------------------------------------ fake game host agent
+  process.env.RCON_AGENT_FAKE_LAUNCH = path.join(here, "fake-game.mjs");
+  process.env.RCON_AGENT_FAKE_STEAMCMD = path.join(here, "fake-steamcmd.mjs");
+  const enrolled = await api<{ bundle: AgentBundle }>("POST", "/api/agents", { id: "demo-host", name: "Demo game host", url: `https://${HOST}:${AGENT}` });
+  const agent: AgentServer = createAgentServer({ bundle: enrolled.bundle, listenHost: HOST, port: AGENT, dataDir: path.join(DATA, "agent"), instancesRoot: path.join(DATA, "agent-servers") });
+  await agent.listen();
+  closers.unshift(() => agent.close());
+  await api("PUT", "/api/agents/demo-host/instances/cs2-main", { name: "CS2 main", game: "cs2", port: 27215, map: "de_dust2", maxPlayers: 10, extraArgs: "+game_type 0 +game_mode 1", autoRestart: true });
+  await api("PUT", "/api/agents/demo-host/instances/css-retro", { name: "CSS retro", game: "css", port: 27216, map: "de_dust2", maxPlayers: 24, extraArgs: "", autoRestart: true });
+  await api("POST", "/api/agents/demo-host/instances/cs2-main/install", {});
+  void (async () => {
+    for (let i = 0; i < 30; i++) {
+      await wait(1000);
+      const inst = await api<{ id: string; status: { installed: boolean } }[]>("GET", "/api/agents/demo-host/instances").catch(() => []);
+      if (inst.find((x) => x.id === "cs2-main")?.status.installed) {
+        await api("POST", "/api/agents/demo-host/instances/cs2-main/start", {}).catch(() => undefined);
+        return;
+      }
+    }
+  })();
+
+  const line = "─".repeat(66);
+  console.log(`
+┌${line}┐
+  RCON Admin — DEMO MODE  (fake servers, data in ./data-demo, wiped on restart)
+
+  Open      http://${HOST}:${PANEL}
+
+  Accounts  admin   / ${ACCOUNTS[0].password}    (everything)
+            referee / ${ACCOUNTS[1].password}  (operator)
+            screen  / ${ACCOUNTS[2].password}   (viewer, for the wall view)
+
+  What's running
+   • LAN-1 and LAN-2 (CS2): Demo Cup semifinals are live. Ten fake players
+     ready up, play a knife round and a full match (~1–2 min). Watch the
+     Match / Chat / Overview tabs, then start the final and the 3rd-place
+     match from Tournaments → Demo Cup.
+   • Retro (CSS, SourceMod) and Old school (CS 1.6, AMX Mod X): console,
+     players, bans, plugin commands.
+   • Server manager: agent "demo-host" with a CS2 server being installed
+     and started (fake SteamCMD), plus a CSS server ready to install.
+   • LAN event "Demo LAN 2026" → Wall view, check-in, bulk actions.
+   • Rank fills up as the matches are played. Metrics:
+     curl -H "Authorization: Bearer demo-metrics-token" http://${HOST}:${PANEL}/metrics
+
+  Everything listens on ${HOST} only. Ctrl+C to stop.
+└${line}┘
+`);
+}
+
+let stopping = false;
+async function shutdown(code = 0): Promise<void> {
+  if (stopping) return;
+  stopping = true;
+  for (const c of children) c.kill("SIGINT");
+  for (const close of closers) {
+    try {
+      await close();
+    } catch {
+      // best effort
+    }
+  }
+  process.exit(code);
+}
+process.on("SIGINT", () => void shutdown());
+process.on("SIGTERM", () => void shutdown());
+
+main().catch(async (e: Error) => {
+  console.error(`\nDemo failed to start: ${e.message}\n`);
+  await shutdown(1);
+});

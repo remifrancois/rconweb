@@ -9,7 +9,8 @@
     "start": "node --env-file-if-exists=../../.env dist/index.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "fake-cs2": "tsx scripts/fake-cs2.ts"
+    "fake-cs2": "tsx scripts/fake-cs2.ts",
+    "demo": "tsx scripts/demo/index.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.0",
