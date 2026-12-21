@@ -39,6 +39,7 @@ import { registerPhase3Routes } from "./routes/phase3.js";
 import { RankRepo, RankService, sayText } from "./services/rank.js";
 import { AgentPki } from "./services/agent-pki.js";
 import { registerAgentRoutes } from "./routes/agents.js";
+import { registerAdminToolRoutes } from "./routes/admin-tools.js";
 
 declare module "fastify" {
   interface Session {
@@ -493,6 +494,7 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     pushConsole,
   };
   registerPhase2Routes(app, ctx);
+  registerAdminToolRoutes(app, { hub, audit, loadServer, pushConsole, guard: { viewer, operator, admin } });
 
   // ------------------------------------------------------------------ phase 3 & 4
 

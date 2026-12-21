@@ -88,6 +88,8 @@ export async function fakeUdpServer(o: {
   splitRcon?: boolean;
   port?: number;
   host?: string;
+  /** Dynamic RCON replies; return undefined to fall back to `responses`. */
+  onCommand?: (command: string) => string | undefined;
 }): Promise<{ port: number; close: () => Promise<void> }> {
   const sock = dgram.createSocket("udp4");
   const challenge = Buffer.from([0x11, 0x22, 0x33, 0x44]);
@@ -109,7 +111,7 @@ export async function fakeUdpServer(o: {
       let out: string;
       if (ch !== rconChallenge) out = "Bad challenge.\n";
       else if (pw !== o.password) out = "Bad rcon_password.\n";
-      else out = o.responses?.[cmd!] ?? (cmd!.startsWith("echo ") ? `${cmd!.slice(5)}\n` : `Unknown command: ${cmd}\n`);
+      else out = o.onCommand?.(cmd!) ?? o.responses?.[cmd!] ?? (cmd!.startsWith("echo ") ? `${cmd!.slice(5)}\n` : `Unknown command: ${cmd}\n`);
       const payload = Buffer.concat([FF, Buffer.from("l" + out + "\0", "latin1")]);
       if (!o.splitRcon) return reply(payload);
       const half = Math.ceil(payload.length / 2);

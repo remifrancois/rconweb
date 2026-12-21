@@ -4,3 +4,4 @@ export * from "./presets.js";
 export * from "./steamid.js";
 export * from "./agent.js";
 export * from "./tournament/index.js";
+export * from "./cvars.js";

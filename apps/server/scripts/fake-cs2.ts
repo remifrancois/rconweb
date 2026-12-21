@@ -9,6 +9,9 @@
  * Then add a server in the panel: game CS2, host 127.0.0.1, port 27115, RCON password "demo-rcon".
  */
 import { fakeSourceServer, fakeUdpServer } from "../test/fakes.js";
+import { fakeCvars } from "../test/fake-cvars.js";
+
+const cvars = fakeCvars("cs2");
 
 const PORT = Number(process.env.FAKE_PORT ?? 27115);
 const SPEED = Number(process.env.FAKE_SPEED ?? 1);
@@ -166,6 +169,9 @@ const tcp = await fakeSourceServer({
   responses: { "maps *": maps, listid: "ID filter list: 1 entry\n1 [U:1:666] : permanent\n" },
   onCommand: (c) => {
     if (c === "status") return status();
+    if (c === "meta list") return "Listing 2 plugins:\n  [01] CounterStrikeSharp (1.0.305) by Roflmuffin\n  [02] MatchZy (0.8.7) by WD-\n";
+    const cv = cvars(c);
+    if (cv !== undefined) return cv;
     onCommand(c);
     return c in { "maps *": 1, listid: 1 } ? undefined : "";
   },
