@@ -1,0 +1,42 @@
+import fs from "node:fs";
+import { buildApp } from "./app.js";
+import { config } from "./lib/config.js";
+import { loadKey, SecretBox } from "./lib/crypto.js";
+import { openDb } from "./lib/db.js";
+
+fs.mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
+
+const db = openDb(config.dataDir);
+const box = new SecretBox(loadKey(config.dataDir, "secret.key", config.secretKeyHex));
+const sessionSecret = loadKey(config.dataDir, "session.key", null).toString("hex");
+
+const loopback = ["127.0.0.1", "localhost", "[::1]"];
+const allowedHosts = [...new Set([...loopback, ...(loopback.includes(config.host) || config.host === "::1" ? [] : [config.host])])];
+if (!loopback.includes(config.host) && config.host !== "::1") {
+  console.warn(
+    `\n  WARNING: listening on ${config.host}. Anyone who can reach this address can try to log in to the panel,\n` +
+      `  which holds the RCON passwords of all your servers. Prefer HOST=127.0.0.1 and an SSH tunnel.\n`,
+  );
+}
+
+const { app } = await buildApp({
+  db,
+  box,
+  sessionSecret,
+  port: config.port,
+  pollIntervalSec: config.pollIntervalSec,
+  allowedHosts,
+  extraOrigins: config.devOrigins,
+  webDist: config.webDist,
+  logger: true,
+});
+
+await app.listen({ host: config.host, port: config.port });
+
+const shutdown = async () => {
+  await app.close();
+  db.close();
+  process.exit(0);
+};
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
