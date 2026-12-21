@@ -37,6 +37,10 @@ export const config = {
   /** Address the game servers send logs to. Defaults to LOG_HOST. */
   logPublicAddress: process.env.LOG_PUBLIC_ADDRESS || process.env.LOG_HOST || "127.0.0.1",
   steamApiKey: process.env.STEAM_API_KEY || null,
+  /** Bearer token for GET /metrics (Prometheus). Unset = disabled. */
+  metricsToken: process.env.METRICS_TOKEN || null,
+  /** Extra Host header names the panel answers to, comma separated (e.g. a Docker service name). */
+  extraHosts: (process.env.ALLOWED_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean),
   geoipDb: process.env.GEOIP_DB ? path.resolve(repoRoot, process.env.GEOIP_DB) : null,
   /** Extra origins allowed to call the API (e.g. the Vite dev server). */
   devOrigins: ["http://127.0.0.1:5173", "http://localhost:5173"],

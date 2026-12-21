@@ -127,7 +127,7 @@ export const PLUGIN_LABELS: Record<AdminPlugin, string> = {
 // a second command (";" and quotes are rejected or stripped).
 // ---------------------------------------------------------------------------
 
-export type ParamType = "map" | "int" | "text" | "select" | "workshop";
+export type ParamType = "map" | "int" | "text" | "select" | "workshop" | "token";
 
 export interface ActionParam {
   name: string;
@@ -140,7 +140,7 @@ export interface ActionParam {
   placeholder?: string;
 }
 
-export type ActionCategory = "map" | "match" | "bots" | "mode" | "server";
+export type ActionCategory = "map" | "match" | "bots" | "mode" | "server" | "plugins";
 
 export interface QuickAction {
   id: string;
@@ -152,6 +152,8 @@ export interface QuickAction {
   commands: Partial<Record<GameId, string[]>>;
   /** Name of an int param: the command list is sent that many times. */
   repeat?: string;
+  /** Only offered when the server runs one of these admin plugins. */
+  plugins?: AdminPlugin[];
   danger?: boolean;
 }
 
@@ -342,6 +344,97 @@ export const QUICK_ACTIONS: QuickAction[] = [
     params: [{ name: "file", label: "File", type: "map", placeholder: "server.cfg" }],
     commands: ALL(["exec {file}"]),
   },
+  // ------------------------------------------------------------------ plugin command sets
+  {
+    id: "meta-list",
+    label: "Metamod plugins",
+    description: "List Metamod plugins and their status.",
+    category: "plugins",
+    plugins: ["amxmodx", "sourcemod", "cssharp"],
+    commands: ALL(["meta list"]),
+  },
+  {
+    id: "meta-version",
+    label: "Metamod version",
+    description: "Show the Metamod build.",
+    category: "plugins",
+    plugins: ["amxmodx", "sourcemod", "cssharp"],
+    commands: ALL(["meta version"]),
+  },
+  {
+    id: "amxx-plugins",
+    label: "AMXX plugins",
+    description: "List AMX Mod X plugins.",
+    category: "plugins",
+    plugins: ["amxmodx"],
+    commands: { cs16: ["amxx plugins"] },
+  },
+  {
+    id: "amxx-modules",
+    label: "AMXX modules",
+    description: "List AMX Mod X modules.",
+    category: "plugins",
+    plugins: ["amxmodx"],
+    commands: { cs16: ["amxx modules"] },
+  },
+  {
+    id: "amxx-reload-admins",
+    label: "Reload admins",
+    description: "Reload users.ini / the admin database.",
+    category: "plugins",
+    plugins: ["amxmodx"],
+    commands: { cs16: ["amx_reloadadmins"] },
+  },
+  {
+    id: "sm-plugins",
+    label: "SourceMod plugins",
+    description: "List SourceMod plugins.",
+    category: "plugins",
+    plugins: ["sourcemod"],
+    commands: { css: ["sm plugins list"], cs2: ["sm plugins list"] },
+  },
+  {
+    id: "sm-reload",
+    label: "Reload SM plugin",
+    description: "Reload one SourceMod plugin by file name.",
+    category: "plugins",
+    plugins: ["sourcemod"],
+    params: [{ name: "plugin", label: "Plugin", type: "token", placeholder: "basecommands" }],
+    commands: { css: ["sm plugins reload {plugin}"], cs2: ["sm plugins reload {plugin}"] },
+  },
+  {
+    id: "sm-refresh",
+    label: "Refresh SM plugins",
+    description: "Load new plugins and unload removed ones.",
+    category: "plugins",
+    plugins: ["sourcemod"],
+    commands: { css: ["sm plugins refresh"], cs2: ["sm plugins refresh"] },
+  },
+  {
+    id: "sm-reload-admins",
+    label: "Reload admins",
+    description: "Reload SourceMod admins and overrides.",
+    category: "plugins",
+    plugins: ["sourcemod"],
+    commands: { css: ["sm_reloadadmins"], cs2: ["sm_reloadadmins"] },
+  },
+  {
+    id: "css-plugins",
+    label: "CS# plugins",
+    description: "List CounterStrikeSharp plugins.",
+    category: "plugins",
+    plugins: ["cssharp"],
+    commands: { cs2: ["css_plugins list"] },
+  },
+  {
+    id: "css-plugin-restart",
+    label: "Restart CS# plugin",
+    description: "Hot-reload one CounterStrikeSharp plugin.",
+    category: "plugins",
+    plugins: ["cssharp"],
+    params: [{ name: "plugin", label: "Plugin", type: "token", placeholder: "CS2-SimpleAdmin" }],
+    commands: { cs2: ["css_plugins restart {plugin}"] },
+  },
   {
     id: "shutdown",
     label: "Shut down server",
@@ -419,6 +512,11 @@ export function playerActionTemplates(
 export function supportedPlayerActions(game: GameId, plugin: AdminPlugin): PlayerAction[] {
   const all: PlayerAction[] = ["kick", "ban", "banip", "mute", "unmute", "gag", "ungag"];
   return all.filter((a) => playerActionTemplates(game, plugin, a) !== undefined);
+}
+
+/** Whether a quick action is offered for a server's game and admin plugin. */
+export function actionAvailable(action: QuickAction, game: GameId, plugin: AdminPlugin): boolean {
+  return !!action.commands[game] && (!action.plugins || action.plugins.includes(plugin));
 }
 
 export function steamJoinUrl(host: string, port: number): string {

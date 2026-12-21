@@ -97,6 +97,13 @@ describe("command templates", () => {
     expect(renderQuickAction("say", "css", { message: 'gg"; quit' })).toEqual(["say \"gg', quit\""]);
   });
 
+  it("offers plugin command sets only with the matching plugin", () => {
+    expect(renderQuickAction("sm-reload", "css", { plugin: "basecommands" }, "sourcemod")).toEqual(["sm plugins reload basecommands"]);
+    expect(() => renderQuickAction("sm-reload", "css", { plugin: "basecommands" }, "none")).toThrow(/not available/);
+    expect(() => renderQuickAction("css-plugin-restart", "cs2", { plugin: "x; quit" }, "cssharp")).toThrow();
+    expect(renderQuickAction("meta-list", "cs16", {}, "amxmodx")).toEqual(["meta list"]);
+  });
+
   it("refuses actions a game doesn't support", () => {
     expect(() => renderQuickAction("workshop-map", "cs16", { id: "1" })).toThrow(/not available/);
   });

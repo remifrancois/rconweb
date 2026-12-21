@@ -1,5 +1,6 @@
 import {
   QUICK_ACTIONS,
+  actionAvailable,
   playerActionTemplates,
   type ActionParam,
   type AdminPlugin,
@@ -27,6 +28,11 @@ function validateParam(param: ActionParam, raw: unknown): string {
     case "map": {
       const s = String(value ?? "");
       if (!/^[A-Za-z0-9_\-./]{1,96}$/.test(s) || s.includes("..")) throw new TemplateError(`Invalid ${param.label}`);
+      return s;
+    }
+    case "token": {
+      const s = String(value ?? "");
+      if (!/^[A-Za-z0-9_\-.]{1,64}$/.test(s)) throw new TemplateError(`Invalid ${param.label}`);
       return s;
     }
     case "workshop": {
@@ -60,11 +66,11 @@ function fill(template: string, values: Record<string, string>): string {
   });
 }
 
-export function renderQuickAction(actionId: string, game: GameId, params: Record<string, unknown>): string[] {
+export function renderQuickAction(actionId: string, game: GameId, params: Record<string, unknown>, plugin: AdminPlugin = "none"): string[] {
   const action = QUICK_ACTIONS.find((a) => a.id === actionId);
   if (!action) throw new TemplateError("Unknown action");
   const templates = action.commands[game];
-  if (!templates) throw new TemplateError(`${action.label} is not available for this game`);
+  if (!templates || !actionAvailable(action, game, plugin)) throw new TemplateError(`${action.label} is not available for this game`);
   const values: Record<string, string> = {};
   for (const p of action.params ?? []) values[p.name] = validateParam(p, params[p.name]);
   const once = templates.map((t) => fill(t, values));

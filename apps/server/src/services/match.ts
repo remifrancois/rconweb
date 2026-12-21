@@ -81,6 +81,7 @@ const maxRounds = (lines: string[]): number => {
  */
 export class MatchManager {
   private matches = new Map<number, MatchState>();
+  private endListeners: ((m: MatchState) => void)[] = [];
   private rt = new Map<number, Runtime>();
   private readonly sleep: (ms: number) => Promise<void>;
 
@@ -90,6 +91,11 @@ export class MatchManager {
       const m = this.matches.get(serverId);
       if (m && m.phase !== "ended") this.serial(serverId, () => this.onEvent(m, event));
     });
+  }
+
+  /** Called once when a match ends (by the game or an admin). */
+  onEnd(fn: (m: MatchState) => void): void {
+    this.endListeners.push(fn);
   }
 
   /** Restores matches that were running before a restart. */
@@ -164,6 +170,7 @@ export class MatchManager {
         knife: input.knife && server.game === "cs2",
       };
 
+      if (settings.preCommands?.length) await this.d.exec(server, settings.preCommands);
       if (settings.map && (await this.d.currentMap(server)) !== settings.map) {
         await this.d.exec(server, [`changelevel ${settings.map}`]);
         // CS2 re-runs gamemode cfgs on map load, so wait for the new map before applying settings.
@@ -181,6 +188,7 @@ export class MatchManager {
       }
       if (settings.password) extra.push(`sv_password "${sanitizeText(settings.password, 64)}"`);
       if (extra.length) await this.d.exec(server, extra);
+      if (settings.postCommands?.length) await this.d.exec(server, settings.postCommands);
 
       const state: Omit<MatchState, "id"> = {
         serverId: server.id,
@@ -235,7 +243,7 @@ export class MatchManager {
           this.save(m);
           break;
         case "end":
-          await this.end(m, "Match ended by admin");
+          await this.end(m, "Match ended by admin", "admin");
           break;
       }
       return m;
@@ -362,10 +370,18 @@ export class MatchManager {
     await this.say(m, "Match resumed");
   }
 
-  private async end(m: MatchState, text: string): Promise<void> {
+  private async end(m: MatchState, text: string, by: "game" | "admin" = "game"): Promise<void> {
     m.phase = "ended";
     m.endedAt = new Date().toISOString();
+    m.endedBy = by;
     this.save(m);
+    for (const l of this.endListeners) {
+      try {
+        l(m);
+      } catch (e) {
+        this.d.log?.(`match end listener: ${(e as Error).message}`);
+      }
+    }
     const r = this.runtime(m.serverId);
     if (r.reminder) clearInterval(r.reminder);
     r.reminder = null;

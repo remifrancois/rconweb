@@ -11,8 +11,8 @@ const box = new SecretBox(loadKey(config.dataDir, "secret.key", config.secretKey
 const sessionSecret = loadKey(config.dataDir, "session.key", null).toString("hex");
 
 const loopback = ["127.0.0.1", "localhost", "[::1]"];
-const allowedHosts = [...new Set([...loopback, ...(loopback.includes(config.host) || config.host === "::1" ? [] : [config.host])])];
-if (!loopback.includes(config.host) && config.host !== "::1") {
+const allowedHosts = [...new Set([...loopback, ...(loopback.includes(config.host) || config.host === "::1" ? [] : [config.host]), ...config.extraHosts])];
+if (!loopback.includes(config.host) && config.host !== "::1" && !process.env.RCON_IN_CONTAINER) {
   console.warn(
     `\n  WARNING: listening on ${config.host}. Anyone who can reach this address can try to log in to the panel,\n` +
       `  which holds the RCON passwords of all your servers. Prefer HOST=127.0.0.1 and an SSH tunnel.\n`,
@@ -39,6 +39,8 @@ const { app } = await buildApp({
   logReceiver: config.logPort ? { host: config.logHost, port: config.logPort, publicAddress: config.logPublicAddress } : undefined,
   steamApiKey: config.steamApiKey,
   geoipPath: config.geoipDb,
+  metricsToken: config.metricsToken,
+  dataDir: config.dataDir,
 });
 
 await app.listen({ host: config.host, port: config.port });

@@ -32,6 +32,10 @@ import { MatchManager } from "./services/match.js";
 import { Scheduler } from "./services/scheduler.js";
 import { GeoIp, SteamApi } from "./services/enrich.js";
 import { enrichPlayers, registerPhase2Routes, startLogKeeper, type Phase2Context } from "./routes/phase2.js";
+import { AgentRepo, LanRepo, TournamentRepo, WebhookRepo } from "./services/repos3.js";
+import { TournamentService } from "./services/tournaments.js";
+import { Notifier } from "./services/notify.js";
+import { registerPhase3Routes } from "./routes/phase3.js";
 
 declare module "fastify" {
   interface Session {
@@ -59,6 +63,12 @@ export interface AppOptions {
   logReceiver?: { host: string; port: number; publicAddress: string };
   steamApiKey?: string | null;
   geoipPath?: string | null;
+  /** Bearer token for GET /metrics. Unset = endpoint disabled. */
+  metricsToken?: string | null;
+  /** Data dir for the agent PKI. Unset = server manager disabled. */
+  dataDir?: string;
+  /** Delay before the next map of a series auto-launches. */
+  nextMapDelayMs?: number;
 }
 
 const SESSION_TTL_MS = 7 * 24 * 3600_000;
@@ -88,7 +98,7 @@ const credentials = z.object({
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 
-export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance; hub: ServerHub; ctx: Phase2Context }> {
+export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance; hub: ServerHub; ctx: Phase2Context; tournaments: TournamentService }> {
   const app = Fastify({
     logger: opts.logger ?? false,
     bodyLimit: 64 * 1024,
@@ -341,7 +351,7 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     const body = z.object({ actionId: z.string().max(64), params: z.record(z.string(), z.unknown()).default({}) }).parse(req.body);
     const action = QUICK_ACTIONS.find((a) => a.id === body.actionId);
     if (action?.danger && req.user!.role !== "admin") return reply.code(403).send({ error: "Only admins can do this" });
-    const commands = renderQuickAction(body.actionId, s.game, body.params);
+    const commands = renderQuickAction(body.actionId, s.game, body.params, s.adminPlugin);
     logCommand(req, s, `action:${body.actionId}`, commands);
     const results = await hub.execMany(s, commands);
     for (const r of results) pushConsole(req.user!.username, s, r.command, r.ok ? r.output : (r.error ?? ""), r.ok);
@@ -363,6 +373,9 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
       .parse(req.body);
     const commands = renderPlayerAction(s.game, s.adminPlugin, body);
     logCommand(req, s, `player:${body.action}`, commands);
+    if (body.action === "ban" || body.action === "banip") {
+      notifier.send("ban", `⛔ ${req.user!.username} banned ${body.name ?? body.ip ?? body.steamId ?? `#${body.userId}`} on ${s.name}${body.minutes ? ` for ${body.minutes} min` : " permanently"}${body.reason ? `: ${body.reason}` : ""}`);
+    }
     const results = await hub.execMany(s, commands);
     for (const r of results) pushConsole(req.user!.username, s, r.command, r.ok ? r.output : (r.error ?? ""), r.ok);
     return { ok: results.every((r) => r.ok), results };
@@ -455,6 +468,87 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
   };
   registerPhase2Routes(app, ctx);
 
+  // ------------------------------------------------------------------ phase 3 & 4
+
+  const enableLogs = async (server: ServerConfig): Promise<boolean> => {
+    if (!receiver || !server.hasPassword) return false;
+    const secret = logSettings.rotate(server.id);
+    logSettings.setEnabled(server.id, true);
+    const res = await hub.execScript(server, receiver.enableCommands(server, secret));
+    const ok = res.every((r) => r.ok);
+    if (!ok) logSettings.setEnabled(server.id, false);
+    live.setLogsEnabled(server.id, ok);
+    audit.add("panel", server.id, "logs-enable", ok ? "auto" : "auto (failed)");
+    return ok;
+  };
+  const webhooks = new WebhookRepo(opts.db, opts.box);
+  const notifier = new Notifier(webhooks, (m) => app.log.warn(m));
+  const tournamentRepo = new TournamentRepo(opts.db);
+  const tournaments = new TournamentService({
+    repo: tournamentRepo,
+    matches,
+    presets,
+    logSettings,
+    getServer: (id) => servers.get(id),
+    getStatus: (id) => hub.getStatus(id),
+    logCommands: (s) => (receiver ? receiver.enableCommands(s, "…") : null),
+    enableLogs,
+    exec: (s, cmds) => hub.execMany(s, cmds),
+    emit: (e) => hub.emit(e),
+    notify: (event, text) => notifier.send(event, text),
+    nextMapDelayMs: opts.nextMapDelayMs,
+    log: (m) => app.log.warn(m),
+  });
+  registerPhase3Routes(app, {
+    servers,
+    audit,
+    hub,
+    live,
+    matches,
+    presets,
+    tournaments: tournamentRepo,
+    flow: tournaments,
+    lan: new LanRepo(opts.db),
+    webhooks,
+    notifier,
+    metricsToken: opts.metricsToken ?? null,
+    enableLogs,
+    guard: { viewer, operator, admin },
+  });
+
+  // Webhook triggers: match live/end and server up/down (after two failed polls, to avoid flapping).
+  const wentLive = new Set<number>();
+  const downCount = new Map<number, number>();
+  const announcedDown = new Set<number>();
+  hub.events.on("event", (e: WsEvent) => {
+    if (e.type === "match" && e.match) {
+      const m = e.match;
+      const name = servers.get(m.serverId)?.name ?? `#${m.serverId}`;
+      if (m.phase === "live" && !wentLive.has(m.id)) {
+        wentLive.add(m.id);
+        notifier.send("match-start", `▶️ ${m.settings.team1} vs ${m.settings.team2} is live on ${name}${m.settings.map ? ` (${m.settings.map})` : ""}`);
+      }
+      if (m.phase === "ended" && wentLive.delete(m.id)) {
+        notifier.send("match-end", `🏁 ${m.settings.team1} ${m.score1} - ${m.score2} ${m.settings.team2} on ${name}${m.endedBy === "admin" ? " (ended by admin)" : ""}`);
+      }
+    }
+    if (e.type === "status") {
+      const id = e.status.serverId;
+      const name = servers.get(id)?.name ?? `#${id}`;
+      if (e.status.online) {
+        downCount.delete(id);
+        if (announcedDown.delete(id)) notifier.send("server-up", `✅ ${name} is back online`);
+      } else {
+        const n = (downCount.get(id) ?? 0) + 1;
+        downCount.set(id, n);
+        if (n === 2) {
+          announcedDown.add(id);
+          notifier.send("server-down", `🔴 ${name} is not answering (${e.status.error ?? "offline"})`);
+        }
+      }
+    }
+  });
+
   // ------------------------------------------------------------------ websocket
 
   app.get("/api/ws", { websocket: true, preHandler: requireRole("viewer") }, (socket, req) => {
@@ -505,5 +599,5 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     });
   }
 
-  return { app, hub, ctx };
+  return { app, hub, ctx, tournaments };
 }
