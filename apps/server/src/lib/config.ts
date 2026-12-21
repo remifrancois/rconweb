@@ -1,0 +1,36 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+/** Walks up from this file to the folder holding pnpm-workspace.yaml (works from src/ and dist/). */
+function findRepoRoot(): string {
+  let dir = path.dirname(fileURLToPath(import.meta.url));
+  for (;;) {
+    if (fs.existsSync(path.join(dir, "pnpm-workspace.yaml"))) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) return process.cwd();
+    dir = parent;
+  }
+}
+
+const repoRoot = findRepoRoot();
+
+function int(name: string, fallback: number, min: number, max: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === "") return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${name} must be an integer between ${min} and ${max}`);
+  return n;
+}
+
+export const config = {
+  // Loopback by default: the panel holds RCON passwords for every server.
+  host: process.env.HOST || "127.0.0.1",
+  port: int("PORT", 8742, 1, 65535),
+  dataDir: path.resolve(repoRoot, process.env.DATA_DIR || "data"),
+  secretKeyHex: process.env.RCON_SECRET_KEY || null,
+  pollIntervalSec: int("POLL_INTERVAL", 10, 2, 3600),
+  webDist: path.resolve(repoRoot, "apps/web/dist"),
+  /** Extra origins allowed to call the API (e.g. the Vite dev server). */
+  devOrigins: ["http://127.0.0.1:5173", "http://localhost:5173"],
+};
