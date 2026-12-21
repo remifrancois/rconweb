@@ -133,15 +133,15 @@ export class AgentClient {
     return encodeURIComponent(id);
   }
 
-  info(): Promise<AgentInfo> {
+  async info(): Promise<AgentInfo> {
     return this.request("GET", "/v1/info");
   }
 
-  instances(): Promise<AgentInstance[]> {
+  async instances(): Promise<AgentInstance[]> {
     return this.request("GET", "/v1/instances");
   }
 
-  putInstance(cfg: AgentInstanceConfig): Promise<AgentInstance> {
+  async putInstance(cfg: AgentInstanceConfig): Promise<AgentInstance> {
     return this.request("PUT", `/v1/instances/${AgentClient.id(cfg.id)}`, undefined, cfg);
   }
 
@@ -149,27 +149,27 @@ export class AgentClient {
     await this.request<unknown>("DELETE", `/v1/instances/${AgentClient.id(id)}`, { files: deleteFiles ? "true" : "false" });
   }
 
-  install(id: string): Promise<AgentJob> {
+  async install(id: string): Promise<AgentJob> {
     return this.request("POST", `/v1/instances/${AgentClient.id(id)}/install`);
   }
 
-  update(id: string): Promise<AgentJob> {
+  async update(id: string): Promise<AgentJob> {
     return this.request("POST", `/v1/instances/${AgentClient.id(id)}/update`);
   }
 
-  validate(id: string): Promise<AgentJob> {
+  async validate(id: string): Promise<AgentJob> {
     return this.request("POST", `/v1/instances/${AgentClient.id(id)}/validate`);
   }
 
-  start(id: string): Promise<AgentInstance> {
+  async start(id: string): Promise<AgentInstance> {
     return this.request("POST", `/v1/instances/${AgentClient.id(id)}/start`);
   }
 
-  stop(id: string): Promise<AgentInstance> {
+  async stop(id: string): Promise<AgentInstance> {
     return this.request("POST", `/v1/instances/${AgentClient.id(id)}/stop`);
   }
 
-  restart(id: string): Promise<AgentInstance> {
+  async restart(id: string): Promise<AgentInstance> {
     return this.request("POST", `/v1/instances/${AgentClient.id(id)}/restart`);
   }
 
@@ -179,7 +179,7 @@ export class AgentClient {
     return res.lines;
   }
 
-  listFiles(id: string, dir: string): Promise<AgentFileEntry[]> {
+  async listFiles(id: string, dir: string): Promise<AgentFileEntry[]> {
     return this.request("GET", `/v1/instances/${AgentClient.id(id)}/files`, { dir });
   }
 
@@ -192,16 +192,16 @@ export class AgentClient {
     await this.request<unknown>("PUT", `/v1/instances/${AgentClient.id(id)}/file`, { path }, { content });
   }
 
-  jobs(): Promise<AgentJob[]> {
+  async jobs(): Promise<AgentJob[]> {
     return this.request("GET", "/v1/jobs");
   }
 
-  job(jobId: string): Promise<AgentJob> {
-    if (!/^[0-9a-f-]{36}$/.test(jobId)) return Promise.reject(new AgentError(400, "invalid job id"));
+  async job(jobId: string): Promise<AgentJob> {
+    if (!/^[0-9a-f-]{36}$/.test(jobId)) throw new AgentError(400, "invalid job id");
     return this.request("GET", `/v1/jobs/${jobId}`);
   }
 
-  installSteamcmd(): Promise<AgentJob> {
+  async installSteamcmd(): Promise<AgentJob> {
     return this.request("POST", "/v1/steamcmd/install");
   }
 }
