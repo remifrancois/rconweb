@@ -19,6 +19,7 @@ import {
   MessagesSquare,
   Settings,
   Medal,
+  HardDrive,
 } from "lucide-react";
 import {
   Sidebar,
@@ -104,6 +105,7 @@ export function AppLayout() {
               <SidebarGroupLabel>Admin</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
+                  <NavItem to="/agents" icon={HardDrive} label="Server manager" />
                   <NavItem to="/audit" icon={ScrollText} label="Audit log" />
                   <NavItem to="/users" icon={Users} label="Users" />
                   <NavItem to="/settings" icon={Settings} label="Settings" />
