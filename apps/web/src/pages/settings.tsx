@@ -3,43 +3,44 @@ import { Activity, CheckCircle2, CircleSlash, Globe, Radio, Shield } from "lucid
 import { WebhooksCard } from "@/components/webhooks-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 export function SettingsPage() {
   const q = useQuery({ queryKey: ["integrations"], queryFn: api.integrations });
   const i = q.data;
+  const { t } = useT();
   const State = ({ on }: { on: boolean }) =>
     on ? (
       <span className="flex items-center gap-1 text-sm text-emerald-500">
-        <CheckCircle2 className="size-4" /> On
+        <CheckCircle2 className="size-4" /> {t("common.on")}
       </span>
     ) : (
       <span className="flex items-center gap-1 text-sm text-muted-foreground">
-        <CircleSlash className="size-4" /> Off
+        <CircleSlash className="size-4" /> {t("common.off")}
       </span>
     );
 
   return (
     <div className="mx-auto grid max-w-3xl gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground">Integrations are configured with environment variables in .env (see .env.example), then restart the panel.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("nav.settings")}</h1>
+        <p className="text-sm text-muted-foreground">{t("settings.subtitle")}</p>
       </div>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center justify-between text-base">
             <span className="flex items-center gap-2">
-              <Radio className="size-4" /> Game log receiver
+              <Radio className="size-4" /> {t("settings.logReceiver")}
             </span>
             <State on={!!i?.logReceiver.udp} />
           </CardTitle>
-          <CardDescription>Live chat, kill feed, scores and !ready. Turn it on per server with the “Live logs” switch.</CardDescription>
+          <CardDescription>{t("settings.logReceiverDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 text-sm">
-          <Row label="Listening on" value={i?.logReceiver.udp || "disabled (LOG_PORT=0)"} />
-          <Row label="Game servers send to" value={i?.logReceiver.publicAddress || "—"} />
+          <Row label={t("settings.listeningOn")} value={i?.logReceiver.udp || t("settings.logDisabled")} />
+          <Row label={t("settings.sendTo")} value={i?.logReceiver.publicAddress || "—"} />
           <p className="text-xs text-muted-foreground">
-            The default 127.0.0.1 only works for game servers on this machine. For servers on other LAN machines set LOG_HOST and LOG_PUBLIC_ADDRESS to this
-            machine's LAN IP. Only log ingestion listens there; each server has its own secret.
+            {t("settings.logHelp")}
           </p>
         </CardContent>
       </Card>
@@ -51,19 +52,19 @@ export function SettingsPage() {
             </span>
             <State on={!!i?.steam} />
           </CardTitle>
-          <CardDescription>Avatars, profile links and VAC / game ban flags in the players list. Set STEAM_API_KEY.</CardDescription>
+          <CardDescription>{t("settings.steamDescription")}</CardDescription>
         </CardHeader>
       </Card>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center justify-between text-base">
             <span className="flex items-center gap-2">
-              <Globe className="size-4" /> GeoIP country flags
+              <Globe className="size-4" /> {t("settings.geoip")}
             </span>
             <State on={!!i?.geoip} />
           </CardTitle>
           <CardDescription>
-            Country flags from a local MaxMind GeoLite2-Country .mmdb file (free account at maxmind.com). Set GEOIP_DB. LAN addresses always show “LAN”.
+            {t("settings.geoipDescription")}
           </CardDescription>
         </CardHeader>
       </Card>
@@ -71,11 +72,11 @@ export function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Activity className="size-4" /> Prometheus metrics
+            <Activity className="size-4" /> {t("settings.metrics")}
           </CardTitle>
           <CardDescription>
-            Set METRICS_TOKEN and scrape <span className="font-mono">/metrics</span> with <span className="font-mono">Authorization: Bearer &lt;token&gt;</span>: server up, players, bots, ping,
-            live matches, RCON commands and log lines.
+            {t("settings.metricsBefore")} <span className="font-mono">/metrics</span> {t("settings.metricsWith")}{" "}
+            <span className="font-mono">Authorization: Bearer &lt;token&gt;</span>{t("settings.metricsAfter")}
           </CardDescription>
         </CardHeader>
       </Card>

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { GameBadge, StatusDot } from "@/components/server-bits";
 import { api } from "@/lib/api";
 import { useServers } from "@/lib/hooks";
+import { useT } from "@/lib/i18n";
 
 const PRESETS = ['say "Match starts in 5 minutes"', "mp_restartgame 1", "bot_kick", "status"];
 
@@ -18,8 +19,9 @@ export function BroadcastPage() {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [command, setCommand] = useState("");
   const [results, setResults] = useState<CommandResult[]>([]);
+  const { t, tp } = useT();
 
-  const groups = useMemo(() => [...new Set(servers.map((s) => s.group || "Servers"))], [servers]);
+  const groups = useMemo(() => [...new Set(servers.map((s) => s.group || t("common.servers")))], [servers, t]);
   const byId = new Map(servers.map((s) => [s.id, s]));
 
   const toggle = (id: number) =>
@@ -35,8 +37,8 @@ export function BroadcastPage() {
     onSuccess: (r) => {
       setResults(r.results);
       const failed = r.results.filter((x) => !x.ok).length;
-      if (failed) toast.warning(`${failed} of ${r.results.length} servers failed`);
-      else toast.success(`Sent to ${r.results.length} servers`);
+      if (failed) toast.warning(tp("broadcast.failed", failed, { total: r.results.length }));
+      else toast.success(tp("broadcast.sent", r.results.length));
     },
     onError: (e) => toast.error((e as Error).message),
   });
@@ -44,32 +46,32 @@ export function BroadcastPage() {
   return (
     <div className="mx-auto grid max-w-5xl gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Broadcast</h1>
-        <p className="text-sm text-muted-foreground">Send one command to many servers at once. Useful for LAN-wide announcements or restarting every match.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("nav.broadcast")}</h1>
+        <p className="text-sm text-muted-foreground">{t("broadcast.subtitle")}</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Targets</CardTitle>
+          <CardTitle className="text-base">{t("broadcast.targets")}</CardTitle>
           <CardDescription>
-            {selected.size} of {servers.length} selected
+            {tp("broadcast.selected", selected.size, { total: servers.length })}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => setSelected(new Set(servers.map((s) => s.id)))}>
-              All
+              {t("common.all")}
             </Button>
             <Button variant="outline" size="sm" onClick={() => setSelected(new Set(servers.filter((s) => s.status?.online).map((s) => s.id)))}>
-              Online
+              {t("dashboard.online")}
             </Button>
             {groups.map((g) => (
-              <Button key={g} variant="outline" size="sm" onClick={() => setSelected(new Set(servers.filter((s) => (s.group || "Servers") === g).map((s) => s.id)))}>
+              <Button key={g} variant="outline" size="sm" onClick={() => setSelected(new Set(servers.filter((s) => (s.group || t("common.servers")) === g).map((s) => s.id)))}>
                 {g}
               </Button>
             ))}
             <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-              None
+              {t("common.none")}
             </Button>
           </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -87,8 +89,8 @@ export function BroadcastPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Command</CardTitle>
-          <CardDescription>Commands differ between games (e.g. CS 1.6 uses sv_restart, CSS/CS2 use mp_restartgame).</CardDescription>
+          <CardTitle className="text-base">{t("broadcast.command")}</CardTitle>
+          <CardDescription>{t("broadcast.commandHelp")}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3">
           <form
@@ -101,7 +103,7 @@ export function BroadcastPage() {
             <Input className="font-mono" value={command} onChange={(e) => setCommand(e.target.value)} placeholder='say "GL HF"' />
             <Button type="submit" disabled={!selected.size || !command.trim() || run.isPending}>
               {run.isPending ? <Loader2 className="animate-spin" /> : <Megaphone />}
-              Send to {selected.size}
+              {t("broadcast.sendTo", { n: selected.size })}
             </Button>
           </form>
           <div className="flex flex-wrap gap-1.5">
