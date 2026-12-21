@@ -2,12 +2,15 @@ import { standings, type BracketKind, type TournamentMatch, type TournamentRecor
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
+import { matchLabel } from "@/lib/i18n-data";
 
 export function MatchBox({ t, m, onOpen }: { t: TournamentRecord; m: TournamentMatch; onOpen: (m: TournamentMatch) => void }) {
+  const { t: tr, tx } = useT();
   const name = (id: string | null, i: 0 | 1) => {
     if (id) return t.teams.find((x) => x.id === id)?.name ?? id;
     const from = m.slots[i].from;
-    return from ? `${from.result === "winner" ? "W" : "L"} of ${from.matchId}` : m.bye ? "bye" : "TBD";
+    return from ? tr(from.result === "winner" ? "bracket.winnerOf" : "bracket.loserOf", { id: from.matchId }) : m.bye ? tr("bracket.bye") : tr("bracket.tbd");
   };
   const wins = (i: 0 | 1) => m.maps.filter((x) => x.winnerId && x.winnerId === m.slots[i].teamId).length;
   const single = m.bestOf === 1 && m.maps[0];
@@ -22,9 +25,9 @@ export function MatchBox({ t, m, onOpen }: { t: TournamentRecord; m: TournamentM
       )}
     >
       <div className="flex items-center justify-between text-[10px] uppercase text-muted-foreground">
-        <span className="truncate">{m.label}</span>
+        <span className="truncate">{matchLabel(tx, m.label)}</span>
         <span className="flex gap-1">
-          {m.status === "live" && <Badge className="h-4 px-1 text-[9px]">live</Badge>}
+          {m.status === "live" && <Badge className="h-4 px-1 text-[9px]">{tr("bracket.live")}</Badge>}
           {m.bestOf > 1 && <span>BO{m.bestOf}</span>}
         </span>
       </div>
@@ -62,22 +65,23 @@ function Columns({ t, matches, onOpen }: { t: TournamentRecord; matches: Tournam
 export function Bracket({ t, onOpen }: { t: TournamentRecord; onOpen: (m: TournamentMatch) => void }) {
   const d = t.data!;
   const by = (k: BracketKind) => d.matches.filter((m) => m.bracket === k);
+  const { t: tr } = useT();
   if (t.format === "single-elim" || t.format === "double-elim") {
     return (
       <div className="grid gap-6">
         <section className="grid gap-2">
-          {t.format === "double-elim" && <h3 className="text-sm font-medium text-muted-foreground">Upper bracket</h3>}
+          {t.format === "double-elim" && <h3 className="text-sm font-medium text-muted-foreground">{tr("bracket.upper")}</h3>}
           <Columns t={t} matches={by("winners")} onOpen={onOpen} />
         </section>
         {by("losers").length > 0 && (
           <section className="grid gap-2">
-            <h3 className="text-sm font-medium text-muted-foreground">Lower bracket</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">{tr("bracket.lower")}</h3>
             <Columns t={t} matches={by("losers")} onOpen={onOpen} />
           </section>
         )}
         {(by("grand-final").length > 0 || by("third-place").length > 0) && (
           <section className="grid gap-2">
-            <h3 className="text-sm font-medium text-muted-foreground">Finals</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">{tr("bracket.finals")}</h3>
             <div className="flex flex-wrap gap-4">
               {[...by("grand-final"), ...by("third-place")].map((m) => (
                 <MatchBox key={m.id} t={t} m={m} onOpen={onOpen} />
@@ -95,7 +99,7 @@ export function Bracket({ t, onOpen }: { t: TournamentRecord; onOpen: (m: Tourna
         {groups.map((g) => (
           <section key={g} className="grid gap-3 lg:grid-cols-[22rem_1fr]">
             <div className="grid content-start gap-2">
-              <h3 className="text-sm font-medium">Group {g}</h3>
+              <h3 className="text-sm font-medium">{tr("bracket.group", { g })}</h3>
               <StandingsTable t={t} group={g} />
             </div>
             <Columns t={t} matches={d.matches.filter((m) => (m.group ?? "A") === g)} onOpen={onOpen} />
@@ -107,7 +111,7 @@ export function Bracket({ t, onOpen }: { t: TournamentRecord; onOpen: (m: Tourna
   return (
     <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
       <div className="grid content-start gap-2">
-        <h3 className="text-sm font-medium">Standings</h3>
+        <h3 className="text-sm font-medium">{tr("bracket.standings")}</h3>
         <StandingsTable t={t} swiss />
       </div>
       <Columns t={t} matches={by("swiss")} onOpen={onOpen} />
@@ -118,16 +122,17 @@ export function Bracket({ t, onOpen }: { t: TournamentRecord; onOpen: (m: Tourna
 export function StandingsTable({ t, group, swiss }: { t: TournamentRecord; group?: string; swiss?: boolean }) {
   const rows = standings(t.data!, group);
   const name = (id: string) => t.teams.find((x) => x.id === id)?.name ?? id;
+  const { t: tr } = useT();
   return (
     <div className="overflow-hidden rounded-lg border">
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead className="w-8">#</TableHead>
-            <TableHead>Team</TableHead>
-            <TableHead className="text-right">W-L{swiss ? "" : "-D"}</TableHead>
-            <TableHead className="text-right">Maps</TableHead>
-            <TableHead className="text-right">{swiss ? "Buch." : "Pts"}</TableHead>
+            <TableHead>{tr("bracket.team")}</TableHead>
+            <TableHead className="text-right">{swiss ? tr("bracket.wl") : tr("bracket.wld")}</TableHead>
+            <TableHead className="text-right">{tr("serverTabs.maps")}</TableHead>
+            <TableHead className="text-right">{swiss ? tr("bracket.buchholz") : tr("bracket.points")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

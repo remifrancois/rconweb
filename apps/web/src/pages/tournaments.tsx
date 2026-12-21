@@ -9,31 +9,33 @@ import { GameBadge } from "@/components/server-bits";
 import { FORMAT_LABEL, TournamentFormDialog } from "@/components/tournament-form";
 import { api } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
+import { useT } from "@/lib/i18n";
 
 export function TournamentsPage() {
   const isAdmin = useCan("admin");
   const navigate = useNavigate();
   const q = useQuery({ queryKey: ["tournaments"], queryFn: api.tournaments });
+  const { t: tr, tp } = useT();
 
   return (
     <div className="mx-auto grid max-w-6xl gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Tournaments</h1>
-          <p className="text-sm text-muted-foreground">Single and double elimination, round robin groups and Swiss. The panel runs vetoes, starts each game on a free server and moves the bracket on.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{tr("nav.tournaments")}</h1>
+          <p className="text-sm text-muted-foreground">{tr("tournaments.subtitle")}</p>
         </div>
         {isAdmin && (
           <TournamentFormDialog
             onSaved={(t) => navigate(`/tournaments/${t.id}`)}
             trigger={
               <Button>
-                <Plus /> New tournament
+                <Plus /> {tr("tournaments.new")}
               </Button>
             }
           />
         )}
       </div>
-      {q.data?.length === 0 && <p className="text-sm text-muted-foreground">No tournament yet.</p>}
+      {q.data?.length === 0 && <p className="text-sm text-muted-foreground">{tr("tournaments.empty")}</p>}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {q.data?.map((t) => {
           const champ = t.data ? champion(t.data) : null;
@@ -49,14 +51,15 @@ export function TournamentsPage() {
                     <GameBadge game={t.game} />
                   </div>
                   <CardDescription>
-                    {FORMAT_LABEL[t.format]} · BO{t.options.bestOf} · {t.teams.length} teams
+                    {tr(FORMAT_LABEL[t.format])} · BO{t.options.bestOf} · {tp("tournaments.teamCount", t.teams.length)}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex items-center gap-2 text-sm">
-                  <Badge variant={t.status === "running" ? "default" : "outline"}>{t.status}</Badge>
+                  <Badge variant={t.status === "running" ? "default" : "outline"}>{tr(`tournaments.status.${t.status}`)}</Badge>
                   {t.data && (
                     <span className="text-muted-foreground">
-                      {done}/{total} series played{live ? ` · ${live} live` : ""}
+                      {tr("tournaments.seriesPlayed", { done, total })}
+                      {live ? ` · ${tr("tournaments.liveCount", { n: live })}` : ""}
                     </span>
                   )}
                   {champ && (

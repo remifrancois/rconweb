@@ -12,12 +12,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { ServerPicker } from "@/components/server-picker";
 import { api, type TournamentInput } from "@/lib/api";
+import { useT, type TKey } from "@/lib/i18n";
+import { presetName } from "@/lib/i18n-data";
 
-export const FORMAT_LABEL: Record<TournamentFormat, string> = {
-  "single-elim": "Single elimination",
-  "double-elim": "Double elimination",
-  "round-robin": "Round robin (groups)",
-  swiss: "Swiss",
+export const FORMAT_LABEL: Record<TournamentFormat, TKey> = {
+  "single-elim": "tournaments.format.singleElim",
+  "double-elim": "tournaments.format.doubleElim",
+  "round-robin": "tournaments.format.roundRobin",
+  swiss: "tournaments.format.swiss",
 };
 
 const blank = (): TournamentInput => ({
@@ -37,6 +39,7 @@ export function TournamentFormDialog({ tournament, trigger, onSaved }: { tournam
   const presets = useQuery({ queryKey: ["presets"], queryFn: api.presets });
   const lans = useQuery({ queryKey: ["lan-events"], queryFn: api.lanEvents });
   const locked = !!tournament && tournament.status !== "draft";
+  const { t: tr, tx } = useT();
 
   useEffect(() => {
     if (open) setF(tournament ? { name: tournament.name, game: tournament.game, format: tournament.format, teams: tournament.teams, options: tournament.options, settings: tournament.settings, lanEventId: tournament.lanEventId } : blank());
@@ -45,7 +48,7 @@ export function TournamentFormDialog({ tournament, trigger, onSaved }: { tournam
   const save = useMutation({
     mutationFn: () => (tournament ? api.updateTournament(tournament.id, f) : api.createTournament(f)),
     onSuccess: (t) => {
-      toast.success("Tournament saved");
+      toast.success(tr("tournaments.saved"));
       void qc.invalidateQueries({ queryKey: ["tournaments"] });
       void qc.invalidateQueries({ queryKey: ["tournament", t.id] });
       setOpen(false);
@@ -71,16 +74,16 @@ export function TournamentFormDialog({ tournament, trigger, onSaved }: { tournam
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{tournament ? "Tournament settings" : "New tournament"}</DialogTitle>
-            <DialogDescription>{locked ? "The bracket is running: format, teams and series length are locked." : "Add the teams on the next screen."}</DialogDescription>
+            <DialogTitle>{tournament ? tr("tournaments.settings") : tr("tournaments.new")}</DialogTitle>
+            <DialogDescription>{locked ? tr("tournaments.locked") : tr("tournaments.addTeamsNext")}</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-[1fr_12rem] gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="tname">Name</Label>
+              <Label htmlFor="tname">{tr("servers.name")}</Label>
               <Input id="tname" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required maxLength={80} placeholder="LAN Cup 2026" />
             </div>
             <div className="grid gap-2">
-              <Label>Game</Label>
+              <Label>{tr("servers.game")}</Label>
               <Select value={f.game} disabled={locked} onValueChange={(v) => setF({ ...f, game: v as GameId, settings: { ...f.settings, knife: v === "cs2" && f.settings.knife } })}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -97,7 +100,7 @@ export function TournamentFormDialog({ tournament, trigger, onSaved }: { tournam
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="grid gap-2">
-              <Label>Format</Label>
+              <Label>{tr("match.format")}</Label>
               <Select value={f.format} disabled={locked} onValueChange={(v) => setF({ ...f, format: v as TournamentFormat })}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -105,14 +108,14 @@ export function TournamentFormDialog({ tournament, trigger, onSaved }: { tournam
                 <SelectContent>
                   {(Object.keys(FORMAT_LABEL) as TournamentFormat[]).map((k) => (
                     <SelectItem key={k} value={k}>
-                      {FORMAT_LABEL[k]}
+                      {tr(FORMAT_LABEL[k])}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label>Series</Label>
+              <Label>{tr("tournaments.series")}</Label>
               <Select value={String(f.options.bestOf)} disabled={locked} onValueChange={(v) => opt("bestOf", Number(v) as BestOf)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -128,7 +131,7 @@ export function TournamentFormDialog({ tournament, trigger, onSaved }: { tournam
             </div>
             {(f.format === "single-elim" || f.format === "double-elim") && (
               <div className="grid gap-2">
-                <Label>Final(s)</Label>
+                <Label>{tr("tournaments.finals")}</Label>
                 <Select value={String(f.options.finalBestOf ?? f.options.bestOf)} disabled={locked} onValueChange={(v) => opt("finalBestOf", Number(v) as BestOf)}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -145,30 +148,30 @@ export function TournamentFormDialog({ tournament, trigger, onSaved }: { tournam
             )}
             {f.format === "round-robin" && (
               <div className="grid gap-2">
-                <Label htmlFor="groups">Groups</Label>
+                <Label htmlFor="groups">{tr("tournaments.groups")}</Label>
                 <Input id="groups" type="number" min={1} max={16} disabled={locked} value={f.options.groups ?? 1} onChange={(e) => opt("groups", Number(e.target.value))} />
               </div>
             )}
             {f.format === "swiss" && (
               <div className="grid gap-2">
-                <Label htmlFor="rounds">Rounds</Label>
-                <Input id="rounds" type="number" min={1} max={12} disabled={locked} placeholder="auto" value={f.options.swissRounds ?? ""} onChange={(e) => opt("swissRounds", e.target.value ? Number(e.target.value) : undefined)} />
+                <Label htmlFor="rounds">{tr("tournaments.rounds")}</Label>
+                <Input id="rounds" type="number" min={1} max={12} disabled={locked} placeholder={tr("tournaments.auto")} value={f.options.swissRounds ?? ""} onChange={(e) => opt("swissRounds", e.target.value ? Number(e.target.value) : undefined)} />
               </div>
             )}
           </div>
           {f.format === "single-elim" && (
             <label className="flex items-center gap-2 text-sm">
-              <Switch checked={!!f.options.thirdPlace} disabled={locked} onCheckedChange={(v) => opt("thirdPlace", v)} /> Third-place match
+              <Switch checked={!!f.options.thirdPlace} disabled={locked} onCheckedChange={(v) => opt("thirdPlace", v)} /> {tr("bracketLabel.thirdPlace")}
             </label>
           )}
           {f.format === "double-elim" && (
             <label className="flex items-center gap-2 text-sm">
-              <Switch checked={f.options.grandFinalReset !== false} disabled={locked} onCheckedChange={(v) => opt("grandFinalReset", v)} /> Grand final reset (lower-bracket team must win twice)
+              <Switch checked={f.options.grandFinalReset !== false} disabled={locked} onCheckedChange={(v) => opt("grandFinalReset", v)} /> {tr("tournaments.grandFinalReset")}
             </label>
           )}
 
           <div className="grid gap-2">
-            <Label>Map pool ({f.options.mapPool.length})</Label>
+            <Label>{tr("tournaments.mapPool", { n: f.options.mapPool.length })}</Label>
             <div className="flex flex-wrap gap-1.5">
               {poolChoices.map((m) => {
                 const on = f.options.mapPool.includes(m);
@@ -180,12 +183,12 @@ export function TournamentFormDialog({ tournament, trigger, onSaved }: { tournam
                 );
               })}
             </div>
-            <p className="text-xs text-muted-foreground">Vetoes use this pool. BO1 needs ≥ 2 maps, BO3 ≥ 5, BO5 ≥ 7.</p>
+            <p className="text-xs text-muted-foreground">{tr("tournaments.mapPoolHelp")}</p>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2 grid gap-2">
-              <Label>Config</Label>
+              <Label>{tr("tournaments.config")}</Label>
               <Select value={f.settings.presetId} onValueChange={(v) => set("presetId", v)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -193,7 +196,7 @@ export function TournamentFormDialog({ tournament, trigger, onSaved }: { tournam
                 <SelectContent>
                   {matchPresets.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.name}
+                      {presetName(tx, p)}
                     </SelectItem>
                   ))}
                   {saved.map((p) => (
@@ -205,23 +208,23 @@ export function TournamentFormDialog({ tournament, trigger, onSaved }: { tournam
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="ppt">Players / team</Label>
+              <Label htmlFor="ppt">{tr("tournaments.playersPerTeam")}</Label>
               <Input id="ppt" type="number" min={1} max={10} value={f.settings.playersPerTeam} onChange={(e) => set("playersPerTeam", Number(e.target.value))} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="tpw">Server password during games</Label>
-              <Input id="tpw" value={f.settings.password} onChange={(e) => set("password", e.target.value)} maxLength={64} placeholder="none" />
+              <Label htmlFor="tpw">{tr("tournaments.serverPassword")}</Label>
+              <Input id="tpw" value={f.settings.password} onChange={(e) => set("password", e.target.value)} maxLength={64} placeholder={tr("tournaments.passwordNone")} />
             </div>
             <div className="grid gap-2">
-              <Label>LAN event</Label>
+              <Label>{tr("tournaments.lanEvent")}</Label>
               <Select value={f.lanEventId ? String(f.lanEventId) : "none"} onValueChange={(v) => setF({ ...f, lanEventId: v === "none" ? null : Number(v) })}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
+                  <SelectItem value="none">{tr("common.none")}</SelectItem>
                   {lans.data?.map((e) => (
                     <SelectItem key={e.id} value={String(e.id)}>
                       {e.name}
@@ -233,23 +236,23 @@ export function TournamentFormDialog({ tournament, trigger, onSaved }: { tournam
           </div>
           <div className="grid gap-2 sm:grid-cols-3">
             <label className="flex items-center gap-2 text-sm">
-              <Switch checked={f.settings.knife && f.game === "cs2"} disabled={f.game !== "cs2"} onCheckedChange={(v) => set("knife", v)} /> Knife round (BO1 / decider)
+              <Switch checked={f.settings.knife && f.game === "cs2"} disabled={f.game !== "cs2"} onCheckedChange={(v) => set("knife", v)} /> {tr("tournaments.knife")}
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <Switch checked={f.settings.record && f.game !== "cs16"} disabled={f.game === "cs16"} onCheckedChange={(v) => set("record", v)} /> Record demos
+              <Switch checked={f.settings.record && f.game !== "cs16"} disabled={f.game === "cs16"} onCheckedChange={(v) => set("record", v)} /> {tr("tournaments.record")}
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <Switch checked={f.settings.autoAdvance} onCheckedChange={(v) => set("autoAdvance", v)} /> Auto next map
+              <Switch checked={f.settings.autoAdvance} onCheckedChange={(v) => set("autoAdvance", v)} /> {tr("tournaments.autoAdvance")}
             </label>
           </div>
           <div className="grid gap-2">
-            <Label>Server pool</Label>
+            <Label>{tr("tournaments.serverPool")}</Label>
             <ServerPicker value={f.settings.serverIds} onChange={(ids) => set("serverIds", ids)} />
           </div>
           <DialogFooter>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending && <Loader2 className="animate-spin" />}
-              {tournament ? "Save" : "Create"}
+              {tournament ? tr("common.save") : tr("common.create")}
             </Button>
           </DialogFooter>
         </form>
