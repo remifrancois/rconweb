@@ -36,6 +36,7 @@ import { AgentRepo, LanRepo, TournamentRepo, WebhookRepo } from "./services/repo
 import { TournamentService } from "./services/tournaments.js";
 import { Notifier } from "./services/notify.js";
 import { registerPhase3Routes } from "./routes/phase3.js";
+import { RankRepo, RankService, sayText } from "./services/rank.js";
 
 declare module "fastify" {
   interface Session {
@@ -499,7 +500,10 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     nextMapDelayMs: opts.nextMapDelayMs,
     log: (m) => app.log.warn(m),
   });
+  const rank = new RankRepo(opts.db);
+  new RankService({ repo: rank, live, getServer: (id) => servers.get(id), say: async (s, text) => void (await hub.execMany(s, [sayText(text)])) });
   registerPhase3Routes(app, {
+    rank,
     servers,
     audit,
     hub,

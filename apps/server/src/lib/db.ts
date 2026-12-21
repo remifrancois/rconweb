@@ -143,6 +143,37 @@ const MIGRATIONS: string[] = [
     enabled INTEGER NOT NULL DEFAULT 1
   );
   `,
+  `
+  ALTER TABLE servers ADD COLUMN rank_chat INTEGER NOT NULL DEFAULT 1;
+  CREATE TABLE player_stats (
+    steam_id TEXT NOT NULL,
+    server_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    kills INTEGER NOT NULL DEFAULT 0,
+    deaths INTEGER NOT NULL DEFAULT 0,
+    headshots INTEGER NOT NULL DEFAULT 0,
+    assists INTEGER NOT NULL DEFAULT 0,
+    teamkills INTEGER NOT NULL DEFAULT 0,
+    rounds INTEGER NOT NULL DEFAULT 0,
+    rounds_won INTEGER NOT NULL DEFAULT 0,
+    plants INTEGER NOT NULL DEFAULT 0,
+    defuses INTEGER NOT NULL DEFAULT 0,
+    skill REAL NOT NULL DEFAULT 1000,
+    playtime_sec INTEGER NOT NULL DEFAULT 0,
+    first_seen TEXT NOT NULL,
+    last_seen TEXT NOT NULL,
+    PRIMARY KEY (steam_id, server_id)
+  );
+  CREATE INDEX player_stats_skill ON player_stats(server_id, skill DESC);
+  CREATE TABLE weapon_stats (
+    steam_id TEXT NOT NULL,
+    server_id INTEGER NOT NULL,
+    weapon TEXT NOT NULL,
+    kills INTEGER NOT NULL DEFAULT 0,
+    headshots INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (steam_id, server_id, weapon)
+  );
+  `,
 ];
 
 export function openDb(dataDir: string): DB {
