@@ -37,6 +37,8 @@ import { TournamentService } from "./services/tournaments.js";
 import { Notifier } from "./services/notify.js";
 import { registerPhase3Routes } from "./routes/phase3.js";
 import { RankRepo, RankService, sayText } from "./services/rank.js";
+import { AgentPki } from "./services/agent-pki.js";
+import { registerAgentRoutes } from "./routes/agents.js";
 
 declare module "fastify" {
   interface Session {
@@ -518,6 +520,18 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     metricsToken: opts.metricsToken ?? null,
     enableLogs,
     guard: { viewer, operator, admin },
+  });
+
+  registerAgentRoutes(app, {
+    pki: opts.dataDir ? await AgentPki.load(opts.dataDir) : null,
+    agents: new AgentRepo(opts.db),
+    servers,
+    audit,
+    admin,
+    onServersChanged: (s) => {
+      hub.emit({ type: "servers-changed" });
+      void hub.refresh(s);
+    },
   });
 
   // Webhook triggers: match live/end and server up/down (after two failed polls, to avoid flapping).
