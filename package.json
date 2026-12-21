@@ -14,7 +14,8 @@
     "build": "pnpm --filter @rcon/web build && pnpm --filter @rcon/server build && pnpm --filter @rcon/agent build",
     "start": "pnpm --filter @rcon/server start",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "demo": "pnpm --filter @rcon/web build && pnpm --filter @rcon/server demo"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
