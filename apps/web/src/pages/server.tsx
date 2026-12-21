@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, Pencil, Play, RefreshCw, Trash2, KeyRound, ShieldAlert } from "lucide-react";
+import { Loader2, Pencil, Play, RefreshCw, Trash2, KeyRound, ShieldAlert, Radio } from "lucide-react";
 import { GAMES, PLUGIN_LABELS, steamJoinUrl } from "@rcon/shared";
 import {
   AlertDialog,
@@ -26,8 +26,14 @@ import { ConsolePanel } from "@/components/console-panel";
 import { PlayersPanel } from "@/components/players-panel";
 import { ActionsPanel } from "@/components/actions-panel";
 import { MapsPanel } from "@/components/maps-panel";
+import { MatchPanel, useLive, useMatch } from "@/components/match-panel";
+import { ChatPanel } from "@/components/chat-panel";
+import { BansPanel } from "@/components/bans-panel";
+import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
 import { useCan, useServer } from "@/lib/hooks";
+import { cn } from "@/lib/utils";
 
 export function ServerPage() {
   const id = Number(useParams().id);
@@ -35,6 +41,8 @@ export function ServerPage() {
   const isAdmin = useCan("admin");
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const live = useLive(id);
+  const match = useMatch(id);
 
   const refresh = useMutation({
     mutationFn: () => api.refresh(id),
@@ -99,7 +107,8 @@ export function ServerPage() {
           ) : (
             <span className="text-sm text-muted-foreground">{server.status?.error ?? "Offline"}</span>
           )}
-          <div className="flex gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <LogsToggle serverId={server.id} enabled={!!live.data?.logsEnabled} lastLogAt={live.data?.lastLogAt ?? null} disabled={!server.hasPassword} />
             <Button variant="outline" size="sm" onClick={() => refresh.mutate()} disabled={refresh.isPending}>
               {refresh.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
               Refresh
@@ -162,12 +171,27 @@ export function ServerPage() {
       )}
 
       <Tabs defaultValue="console">
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="console">Console</TabsTrigger>
+          <TabsTrigger value="match">
+            Match
+            {match.data && match.data.phase !== "ended" && <span className="ml-1 size-1.5 rounded-full bg-emerald-500" />}
+          </TabsTrigger>
+          <TabsTrigger value="chat">Chat</TabsTrigger>
           <TabsTrigger value="players">Players</TabsTrigger>
           <TabsTrigger value="actions">Quick actions</TabsTrigger>
           <TabsTrigger value="maps">Maps</TabsTrigger>
+          <TabsTrigger value="bans">Bans</TabsTrigger>
         </TabsList>
+        <TabsContent value="match" className="mt-3">
+          <MatchPanel server={server} />
+        </TabsContent>
+        <TabsContent value="chat" className="mt-3">
+          <ChatPanel serverId={server.id} />
+        </TabsContent>
+        <TabsContent value="bans" className="mt-3">
+          <BansPanel server={server} />
+        </TabsContent>
         <TabsContent value="console" className="mt-3">
           <ConsolePanel serverId={server.id} game={server.game} />
         </TabsContent>
@@ -183,5 +207,35 @@ export function ServerPage() {
       </Tabs>
       <p className="text-center text-xs text-muted-foreground">{game.name} · RCON {game.rconProtocol === "goldsrc-udp" ? "GoldSrc UDP" : "Source TCP"}</p>
     </div>
+  );
+}
+
+function LogsToggle({ serverId, enabled, lastLogAt, disabled }: { serverId: number; enabled: boolean; lastLogAt: string | null; disabled: boolean }) {
+  const canOperate = useCan("operator");
+  const qc = useQueryClient();
+  const toggle = useMutation({
+    mutationFn: (on: boolean) => api.setLogs(serverId, on),
+    onSuccess: (r, on) => {
+      if (r.ok) toast.success(on ? "Live logs on. Events appear within a few seconds" : "Live logs off");
+      else toast.error(r.results.find((x) => !x.ok)?.error ?? "Failed");
+      void qc.invalidateQueries({ queryKey: ["live", serverId] });
+    },
+    onError: (e) => toast.error((e as Error).message),
+  });
+  const fresh = lastLogAt && Date.now() - new Date(lastLogAt).getTime() < 120_000;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <label className="mr-1 flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs">
+          <Radio className={cn("size-3.5", enabled ? (fresh ? "text-emerald-500" : "text-amber-500") : "text-muted-foreground")} />
+          Live logs
+          <Switch checked={enabled} disabled={!canOperate || disabled || toggle.isPending} onCheckedChange={(v) => toggle.mutate(v)} />
+        </label>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-xs">
+        Sends logaddress commands so the server streams its log to the panel: chat, kill feed, score and !ready.
+        {enabled && <span className="block">{lastLogAt ? `Last line ${new Date(lastLogAt).toLocaleTimeString()}` : "No line received yet"}</span>}
+      </TooltipContent>
+    </Tooltip>
   );
 }

@@ -10,6 +10,12 @@ import { BroadcastPage } from "@/pages/broadcast";
 import { AuditPage } from "@/pages/audit";
 import { UsersPage } from "@/pages/users";
 import { RoadmapPage } from "@/pages/roadmap";
+import { PresetsPage } from "@/pages/presets";
+import { MessagesPage } from "@/pages/messages";
+import { SchedulesPage } from "@/pages/schedules";
+import { ChatLogPage } from "@/pages/chat-log";
+import { MatchesPage } from "@/pages/matches";
+import { SettingsPage } from "@/pages/settings";
 
 export function App() {
   const { data, isLoading, error } = useAuth();
@@ -40,6 +46,12 @@ export function App() {
         <Route path="audit" element={<AuditPage />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="roadmap" element={<RoadmapPage />} />
+        <Route path="presets" element={<PresetsPage />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="schedules" element={<SchedulesPage />} />
+        <Route path="chat" element={<ChatLogPage />} />
+        <Route path="matches" element={<MatchesPage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

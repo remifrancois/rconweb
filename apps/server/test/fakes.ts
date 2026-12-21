@@ -15,6 +15,8 @@ export interface FakeSourceOptions {
   trickle?: boolean;
   port?: number;
   host?: string;
+  /** Dynamic responses; return undefined to fall back to `responses`. */
+  onCommand?: (command: string) => string | undefined;
 }
 
 export async function fakeSourceServer(o: FakeSourceOptions): Promise<{ port: number; close: () => Promise<void>; commands: string[] }> {
@@ -44,7 +46,7 @@ export async function fakeSourceServer(o: FakeSourceOptions): Promise<{ port: nu
         }
         if (p.type === SERVERDATA_EXECCOMMAND) {
           commands.push(p.body);
-          const text = o.responses[p.body] ?? `Unknown command "${p.body}"\n`;
+          const text = o.onCommand?.(p.body) ?? o.responses[p.body] ?? `Unknown command "${p.body}"\n`;
           const size = o.chunk ?? 4000;
           for (let i = 0; i < text.length; i += size) {
             write(encodePacket(p.id, SERVERDATA_RESPONSE_VALUE, text.slice(i, i + size)));

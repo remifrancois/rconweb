@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { WsEvent } from "@rcon/shared";
+import type { LogLine, WsEvent } from "@rcon/shared";
 import type { ServerView } from "./api";
 
 export interface ConsoleLine {
@@ -33,6 +33,15 @@ function pushLine(line: Omit<ConsoleLine, "id">) {
 }
 
 const EMPTY: ConsoleLine[] = [];
+
+// Recent game log lines per server (raw view + chat feed).
+const MAX_LOG = 400;
+const logs = new Map<number, LogLine[]>();
+const EMPTY_LOG: LogLine[] = [];
+
+export function useLogLines(serverId: number): LogLine[] {
+  return useSyncExternalStore(subscribe, () => logs.get(serverId) ?? EMPTY_LOG);
+}
 
 export function useConsoleLines(serverId: number): ConsoleLine[] {
   return useSyncExternalStore(subscribe, () => lines.get(serverId) ?? EMPTY);
@@ -89,6 +98,14 @@ export function useLiveEvents(enabled: boolean) {
           qc.setQueryData<ServerView>(["server", status.serverId], (old) => (old ? { ...old, status } : old));
         } else if (ev.type === "console") {
           pushLine(ev);
+        } else if (ev.type === "log") {
+          const list = logs.get(ev.line.serverId) ?? [];
+          logs.set(ev.line.serverId, [...list, ev.line].slice(-MAX_LOG));
+          notify();
+        } else if (ev.type === "live") {
+          qc.setQueryData(["live", ev.state.serverId], ev.state);
+        } else if (ev.type === "match") {
+          qc.setQueryData(["match", ev.serverId], ev.match);
         } else if (ev.type === "servers-changed") {
           void qc.invalidateQueries({ queryKey: ["servers"] });
         }

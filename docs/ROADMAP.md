@@ -17,20 +17,21 @@ The in-app page `/roadmap` shows a short version of this file. Keep both in sync
 | Broadcast | One command to many servers, per-server result |
 | Security | Local accounts (scrypt), sessions in SQLite, roles admin/operator/viewer, audit log, RCON passwords AES-256-GCM at rest, loopback bind, Host and Origin checks |
 
-## Phase 2: Match operations
+## Phase 2: Match operations (v0.2, available)
 
-- **Match presets** (one click, per game):
-  - 5v5 competitive: warmup, knife round, live (LO3 on 1.6/CSS, MR12 on CS2), overtime, tech pause
-  - 2v2 wingman, 1v1 aim/arena, retake, deathmatch, practice (`sv_cheats`, infinite ammo, grenade trajectories), bot training
-- **Config templates**: editable cfg bundles stored in the DB, versioned, sent line by line or via `exec`
-- **Log receiver**: UDP `logaddress_add` (1.6/CSS) and HTTP `logaddress_add_http` (CS2). Feeds live chat, kills, rounds, scores. Bound to loopback/LAN only
-- **Chat**: live chat view, send `say`/`say_team`, chat log search
-- **Vanilla chat commands**: `!ready`, `!unready`, `!pause`, `!tech`, `!stay`/`!switch` without plugins, driven by the log receiver
-- **Messages**: saved broadcast messages, auto messages every X minutes
-- **Scheduler**: commands daily at HH:MM or every X minutes, per server or group
-- **Enrichment**: GeoIP country flags (local MaxMind DB), Steam Web API (profile, VAC/game bans). The Steam key stays server-side
-- **Ban list**: `listid`/`listip`, unban, sync across a group
-- **Plugin command sets**: Metamod (`meta list`), SourceMod (`sm plugins`), AMX Mod X (`amx_plugins`), CounterStrikeSharp (`css_plugins`)
+| Feature | Notes |
+|---|---|
+| Built-in presets | 5v5 (CS2 MR12 + OT; CSS/1.6 MR15), 2v2 wingman (CS2), 1v1 aim duel, practice/nades, deathmatch (CS2), bot training |
+| Saved presets | Per-game cfg bodies in the DB; copy a built-in one to tune it. Applied in `;`-joined batches |
+| Log receiver | UDP for CS 1.6 (source address) and CSS (`sv_logsecret`), HTTP for CS2 (`logaddress_add_http` with per-server token). Log keeper re-points servers that went quiet |
+| Live state | Chat (stored, searchable), kill feed, CT/T score, K/D/HS per player, raw log view |
+| Match manager | Warmup with `!ready`/`!unready` and reminders; CS2 knife round with `!stay`/`!switch`; LO3 on CSS/1.6; `!pause`/`!tech`/`!unpause` (both teams); manual halftime on CSS/1.6; score via player rosters, so side swaps are followed; end on CS2 "Game Over" or win limit; admin force-start, skip, fix sides, end; survives panel restarts |
+| Messages | Saved announcements, send now or every X minutes |
+| Scheduler | Daily HH:MM (skipped if missed by more than 1 h) or every X minutes; admin only |
+| Bans | `listid`/`listip`, unban via vanilla commands or the admin plugin |
+| Enrichment | Steam Web API (avatar, profile, VAC/game bans; SteamIDs taken from logs for CS2) and local MaxMind GeoIP |
+
+Moved to phase 3: plugin command sets (Metamod, SourceMod, AMX Mod X, CounterStrikeSharp plugin lists and reloads).
 
 ## Phase 3: Tournaments, LAN and server manager
 
@@ -46,6 +47,9 @@ The in-app page `/roadmap` shows a short version of this file. Keep both in sync
 - Player check-in, seat/PC mapping
 - Big-screen wall view (brackets, live scores, servers)
 - Bulk operations per LAN (restart all, update all, broadcast)
+
+### Plugin command sets
+- Metamod (`meta list`), SourceMod (`sm plugins`), AMX Mod X (`amxx plugins`), CounterStrikeSharp (`css_plugins`): list, load, unload, reload
 
 ### Server manager (agent)
 A small agent installed on each game host, controlled by the panel:

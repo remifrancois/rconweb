@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Ban, Bot, Loader2, MicOff, MoreHorizontal, RefreshCw, UserX, MessageSquareOff, Mic, MessageSquare } from "lucide-react";
-import type { Player, PlayerAction } from "@rcon/shared";
+import { countryFlag, type Player, type PlayerAction } from "@rcon/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -109,7 +109,24 @@ export function PlayersPanel({ server }: { server: ServerView }) {
                   <TableCell className="font-medium">
                     <span className="flex items-center gap-1.5">
                       {p.bot && <Bot className="size-3.5 text-muted-foreground" />}
-                      {p.name || <span className="text-muted-foreground">(connecting)</span>}
+                      {p.steam?.avatar && <img src={p.steam.avatar} alt="" className="size-5 rounded" referrerPolicy="no-referrer" />}
+                      {p.country && (
+                        <span title={p.country} className="text-xs">
+                          {p.country === "LAN" ? <Badge variant="outline" className="h-4 px-1 text-[9px]">LAN</Badge> : countryFlag(p.country) || p.country}
+                        </span>
+                      )}
+                      {p.steam?.profileUrl ? (
+                        <a href={p.steam.profileUrl} target="_blank" rel="noreferrer noopener" className="hover:underline">
+                          {p.name}
+                        </a>
+                      ) : (
+                        p.name || <span className="text-muted-foreground">(connecting)</span>
+                      )}
+                      {p.steam && (p.steam.vacBanned || p.steam.gameBans > 0) && (
+                        <Badge variant="destructive" className="h-4 px-1 text-[9px]" title={`${p.steam.vacBans} VAC, ${p.steam.gameBans} game bans, last ${p.steam.daysSinceLastBan} days ago`}>
+                          {p.steam.vacBanned ? "VAC" : "GAME BAN"}
+                        </Badge>
+                      )}
                     </span>
                   </TableCell>
                   <TableCell className="font-mono text-xs">{p.steamId ?? "—"}</TableCell>
