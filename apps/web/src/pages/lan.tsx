@@ -18,6 +18,8 @@ import { GameBadge, PingText, StatusDot } from "@/components/server-bits";
 import { ServerPicker } from "@/components/server-picker";
 import { api } from "@/lib/api";
 import { useCan, useServers } from "@/lib/hooks";
+import { useT } from "@/lib/i18n";
+import { presetName } from "@/lib/i18n-data";
 
 type Draft = Omit<LanEvent, "id" | "createdAt">;
 const toLocal = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 16) : "");
@@ -27,25 +29,26 @@ export function LanListPage() {
   const isAdmin = useCan("admin");
   const navigate = useNavigate();
   const q = useQuery({ queryKey: ["lan-events"], queryFn: api.lanEvents });
+  const { t, tp, formatDate } = useT();
   return (
     <div className="mx-auto grid max-w-5xl gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">LAN events</h1>
-          <p className="text-sm text-muted-foreground">Group servers, players and tournaments for one event. Check players in and put the wall view on the big screen.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("nav.lan")}</h1>
+          <p className="text-sm text-muted-foreground">{t("lan.subtitle")}</p>
         </div>
         {isAdmin && (
           <LanDialog
             onSaved={(e) => navigate(`/lan/${e.id}`)}
             trigger={
               <Button>
-                <Plus /> New event
+                <Plus /> {t("lan.new")}
               </Button>
             }
           />
         )}
       </div>
-      {q.data?.length === 0 && <p className="text-sm text-muted-foreground">No event yet.</p>}
+      {q.data?.length === 0 && <p className="text-sm text-muted-foreground">{t("lan.empty")}</p>}
       <div className="grid gap-3 md:grid-cols-2">
         {q.data?.map((e) => (
           <Link key={e.id} to={`/lan/${e.id}`}>
@@ -58,7 +61,7 @@ export function LanListPage() {
                       <MapPin className="size-3.5" /> {e.venue} ·{" "}
                     </>
                   )}
-                  {e.startsAt ? new Date(e.startsAt).toLocaleDateString() : "no date"} · {e.serverIds.length} servers
+                  {e.startsAt ? formatDate(e.startsAt) : t("lan.noDate")} · {tp("lan.serverCount", e.serverIds.length)}
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -73,6 +76,7 @@ function LanDialog({ event, trigger, onSaved }: { event?: LanEvent; trigger: Rea
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [d, setD] = useState<Draft>({ name: "", venue: "", startsAt: null, endsAt: null, notes: "", serverIds: [] });
+  const { t } = useT();
   useEffect(() => {
     if (open) setD(event ? { name: event.name, venue: event.venue, startsAt: event.startsAt, endsAt: event.endsAt, notes: event.notes, serverIds: event.serverIds } : { name: "", venue: "", startsAt: null, endsAt: null, notes: "", serverIds: [] });
   }, [open, event]);
@@ -96,39 +100,39 @@ function LanDialog({ event, trigger, onSaved }: { event?: LanEvent; trigger: Rea
       <DialogContent className="sm:max-w-lg">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{event ? "Edit event" : "New LAN event"}</DialogTitle>
-            <DialogDescription>Pick the servers that belong to this event.</DialogDescription>
+            <DialogTitle>{event ? t("lan.edit") : t("lan.newTitle")}</DialogTitle>
+            <DialogDescription>{t("lan.dialogDescription")}</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="lname">Name</Label>
+              <Label htmlFor="lname">{t("servers.name")}</Label>
               <Input id="lname" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} required maxLength={80} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="lvenue">Venue</Label>
+              <Label htmlFor="lvenue">{t("lan.venue")}</Label>
               <Input id="lvenue" value={d.venue} onChange={(e) => setD({ ...d, venue: e.target.value })} maxLength={120} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="lstart">Starts</Label>
+              <Label htmlFor="lstart">{t("lan.starts")}</Label>
               <Input id="lstart" type="datetime-local" value={toLocal(d.startsAt)} onChange={(e) => setD({ ...d, startsAt: fromLocal(e.target.value) })} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="lend">Ends</Label>
+              <Label htmlFor="lend">{t("lan.ends")}</Label>
               <Input id="lend" type="datetime-local" value={toLocal(d.endsAt)} onChange={(e) => setD({ ...d, endsAt: fromLocal(e.target.value) })} />
             </div>
           </div>
           <div className="grid gap-2">
-            <Label>Servers</Label>
+            <Label>{t("common.servers")}</Label>
             <ServerPicker value={d.serverIds} onChange={(serverIds) => setD({ ...d, serverIds })} />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="lnotes">Notes</Label>
+            <Label htmlFor="lnotes">{t("servers.notes")}</Label>
             <Textarea id="lnotes" rows={3} value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} />
           </div>
           <DialogFooter>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending && <Loader2 className="animate-spin" />}
-              Save
+              {t("common.save")}
             </Button>
           </DialogFooter>
         </form>
@@ -152,13 +156,14 @@ export function LanEventPage() {
   const [csv, setCsv] = useState("");
   const [filter, setFilter] = useState("");
   const err = (e: unknown) => toast.error((e as Error).message);
+  const { t: tr, tp, tx, formatDateTime } = useT();
 
   const bulk = useMutation({
     mutationFn: (b: Parameters<typeof api.lanBulk>[1]) => api.lanBulk(id, b),
     onSuccess: (r) => {
       const failed = r.results.filter((x) => !x.ok).length;
-      if (failed) toast.warning(`${r.results.length - failed} ok, ${failed} failed`);
-      else toast.success(`Done on ${r.results.length} servers`);
+      if (failed) toast.warning(tr("lan.bulkPartial", { ok: r.results.length - failed, failed }));
+      else toast.success(tp("lan.bulkDone", r.results.length));
     },
     onError: err,
   });
@@ -179,7 +184,7 @@ export function LanEventPage() {
       return api.addLanPlayers(id, rows);
     },
     onSuccess: (r) => {
-      toast.success(`${r.added} players added`);
+      toast.success(tp("lan.playersAdded", r.added));
       setCsv("");
       refreshPlayers();
     },
@@ -200,14 +205,14 @@ export function LanEventPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{e.name}</h1>
           <p className="text-sm text-muted-foreground">
             {e.venue && `${e.venue} · `}
-            {e.startsAt ? new Date(e.startsAt).toLocaleString() : "no date"}
-            {e.endsAt && ` → ${new Date(e.endsAt).toLocaleString()}`}
+            {e.startsAt ? formatDateTime(e.startsAt) : tr("lan.noDate")}
+            {e.endsAt && ` → ${formatDateTime(e.endsAt)}`}
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" asChild>
             <Link to={`/wall/${e.id}`} target="_blank">
-              <MonitorPlay /> Wall view
+              <MonitorPlay /> {tr("lan.wallView")}
             </Link>
           </Button>
           {isAdmin && (
@@ -216,11 +221,11 @@ export function LanEventPage() {
                 event={e}
                 trigger={
                   <Button variant="outline">
-                    <Pencil /> Edit
+                    <Pencil /> {tr("common.edit")}
                   </Button>
                 }
               />
-              <Button variant="ghost" size="icon" aria-label="Delete event" onClick={() => confirm(`Delete ${e.name}?`) && del.mutate()}>
+              <Button variant="ghost" size="icon" aria-label={tr("lan.delete")} onClick={() => confirm(tr("tournament.deleteConfirm", { name: e.name })) && del.mutate()}>
                 <Trash2 />
               </Button>
             </>
@@ -231,42 +236,42 @@ export function LanEventPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Servers ({evServers.length})</CardTitle>
+            <CardTitle className="text-sm">{tr("lan.servers", { n: evServers.length })}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2">
             {evServers.map((s) => (
               <Link key={s.id} to={`/servers/${s.id}`} className="flex items-center gap-2 rounded-lg border p-2.5 text-sm hover:border-primary/50">
                 <StatusDot status={s.status} />
                 <span className="flex-1 truncate font-medium">{s.name}</span>
-                <span className="text-xs text-muted-foreground">{s.status?.info ? `${s.status.info.map} · ${s.status.info.players}/${s.status.info.maxPlayers}` : "offline"}</span>
+                <span className="text-xs text-muted-foreground">{s.status?.info ? `${s.status.info.map} · ${s.status.info.players}/${s.status.info.maxPlayers}` : tr("lan.offline")}</span>
                 <PingText ping={s.status?.ping} />
                 <GameBadge game={s.game} />
               </Link>
             ))}
-            {evServers.length === 0 && <p className="text-sm text-muted-foreground">Edit the event to add servers.</p>}
+            {evServers.length === 0 && <p className="text-sm text-muted-foreground">{tr("lan.noServers")}</p>}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Bulk actions on all event servers</CardTitle>
+            <CardTitle className="text-sm">{tr("lan.bulkTitle")}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-3">
             <div className="flex gap-2">
-              <Input value={cmd} onChange={(x) => setCmd(x.target.value)} placeholder="Command or message" className="font-mono" />
+              <Input value={cmd} onChange={(x) => setCmd(x.target.value)} placeholder={tr("lan.commandOrMessage")} className="font-mono" />
             </div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" disabled={!canOperate || !cmd || bulk.isPending} onClick={() => bulk.mutate({ action: "say", command: cmd })}>
-                <Megaphone /> Say
+                <Megaphone /> {tr("lan.say")}
               </Button>
               <Button size="sm" variant="secondary" disabled={!canOperate || !cmd || bulk.isPending} onClick={() => bulk.mutate({ action: "command", command: cmd })}>
-                Run command
+                {tr("lan.runCommand")}
               </Button>
               <Button size="sm" variant="outline" disabled={!canOperate || bulk.isPending} onClick={() => bulk.mutate({ action: "restart" })}>
-                <RotateCcw /> Restart games
+                <RotateCcw /> {tr("lan.restartGames")}
               </Button>
               <Button size="sm" variant="outline" disabled={!canOperate || bulk.isPending} onClick={() => bulk.mutate({ action: "logs-on" })}>
-                <Radio /> Live logs on
+                <Radio /> {tr("lan.logsOn")}
               </Button>
             </div>
             <div className="flex gap-2">
@@ -277,13 +282,13 @@ export function LanEventPage() {
                 <SelectContent>
                   {BUILTIN_PRESETS.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.name}
+                      {presetName(tx, p)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Button size="sm" variant="outline" className="h-8" disabled={!canOperate || bulk.isPending} onClick={() => bulk.mutate({ action: "preset", presetId: preset })}>
-                <SlidersHorizontal /> Apply
+                <SlidersHorizontal /> {tr("lan.apply")}
               </Button>
             </div>
           </CardContent>
@@ -294,9 +299,9 @@ export function LanEventPage() {
         <CardHeader>
           <CardTitle className="flex items-center justify-between text-sm">
             <span className="flex items-center gap-2">
-              <UserCheck className="size-4" /> Players · {checked}/{players.data?.length ?? 0} checked in
+              <UserCheck className="size-4" /> {tr("lan.playersCheckedIn", { n: checked, total: players.data?.length ?? 0 })}
             </span>
-            <Input className="h-8 w-56" placeholder="Search…" value={filter} onChange={(x) => setFilter(x.target.value)} />
+            <Input className="h-8 w-56" placeholder={tr("lan.search")} value={filter} onChange={(x) => setFilter(x.target.value)} />
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 lg:grid-cols-[1fr_20rem]">
@@ -304,10 +309,10 @@ export function LanEventPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-12">In</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Team</TableHead>
-                  <TableHead>Seat</TableHead>
+                  <TableHead className="w-12">{tr("lan.in")}</TableHead>
+                  <TableHead>{tr("servers.name")}</TableHead>
+                  <TableHead>{tr("bracket.team")}</TableHead>
+                  <TableHead>{tr("lan.seat")}</TableHead>
                   <TableHead>SteamID</TableHead>
                   <TableHead className="w-10" />
                 </TableRow>
@@ -316,7 +321,7 @@ export function LanEventPage() {
                 {list.map((p) => (
                   <TableRow key={p.id}>
                     <TableCell>
-                      <Checkbox checked={!!p.checkedInAt} disabled={!canOperate} onCheckedChange={(v) => checkIn.mutate({ id: p.id, on: v === true })} aria-label={`Check in ${p.name}`} />
+                      <Checkbox checked={!!p.checkedInAt} disabled={!canOperate} onCheckedChange={(v) => checkIn.mutate({ id: p.id, on: v === true })} aria-label={tr("lan.checkIn", { name: p.name })} />
                     </TableCell>
                     <TableCell className="font-medium">{p.name}</TableCell>
                     <TableCell>{p.team || "—"}</TableCell>
@@ -324,7 +329,7 @@ export function LanEventPage() {
                     <TableCell className="font-mono text-xs">{p.steamId ?? "—"}</TableCell>
                     <TableCell>
                       {canOperate && (
-                        <Button size="icon-xs" variant="ghost" aria-label="Remove" onClick={() => removePlayer.mutate(p.id)}>
+                        <Button size="icon-xs" variant="ghost" aria-label={tr("common.remove")} onClick={() => removePlayer.mutate(p.id)}>
                           <Trash2 />
                         </Button>
                       )}
@@ -334,7 +339,7 @@ export function LanEventPage() {
                 {list.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
-                      No players.
+                      {tr("lan.noPlayers")}
                     </TableCell>
                   </TableRow>
                 )}
@@ -343,10 +348,10 @@ export function LanEventPage() {
           </div>
           {canOperate && (
             <div className="grid content-start gap-2">
-              <Label>Import players (CSV)</Label>
+              <Label>{tr("lan.importCsv")}</Label>
               <Textarea rows={8} className="font-mono text-xs" value={csv} onChange={(x) => setCsv(x.target.value)} placeholder={"name,steamid,team,seat\nZywOo,STEAM_1:0:123,Vitality,A1"} />
               <Button size="sm" variant="secondary" disabled={!csv.trim() || importCsv.isPending} onClick={() => importCsv.mutate()}>
-                <Upload /> Import
+                <Upload /> {tr("lan.import")}
               </Button>
             </div>
           )}
@@ -355,8 +360,8 @@ export function LanEventPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Tournaments</CardTitle>
-          <CardDescription>Link a tournament to this event in its settings.</CardDescription>
+          <CardTitle className="text-sm">{tr("nav.tournaments")}</CardTitle>
+          <CardDescription>{tr("lan.linkTournament")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           {(tournaments.data ?? [])
@@ -364,7 +369,7 @@ export function LanEventPage() {
             .map((t) => (
               <Button key={t.id} variant="outline" size="sm" asChild>
                 <Link to={`/tournaments/${t.id}`}>
-                  {t.name} <Badge variant="secondary">{t.status}</Badge>
+                  {t.name} <Badge variant="secondary">{tr(`tournaments.status.${t.status}`)}</Badge>
                 </Link>
               </Button>
             ))}
