@@ -6,14 +6,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, type ServerView } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 export function BansPanel({ server }: { server: ServerView }) {
+  const { t } = useT();
   const bans = useQuery({ queryKey: ["bans", server.id], queryFn: () => api.bans(server.id), enabled: server.hasPassword });
   const unban = useMutation({
     mutationFn: (b: { kind: "id" | "ip"; value: string }) => api.unban(server.id, b.kind, b.value),
     onSuccess: (r, b) => {
-      if (r.ok) toast.success(`Unbanned ${b.value}`);
-      else toast.error(r.results.find((x) => !x.ok)?.error ?? "Failed");
+      if (r.ok) toast.success(t("bans.unbanned", { value: b.value }));
+      else toast.error(r.results.find((x) => !x.ok)?.error ?? t("common.failed"));
       void bans.refetch();
     },
     onError: (e) => toast.error((e as Error).message),
@@ -23,16 +25,16 @@ export function BansPanel({ server }: { server: ServerView }) {
     <div className="grid gap-3">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          Server ban lists (<span className="font-mono">listid</span>
+          {t("bans.intro")} (<span className="font-mono">listid</span>
           {server.game !== "cs2" && (
             <>
               , <span className="font-mono">listip</span>
             </>
           )}
-          ). Plugin bans stored in a database (SourceBans, SimpleAdmin) don't show here, but unban still goes through the plugin.
+          ). {t("bans.pluginNote")}
         </p>
         <Button variant="outline" size="sm" onClick={() => void bans.refetch()} disabled={bans.isFetching}>
-          <RefreshCw className={bans.isFetching ? "animate-spin" : ""} /> Refresh
+          <RefreshCw className={bans.isFetching ? "animate-spin" : ""} /> {t("common.refresh")}
         </Button>
       </div>
       {bans.error && (
@@ -44,9 +46,9 @@ export function BansPanel({ server }: { server: ServerView }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-20">Type</TableHead>
+              <TableHead className="w-20">{t("overview.type")}</TableHead>
               <TableHead>SteamID / IP</TableHead>
-              <TableHead>Remaining</TableHead>
+              <TableHead>{t("bans.remaining")}</TableHead>
               <TableHead className="w-24" />
             </TableRow>
           </TableHeader>
@@ -60,7 +62,7 @@ export function BansPanel({ server }: { server: ServerView }) {
             ) : (bans.data ?? []).length === 0 ? (
               <TableRow>
                 <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                  No bans.
+                  {t("bans.empty")}
                 </TableCell>
               </TableRow>
             ) : (
@@ -70,10 +72,10 @@ export function BansPanel({ server }: { server: ServerView }) {
                     <Badge variant="outline">{b.kind === "id" ? "ID" : "IP"}</Badge>
                   </TableCell>
                   <TableCell className="font-mono text-xs">{b.value}</TableCell>
-                  <TableCell className="text-sm">{b.minutes === null ? "Permanent" : `${b.minutes} min`}</TableCell>
+                  <TableCell className="text-sm">{b.minutes === null ? t("bans.permanent") : t("bans.minutes", { n: b.minutes })}</TableCell>
                   <TableCell>
                     <Button variant="ghost" size="sm" disabled={unban.isPending} onClick={() => unban.mutate({ kind: b.kind, value: b.value })}>
-                      <Undo2 /> Unban
+                      <Undo2 /> {t("bans.unban")}
                     </Button>
                   </TableCell>
                 </TableRow>

@@ -9,18 +9,20 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 export function MapsPanel({ serverId, game, currentMap }: { serverId: number; game: GameId; currentMap?: string }) {
   const canOperate = useCan("operator");
   const [filter, setFilter] = useState("");
   const [serverMaps, setServerMaps] = useState<string[] | null>(null);
   const [workshop, setWorkshop] = useState("");
+  const { t, tp } = useT();
 
   const load = useMutation({
     mutationFn: () => api.maps(serverId),
     onSuccess: (r) => {
       setServerMaps(r.maps);
-      toast.success(`${r.maps.length} maps found on the server`);
+      toast.success(tp("maps.found", r.maps.length));
     },
     onError: (e) => toast.error((e as Error).message),
   });
@@ -28,8 +30,8 @@ export function MapsPanel({ serverId, game, currentMap }: { serverId: number; ga
   const change = useMutation({
     mutationFn: (v: { actionId: string; params: Record<string, unknown> }) => api.action(serverId, v.actionId, v.params),
     onSuccess: (r, v) => {
-      if (r.ok) toast.success(`Loading ${String(v.params.map ?? v.params.id)}`);
-      else toast.error(r.results.find((x) => !x.ok)?.error ?? "Failed");
+      if (r.ok) toast.success(t("maps.loading", { map: String(v.params.map ?? v.params.id) }));
+      else toast.error(r.results.find((x) => !x.ok)?.error ?? t("common.failed"));
     },
     onError: (e) => toast.error((e as Error).message),
   });
@@ -45,15 +47,15 @@ export function MapsPanel({ serverId, game, currentMap }: { serverId: number; ga
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-56 flex-1">
           <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-8" placeholder="Filter maps…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <Input className="pl-8" placeholder={t("maps.filter")} value={filter} onChange={(e) => setFilter(e.target.value)} />
         </div>
         <Button variant="outline" onClick={() => load.mutate()} disabled={!canOperate || load.isPending}>
           {load.isPending ? <Loader2 className="animate-spin" /> : <CloudDownload />}
-          {serverMaps ? "Reload from server" : "Load maps from server"}
+          {serverMaps ? t("maps.reload") : t("maps.load")}
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        {serverMaps ? "Maps reported by the server (maps *)." : "Stock maps for this game. Load the server's list to see custom maps."} Click a map to change level.
+        {serverMaps ? t("maps.fromServer") : t("maps.stock")} {t("maps.clickToChange")}
       </p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {maps.map((m) => (
@@ -69,7 +71,7 @@ export function MapsPanel({ serverId, game, currentMap }: { serverId: number; ga
           >
             <span className="absolute top-1.5 right-2 text-[10px] font-normal uppercase text-muted-foreground">{m.split("_")[0]}</span>
             <span className="truncate">{m.split("_").slice(1).join("_") || m}</span>
-            {m === currentMap && <span className="absolute top-1.5 left-2 text-[10px] text-primary">current</span>}
+            {m === currentMap && <span className="absolute top-1.5 left-2 text-[10px] text-primary">{t("maps.current")}</span>}
           </button>
         ))}
       </div>
@@ -78,15 +80,15 @@ export function MapsPanel({ serverId, game, currentMap }: { serverId: number; ga
         <Card className="gap-3 py-4">
           <CardHeader className="px-4">
             <CardTitle className="text-sm">Steam Workshop</CardTitle>
-            <CardDescription className="text-xs">Host a workshop map or collection by its id (the number in the workshop URL).</CardDescription>
+            <CardDescription className="text-xs">{t("maps.workshopDescription")}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2 px-4">
             <Input className="max-w-xs font-mono" placeholder="3070284539" value={workshop} onChange={(e) => setWorkshop(e.target.value.replace(/\D/g, ""))} />
             <Button variant="secondary" disabled={!canOperate || !workshop} onClick={() => change.mutate({ actionId: "workshop-map", params: { id: workshop } })}>
-              Host map
+              {t("maps.hostMap")}
             </Button>
             <Button variant="outline" disabled={!canOperate || !workshop} onClick={() => change.mutate({ actionId: "workshop-collection", params: { id: workshop } })}>
-              Host collection
+              {t("maps.hostCollection")}
             </Button>
           </CardContent>
         </Card>
