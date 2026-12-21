@@ -11,6 +11,7 @@ const HOST = `127.0.0.1:${PORT}`;
 const ORIGIN = `http://${HOST}`;
 
 let app: FastifyInstance;
+let ctx: Awaited<ReturnType<typeof buildApp>>["ctx"];
 let fake: Awaited<ReturnType<typeof fakeSourceServer>>;
 let adminCookie = "";
 
@@ -26,7 +27,7 @@ const cookieOf = (res: { headers: Record<string, unknown> }) => String(res.heade
 
 beforeAll(async () => {
   fake = await fakeSourceServer({ password: "rconpw", responses: { status: "hostname: Fake\n", "mp_restartgame 1": "" } });
-  ({ app } = await buildApp({
+  ({ app, ctx } = await buildApp({
     db: openMemoryDb(),
     box: new SecretBox(crypto.randomBytes(32)),
     sessionSecret: crypto.randomBytes(32).toString("hex"),
@@ -133,6 +134,44 @@ describe("API", () => {
     const audit = await json("GET", "/api/audit");
     const actions = audit.json().map((a: { action: string }) => a.action);
     expect(actions).toEqual(expect.arrayContaining(["setup", "login", "login-failed", "server-create", "command", "action:restart", "user-create"]));
+  });
+
+  it("saves presets and applies them in batches", async () => {
+    const created = await json("POST", "/api/presets", { name: "My scrim", game: "cs2", body: "// comment\nmp_maxrounds 24\nmp_freezetime 15" });
+    expect(created.statusCode).toBe(201);
+    const list = await json("GET", "/api/presets");
+    expect(list.json().builtin.map((p: { id: string }) => p.id)).toContain("5v5");
+    const applied = await json("POST", `/api/servers/${serverId}/preset`, { presetId: `db:${created.json().id}` });
+    expect(applied.json().ok).toBe(true);
+    expect(fake.commands).toContain("mp_maxrounds 24; mp_freezetime 15");
+    const wrongGame = await json("POST", `/api/servers/${serverId}/preset`, { presetId: "nope" });
+    expect(wrongGame.statusCode).toBe(404);
+  });
+
+  it("validates schedules and sends saved messages", async () => {
+    const bad = await json("POST", "/api/schedules", { name: "x", kind: "daily", serverIds: [serverId], commands: "status" });
+    expect(bad.statusCode).toBe(400);
+    const ok = await json("POST", "/api/schedules", { name: "Nightly restart", kind: "daily", time: "04:00", serverIds: [serverId], commands: "mp_restartgame 1" });
+    expect(ok.statusCode).toBe(201);
+    const msg = await json("POST", "/api/messages", { text: 'Join our "Discord"', intervalMin: 10, serverIds: [serverId] });
+    expect(msg.statusCode).toBe(201);
+    const sent = await json("POST", `/api/messages/${msg.json().id}/send`, {});
+    expect(sent.json().results).toEqual([{ serverId, ok: true }]);
+    expect(fake.commands).toContain("say \"Join our 'Discord'\"");
+  });
+
+  it("starts a match over the API and records chat from logs", async () => {
+    expect((await json("POST", `/api/servers/${serverId}/logs`, { enabled: true })).statusCode).toBe(400); // receiver disabled in tests
+    const res = await json("POST", `/api/servers/${serverId}/match`, { presetId: "2v2", team1: "Blue", team2: "Red", readyNeeded: 4 });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ phase: "warmup", settings: { team1: "Blue" } });
+    expect((await json("POST", `/api/servers/${serverId}/match`, { presetId: "2v2", readyNeeded: 4 })).statusCode).toBe(409);
+    ctx.live.ingest(serverId, '"apEX<5><[U:1:5]><CT>" say "!ready"');
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await json("GET", `/api/servers/${serverId}/match`)).json().ready).toEqual(["[U:1:5]"]);
+    const chat = await json("GET", `/api/chat?serverId=${serverId}&q=ready`);
+    expect(chat.json()[0]).toMatchObject({ name: "apEX", message: "!ready", steamId: "[U:1:5]" });
+    expect((await json("POST", `/api/servers/${serverId}/match/end`, {})).json().phase).toBe("ended");
   });
 
   it("logs out", async () => {

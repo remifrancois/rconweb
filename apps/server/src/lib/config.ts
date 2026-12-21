@@ -31,6 +31,13 @@ export const config = {
   secretKeyHex: process.env.RCON_SECRET_KEY || null,
   pollIntervalSec: int("POLL_INTERVAL", 10, 2, 3600),
   webDist: path.resolve(repoRoot, "apps/web/dist"),
+  /** Game log receiver (UDP for CS 1.6/CSS, HTTP for CS2). LOG_PORT=0 disables it. */
+  logHost: process.env.LOG_HOST || "127.0.0.1",
+  logPort: int("LOG_PORT", 8743, 0, 65535),
+  /** Address the game servers send logs to. Defaults to LOG_HOST. */
+  logPublicAddress: process.env.LOG_PUBLIC_ADDRESS || process.env.LOG_HOST || "127.0.0.1",
+  steamApiKey: process.env.STEAM_API_KEY || null,
+  geoipDb: process.env.GEOIP_DB ? path.resolve(repoRoot, process.env.GEOIP_DB) : null,
   /** Extra origins allowed to call the API (e.g. the Vite dev server). */
   devOrigins: ["http://127.0.0.1:5173", "http://localhost:5173"],
 };

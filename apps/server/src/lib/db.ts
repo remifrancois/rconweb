@@ -41,6 +41,57 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX audit_ts ON audit_log(ts);
   `,
+  `
+  ALTER TABLE servers ADD COLUMN log_enabled INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE servers ADD COLUMN log_secret TEXT;
+  CREATE TABLE presets (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    game TEXT NOT NULL CHECK (game IN ('cs16','css','cs2')),
+    body TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE TABLE messages (
+    id INTEGER PRIMARY KEY,
+    text TEXT NOT NULL,
+    interval_min INTEGER,
+    server_ids TEXT NOT NULL DEFAULT '[]',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    last_sent_at TEXT
+  );
+  CREATE TABLE schedules (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('daily','interval')),
+    time TEXT,
+    interval_min INTEGER,
+    server_ids TEXT NOT NULL DEFAULT '[]',
+    commands TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    last_run_at TEXT
+  );
+  CREATE TABLE chat_messages (
+    id INTEGER PRIMARY KEY,
+    server_id INTEGER NOT NULL,
+    ts TEXT NOT NULL,
+    name TEXT NOT NULL,
+    steam_id TEXT,
+    team TEXT,
+    team_only INTEGER NOT NULL DEFAULT 0,
+    message TEXT NOT NULL
+  );
+  CREATE INDEX chat_server_ts ON chat_messages(server_id, id);
+  CREATE TABLE matches (
+    id INTEGER PRIMARY KEY,
+    server_id INTEGER NOT NULL,
+    state TEXT NOT NULL,
+    phase TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    ended_at TEXT
+  );
+  CREATE INDEX matches_server ON matches(server_id, id);
+  `,
 ];
 
 export function openDb(dataDir: string): DB {

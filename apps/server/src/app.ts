@@ -25,6 +25,13 @@ import { SqliteSessionStore } from "./lib/session-store.js";
 import { AuditRepo, ServerRepo, UserRepo } from "./services/repos.js";
 import { ServerHub } from "./services/hub.js";
 import { renderPlayerAction, renderQuickAction, TemplateError } from "./services/templates.js";
+import { ChatRepo, LogSettingsRepo, MatchRepo, MessageRepo, PresetRepo, ScheduleRepo } from "./services/repos2.js";
+import { LiveTracker } from "./services/live.js";
+import { LogReceiver } from "./services/log-receiver.js";
+import { MatchManager } from "./services/match.js";
+import { Scheduler } from "./services/scheduler.js";
+import { GeoIp, SteamApi } from "./services/enrich.js";
+import { enrichPlayers, registerPhase2Routes, startLogKeeper, type Phase2Context } from "./routes/phase2.js";
 
 declare module "fastify" {
   interface Session {
@@ -45,8 +52,13 @@ export interface AppOptions {
   allowedHosts: string[];
   extraOrigins: string[];
   webDist?: string;
+  /** Starts the status poller, scheduler and log keeper. Off in tests. */
   startPoller?: boolean;
   logger?: boolean;
+  /** Game log receiver. Omit to disable. */
+  logReceiver?: { host: string; port: number; publicAddress: string };
+  steamApiKey?: string | null;
+  geoipPath?: string | null;
 }
 
 const SESSION_TTL_MS = 7 * 24 * 3600_000;
@@ -76,7 +88,7 @@ const credentials = z.object({
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 
-export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance; hub: ServerHub }> {
+export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance; hub: ServerHub; ctx: Phase2Context }> {
   const app = Fastify({
     logger: opts.logger ?? false,
     bodyLimit: 64 * 1024,
@@ -159,6 +171,41 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
   const viewer = { preHandler: requireRole("viewer") };
   const operator = { preHandler: requireRole("operator") };
   const admin = { preHandler: requireRole("admin") };
+
+  // Phase 2 services: logs, live state, matches, presets, messages, schedules, enrichment.
+  const chat = new ChatRepo(opts.db);
+  const logSettings = new LogSettingsRepo(opts.db);
+  const presets = new PresetRepo(opts.db);
+  const live = new LiveTracker(chat, (e) => hub.emit(e));
+  const receiver = opts.logReceiver
+    ? new LogReceiver({
+        ...opts.logReceiver,
+        servers,
+        settings: logSettings,
+        onLine: (id, body) => live.ingest(id, body),
+        logger: { warn: (m) => app.log.warn(m), info: (m) => app.log.info(m) },
+      })
+    : null;
+  const matches = new MatchManager({
+    getServer: (id) => servers.get(id),
+    exec: (s, cmds) => hub.execMany(s, cmds),
+    script: (s, lines) => hub.execScript(s, lines),
+    currentMap: async (s) => (await hub.refresh(s)).info?.map ?? null,
+    live,
+    repo: new MatchRepo(opts.db),
+    presets,
+    emit: (e) => hub.emit(e),
+    log: (m) => app.log.warn(m),
+  });
+  const messages = new MessageRepo(opts.db);
+  const schedules = new ScheduleRepo(opts.db);
+  const scheduler = new Scheduler({
+    messages,
+    schedules,
+    getServer: (id) => servers.get(id),
+    script: (s, lines) => hub.execScript(s, lines),
+    audit: (serverId, action, detail) => audit.add("scheduler", serverId, action, detail),
+  });
 
   const loadServer = (req: FastifyRequest): ServerConfig => {
     const { id } = idParam.parse(req.params);
@@ -260,6 +307,7 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     const s = loadServer(req);
     servers.delete(s.id);
     hub.forget(s.id);
+    live.forget(s.id);
     audit.add(req.user!.username, null, "server-delete", `${s.name} ${s.host}:${s.port}`);
     hub.emit({ type: "servers-changed" });
     return { ok: true };
@@ -272,6 +320,7 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     // Viewers get the public A2S list only; RCON status (IPs, SteamIDs) needs operator.
     const canRcon = ROLE_RANK[req.user!.role] >= ROLE_RANK.operator;
     const res = await hub.players(canRcon ? s : { ...s, hasPassword: false });
+    if (canRcon) await enrichPlayers(ctx, s.id, res.players);
     return res;
   });
 
@@ -384,6 +433,27 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     return { ok: true };
   });
 
+  const ctx: Phase2Context = {
+    servers,
+    audit,
+    hub,
+    live,
+    chat,
+    logSettings,
+    presets,
+    messages,
+    schedules,
+    matches,
+    scheduler,
+    receiver,
+    steam: new SteamApi(opts.steamApiKey ?? null),
+    geo: await GeoIp.open(opts.geoipPath ?? null),
+    guard: { viewer, operator, admin },
+    loadServer,
+    pushConsole,
+  };
+  registerPhase2Routes(app, ctx);
+
   // ------------------------------------------------------------------ websocket
 
   app.get("/api/ws", { websocket: true, preHandler: requireRole("viewer") }, (socket, req) => {
@@ -414,10 +484,25 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: "Not found" }));
   }
 
+  if (receiver) {
+    app.addHook("onReady", async () => receiver.start());
+    app.addHook("onClose", async () => receiver.stop());
+  }
+  matches.restore();
+  app.addHook("onClose", async () => matches.stop());
   if (opts.startPoller !== false) {
-    app.addHook("onReady", async () => hub.start());
-    app.addHook("onClose", async () => hub.stop());
+    let keeper: NodeJS.Timeout | null = null;
+    app.addHook("onReady", async () => {
+      hub.start();
+      scheduler.start();
+      keeper = startLogKeeper(ctx);
+    });
+    app.addHook("onClose", async () => {
+      hub.stop();
+      scheduler.stop();
+      if (keeper) clearInterval(keeper);
+    });
   }
 
-  return { app, hub };
+  return { app, hub, ctx };
 }
