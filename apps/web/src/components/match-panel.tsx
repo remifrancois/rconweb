@@ -16,6 +16,7 @@ import { api, type ServerView } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { useT, type TKey } from "@/lib/i18n";
+import { presetDescription, presetName } from "@/lib/i18n-data";
 
 export function useLive(serverId: number) {
   return useQuery({ queryKey: ["live", serverId], queryFn: () => api.live(serverId) });
@@ -62,7 +63,7 @@ function StartMatch({ server, last }: { server: ServerView; last: MatchState | n
   const [ready, setReady] = useState(builtin?.players ?? 10);
   const [knife, setKnife] = useState(server.game === "cs2");
   const [password, setPassword] = useState("");
-  const { t } = useT();
+  const { t, tx } = useT();
 
   useEffect(() => {
     if (builtin?.players) setReady(builtin.players);
@@ -120,7 +121,7 @@ function StartMatch({ server, last }: { server: ServerView; last: MatchState | n
                     <SelectLabel>{t("match.builtIn")}</SelectLabel>
                     {matchPresets.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
-                        {p.name}
+                        {presetName(tx, p)}
                       </SelectItem>
                     ))}
                   </SelectGroup>
@@ -136,7 +137,7 @@ function StartMatch({ server, last }: { server: ServerView; last: MatchState | n
                   )}
                 </SelectContent>
               </Select>
-              {builtin && <p className="text-xs text-muted-foreground">{builtin.description}</p>}
+              {builtin && <p className="text-xs text-muted-foreground">{presetDescription(tx, builtin)}</p>}
             </div>
             <div className="grid gap-2">
               <Label>{t("servers.map")}</Label>
@@ -205,8 +206,8 @@ function StartMatch({ server, last }: { server: ServerView; last: MatchState | n
           {[...matchPresets, ...otherPresets].map((p) => (
             <Button key={p.id} variant="outline" className="h-auto justify-start py-2 text-left" disabled={!canOperate || apply.isPending} onClick={() => apply.mutate(p.id)}>
               <div className="grid">
-                <span>{p.name}</span>
-                <span className="text-xs font-normal whitespace-normal text-muted-foreground">{p.description}</span>
+                <span>{presetName(tx, p)}</span>
+                <span className="text-xs font-normal whitespace-normal text-muted-foreground">{presetDescription(tx, p)}</span>
               </div>
             </Button>
           ))}

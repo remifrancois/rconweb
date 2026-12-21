@@ -275,6 +275,134 @@ const en = {
     reason: "Reason",
     reasonPlaceholder: "Removed by admin",
   },
+  qa: {
+    changelevel: { label: "Change map", description: "Load another map now.", params: { map: "Map" } },
+    "workshop-map": { label: "Workshop map", description: "Download and host a Steam Workshop map by its file id.", params: { id: "Workshop id" } },
+    "workshop-collection": { label: "Workshop collection", description: "Host a Steam Workshop collection as the map group.", params: { id: "Collection id" } },
+    restart: { label: "Restart game", description: "Restart the round/match after N seconds (scores reset).", params: { seconds: "Delay (s)" } },
+    "warmup-start": { label: "Start warmup", description: "Enter an endless warmup until you end it." },
+    "warmup-end": { label: "End warmup", description: "Leave warmup and go live." },
+    pause: { label: "Pause match", description: "Freeze the match at the next freeze time." },
+    unpause: { label: "Unpause match", description: "Resume a paused match." },
+    "swap-teams": { label: "Swap teams", description: "Swap CT and T sides." },
+    say: { label: "Say", description: "Send a chat message from the console.", params: { message: "Message" } },
+    "bot-add": {
+      label: "Add bots",
+      description: "Add N bots (CS 1.6 needs ZBot or POD-Bot installed).",
+      params: { count: "Count", team: "Team" },
+      options: { team_auto: "Auto" },
+    },
+    "bot-quota": {
+      label: "Bot quota",
+      description: "Keep the server filled to N bots.",
+      params: { count: "Quota", mode: "Mode" },
+      options: { mode_normal: "Normal", mode_fill: "Fill", mode_match: "Match" },
+    },
+    "bot-difficulty": {
+      label: "Bot difficulty",
+      description: "0 easy, 1 normal, 2 hard, 3 expert.",
+      params: { level: "Difficulty" },
+      options: { level_0: "Easy", level_1: "Normal", level_2: "Hard", level_3: "Expert" },
+    },
+    "bot-kick": { label: "Kick all bots", description: "Remove every bot and set the quota to 0." },
+    "game-mode": {
+      label: "Game mode",
+      description: "Switch CS2 game mode. Applies on the next map load.",
+      params: { mode: "Mode" },
+      options: {
+        mode_casual: "Casual",
+        mode_competitive: "Competitive (5v5)",
+        mode_wingman: "Wingman (2v2)",
+        mode_deathmatch: "Deathmatch",
+        mode_armsrace: "Arms Race",
+      },
+    },
+    password: { label: "Server password", description: "Set the join password. Leave empty to remove it.", params: { password: "Password" } },
+    exec: { label: "Exec config", description: "Run a .cfg file from the server cfg folder.", params: { file: "File" } },
+    "meta-list": { label: "Metamod plugins", description: "List Metamod plugins and their status." },
+    "meta-version": { label: "Metamod version", description: "Show the Metamod build." },
+    "amxx-plugins": { label: "AMXX plugins", description: "List AMX Mod X plugins." },
+    "amxx-modules": { label: "AMXX modules", description: "List AMX Mod X modules." },
+    "amxx-reload-admins": { label: "Reload admins", description: "Reload users.ini / the admin database." },
+    "sm-plugins": { label: "SourceMod plugins", description: "List SourceMod plugins." },
+    "sm-reload": { label: "Reload SM plugin", description: "Reload one SourceMod plugin by file name.", params: { plugin: "Plugin" } },
+    "sm-refresh": { label: "Refresh SM plugins", description: "Load new plugins and unload removed ones." },
+    "sm-reload-admins": { label: "Reload admins", description: "Reload SourceMod admins and overrides." },
+    "css-plugins": { label: "CS# plugins", description: "List CounterStrikeSharp plugins." },
+    "css-plugin-restart": { label: "Restart CS# plugin", description: "Hot-reload one CounterStrikeSharp plugin.", params: { plugin: "Plugin" } },
+    shutdown: { label: "Shut down server", description: "Stop the dedicated server process. It will not come back unless a supervisor restarts it." },
+  },
+  presetData: {
+    "5v5": { name: "5v5 competitive", description: "Classic war/scrim. CS2: MR12 with overtime. CSS and 1.6: MR15, LO3." },
+    "2v2": { name: "2v2 wingman", description: "CS2 Wingman rules (MR8). Use a wingman map." },
+    "1v1": { name: "1v1 aim duel", description: "Short rounds, full money, no bomb. Best on aim_ maps." },
+    practice: { name: "Practice / nades", description: "Cheats on, infinite money and time, respawn. For smokes, flashes and executes." },
+    deathmatch: { name: "Deathmatch warmup", description: "CS2 deathmatch for warming up before a match." },
+    bots: { name: "Bot training", description: "Fill the server with hard bots that join your opponents' side." },
+  },
+  bracketLabel: {
+    upperFinal: "Upper final",
+    upperSemi: "Upper semifinal {a}",
+    upperQuarter: "Upper quarterfinal {a}",
+    upperRound: "Upper round {a} - Match {b}",
+    lowerFinal: "Lower final",
+    lowerRound: "Lower round {a} - Match {b}",
+    final: "Final",
+    semi: "Semifinal {a}",
+    quarter: "Quarterfinal {a}",
+    round: "Round {a} - Match {b}",
+    bye: "Round {a} - Bye",
+    thirdPlace: "Third place match",
+    grandFinal: "Grand final",
+    grandFinalReset: "Grand final reset",
+    group: "Group {a} - Round {b} - Match {c}",
+  },
+  actions: {
+    cat: {
+      match: "Match",
+      bots: "Bots",
+      mode: "Game mode",
+      map: "Map",
+      server: "Server",
+      plugins: "Plugins",
+    },
+    run: "Run",
+    confirmTitle: "{label}?",
+  },
+  maps: {
+    found_one: "{n} map found on the server",
+    found_other: "{n} maps found on the server",
+    loading: "Loading {map}",
+    filter: "Filter maps…",
+    reload: "Reload from server",
+    load: "Load maps from server",
+    fromServer: "Maps reported by the server (maps *).",
+    stock: "Stock maps for this game. Load the server's list to see custom maps.",
+    clickToChange: "Click a map to change level.",
+    current: "current",
+    workshopDescription: "Host a workshop map or collection by its id (the number in the workshop URL).",
+    hostMap: "Host map",
+    hostCollection: "Host collection",
+  },
+  bans: {
+    unbanned: "Unbanned {value}",
+    intro: "Server ban lists",
+    pluginNote: "Plugin bans stored in a database (SourceBans, SimpleAdmin) don't show here, but unban still goes through the plugin.",
+    remaining: "Remaining",
+    empty: "No bans.",
+    permanent: "Permanent",
+    minutes: "{n} min",
+    unban: "Unban",
+  },
+  chat: {
+    rawTitle: "Raw game log (since the page opened)",
+    title: "In-game chat",
+    rawToggle: "Raw log",
+    team: "(team)",
+    empty: "No chat yet. Chat is recorded when live logs are on.",
+    placeholder: "Say something to all players…",
+    viewerPlaceholder: "Viewers can't chat",
+  },
   // @@en-end
 };
 
@@ -541,6 +669,134 @@ const fr: Messages = {
     reason: "Raison",
     reasonPlaceholder: "Retiré par un admin",
   },
+  qa: {
+    changelevel: { label: "Changer de carte", description: "Charger une autre carte immédiatement.", params: { map: "Carte" } },
+    "workshop-map": { label: "Carte du Workshop", description: "Télécharger et héberger une carte du Steam Workshop à partir de son id.", params: { id: "Id Workshop" } },
+    "workshop-collection": { label: "Collection du Workshop", description: "Héberger une collection du Steam Workshop comme groupe de cartes.", params: { id: "Id de la collection" } },
+    restart: { label: "Redémarrer la partie", description: "Redémarrer le round/match après N secondes (scores remis à zéro).", params: { seconds: "Délai (s)" } },
+    "warmup-start": { label: "Lancer l'échauffement", description: "Démarrer un échauffement sans fin jusqu'à ce que vous l'arrêtiez." },
+    "warmup-end": { label: "Terminer l'échauffement", description: "Quitter l'échauffement et passer en live." },
+    pause: { label: "Mettre le match en pause", description: "Geler le match au prochain freeze time." },
+    unpause: { label: "Reprendre le match", description: "Reprendre un match en pause." },
+    "swap-teams": { label: "Inverser les équipes", description: "Inverser les camps CT et T." },
+    say: { label: "Say", description: "Envoyer un message dans le chat depuis la console.", params: { message: "Message" } },
+    "bot-add": {
+      label: "Ajouter des bots",
+      description: "Ajouter N bots (CS 1.6 nécessite ZBot ou POD-Bot).",
+      params: { count: "Nombre", team: "Équipe" },
+      options: { team_auto: "Auto" },
+    },
+    "bot-quota": {
+      label: "Quota de bots",
+      description: "Maintenir le serveur rempli avec N bots.",
+      params: { count: "Quota", mode: "Mode" },
+      options: { mode_normal: "Normal", mode_fill: "Remplissage", mode_match: "Match" },
+    },
+    "bot-difficulty": {
+      label: "Difficulté des bots",
+      description: "0 facile, 1 normal, 2 difficile, 3 expert.",
+      params: { level: "Difficulté" },
+      options: { level_0: "Facile", level_1: "Normal", level_2: "Difficile", level_3: "Expert" },
+    },
+    "bot-kick": { label: "Expulser tous les bots", description: "Retirer tous les bots et mettre le quota à 0." },
+    "game-mode": {
+      label: "Mode de jeu",
+      description: "Changer le mode de jeu CS2. Appliqué au prochain chargement de carte.",
+      params: { mode: "Mode" },
+      options: {
+        mode_casual: "Occasionnel",
+        mode_competitive: "Compétitif (5v5)",
+        mode_wingman: "Wingman (2v2)",
+        mode_deathmatch: "Deathmatch",
+        mode_armsrace: "Course à l'armement",
+      },
+    },
+    password: { label: "Mot de passe du serveur", description: "Définir le mot de passe de connexion. Laisser vide pour le retirer.", params: { password: "Mot de passe" } },
+    exec: { label: "Exécuter une config", description: "Exécuter un fichier .cfg du dossier cfg du serveur.", params: { file: "Fichier" } },
+    "meta-list": { label: "Plugins Metamod", description: "Lister les plugins Metamod et leur état." },
+    "meta-version": { label: "Version de Metamod", description: "Afficher la version de Metamod." },
+    "amxx-plugins": { label: "Plugins AMXX", description: "Lister les plugins AMX Mod X." },
+    "amxx-modules": { label: "Modules AMXX", description: "Lister les modules AMX Mod X." },
+    "amxx-reload-admins": { label: "Recharger les admins", description: "Recharger users.ini / la base des admins." },
+    "sm-plugins": { label: "Plugins SourceMod", description: "Lister les plugins SourceMod." },
+    "sm-reload": { label: "Recharger un plugin SM", description: "Recharger un plugin SourceMod par son nom de fichier.", params: { plugin: "Plugin" } },
+    "sm-refresh": { label: "Rafraîchir les plugins SM", description: "Charger les nouveaux plugins et décharger ceux qui ont été supprimés." },
+    "sm-reload-admins": { label: "Recharger les admins", description: "Recharger les admins et overrides SourceMod." },
+    "css-plugins": { label: "Plugins CS#", description: "Lister les plugins CounterStrikeSharp." },
+    "css-plugin-restart": { label: "Redémarrer un plugin CS#", description: "Recharger à chaud un plugin CounterStrikeSharp.", params: { plugin: "Plugin" } },
+    shutdown: { label: "Arrêter le serveur", description: "Arrêter le processus du serveur dédié. Il ne redémarrera pas sauf si un superviseur le relance." },
+  },
+  presetData: {
+    "5v5": { name: "5v5 compétitif", description: "War/scrim classique. CS2 : MR12 avec prolongations. CSS et 1.6 : MR15, LO3." },
+    "2v2": { name: "2v2 wingman", description: "Règles Wingman de CS2 (MR8). Utilisez une carte wingman." },
+    "1v1": { name: "Duel aim 1v1", description: "Rounds courts, argent au max, sans bombe. Idéal sur les cartes aim_." },
+    practice: { name: "Entraînement / grenades", description: "Cheats activés, argent et temps infinis, respawn. Pour travailler smokes, flashs et exécutions." },
+    deathmatch: { name: "Échauffement deathmatch", description: "Deathmatch CS2 pour s'échauffer avant un match." },
+    bots: { name: "Entraînement contre bots", description: "Remplit le serveur de bots difficiles qui rejoignent le camp adverse." },
+  },
+  bracketLabel: {
+    upperFinal: "Finale upper bracket",
+    upperSemi: "Demi-finale upper bracket {a}",
+    upperQuarter: "Quart de finale upper bracket {a}",
+    upperRound: "Upper bracket tour {a} - Match {b}",
+    lowerFinal: "Finale lower bracket",
+    lowerRound: "Lower bracket tour {a} - Match {b}",
+    final: "Finale",
+    semi: "Demi-finale {a}",
+    quarter: "Quart de finale {a}",
+    round: "Tour {a} - Match {b}",
+    bye: "Tour {a} - Exempt",
+    thirdPlace: "Petite finale",
+    grandFinal: "Grande finale",
+    grandFinalReset: "Grande finale (revanche)",
+    group: "Groupe {a} - Tour {b} - Match {c}",
+  },
+  actions: {
+    cat: {
+      match: "Match",
+      bots: "Bots",
+      mode: "Mode de jeu",
+      map: "Carte",
+      server: "Serveur",
+      plugins: "Plugins",
+    },
+    run: "Exécuter",
+    confirmTitle: "{label} ?",
+  },
+  maps: {
+    found_one: "{n} carte trouvée sur le serveur",
+    found_other: "{n} cartes trouvées sur le serveur",
+    loading: "Chargement de {map}",
+    filter: "Filtrer les cartes…",
+    reload: "Recharger depuis le serveur",
+    load: "Charger les cartes du serveur",
+    fromServer: "Cartes signalées par le serveur (maps *).",
+    stock: "Cartes d'origine du jeu. Chargez la liste du serveur pour voir les cartes personnalisées.",
+    clickToChange: "Cliquez sur une carte pour en changer.",
+    current: "actuelle",
+    workshopDescription: "Héberger une carte ou une collection du Workshop à partir de son id (le nombre dans l'URL du Workshop).",
+    hostMap: "Héberger la carte",
+    hostCollection: "Héberger la collection",
+  },
+  bans: {
+    unbanned: "{value} débanni",
+    intro: "Listes de bannissement du serveur",
+    pluginNote: "Les bans des plugins stockés en base de données (SourceBans, SimpleAdmin) n'apparaissent pas ici, mais le débannissement passe quand même par le plugin.",
+    remaining: "Restant",
+    empty: "Aucun bannissement.",
+    permanent: "Permanent",
+    minutes: "{n} min",
+    unban: "Débannir",
+  },
+  chat: {
+    rawTitle: "Log brut du jeu (depuis l'ouverture de la page)",
+    title: "Chat en jeu",
+    rawToggle: "Log brut",
+    team: "(équipe)",
+    empty: "Aucun message pour l'instant. Le chat est enregistré quand les logs en direct sont activés.",
+    placeholder: "Écrire un message à tous les joueurs…",
+    viewerPlaceholder: "Les observateurs ne peuvent pas écrire dans le chat",
+  },
   // @@fr-end
 };
 
@@ -554,6 +810,7 @@ export type PluralKey = PluralBase<TKey>;
 export type Vars = Record<string, string | number>;
 export type TFn = (key: TKey, vars?: Vars) => string;
 export type TpFn = (key: PluralKey, n: number, vars?: Vars) => string;
+export type TxFn = (key: string, fallback: string, vars?: Vars) => string;
 
 const DICTS: Record<Lang, Messages> = { en, fr };
 
@@ -574,6 +831,15 @@ function interpolate(s: string, vars?: Vars): string {
 
 export function translate(lang: Lang, key: TKey, vars?: Vars): string {
   return interpolate(FLAT[lang].get(key) ?? FLAT.en.get(key) ?? key, vars);
+}
+
+/**
+ * Lookup for keys built from data ids (quick action ids, preset ids...). Returns the
+ * fallback (usually the text the server sent) when the dictionary has no entry.
+ */
+export function translateDynamic(lang: Lang, key: string, fallback: string, vars?: Vars): string {
+  const s = FLAT[lang].get(key) ?? FLAT.en.get(key);
+  return s === undefined ? fallback : interpolate(s, vars);
 }
 
 export function translatePlural(lang: Lang, key: PluralKey, n: number, vars?: Vars): string {
@@ -617,6 +883,7 @@ interface I18nValue {
   setLang: (l: Lang) => void;
   t: TFn;
   tp: TpFn;
+  tx: TxFn;
   formatDate: (d: DateInput, opts?: Intl.DateTimeFormatOptions) => string;
   formatTime: (d: DateInput, opts?: Intl.DateTimeFormatOptions) => string;
   formatDateTime: (d: DateInput, opts?: Intl.DateTimeFormatOptions) => string;
@@ -649,6 +916,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       setLang,
       t: (key, vars) => translate(lang, key, vars),
       tp: (key, n, vars) => translatePlural(lang, key, n, vars),
+      tx: (key, fallback, vars) => translateDynamic(lang, key, fallback, vars),
       formatDate: (d, opts) => formatDate(lang, d, opts),
       formatTime: (d, opts) => formatTime(lang, d, opts),
       formatDateTime: (d, opts) => formatDateTime(lang, d, opts),

@@ -20,19 +20,22 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api } from "@/lib/api";
 import { useCan, useMeta } from "@/lib/hooks";
+import { useT, type TKey } from "@/lib/i18n";
+import { actionDescription, actionLabel, optionLabel, paramLabel } from "@/lib/i18n-data";
 
-const CATEGORIES: { id: ActionCategory; label: string; icon: typeof Bot }[] = [
-  { id: "match", label: "Match", icon: Swords },
-  { id: "bots", label: "Bots", icon: Bot },
-  { id: "mode", label: "Game mode", icon: Gamepad2 },
-  { id: "map", label: "Map", icon: MapIcon },
-  { id: "server", label: "Server", icon: Settings2 },
-  { id: "plugins", label: "Plugins", icon: Puzzle },
+const CATEGORIES: { id: ActionCategory; label: TKey; icon: typeof Bot }[] = [
+  { id: "match", label: "actions.cat.match", icon: Swords },
+  { id: "bots", label: "actions.cat.bots", icon: Bot },
+  { id: "mode", label: "actions.cat.mode", icon: Gamepad2 },
+  { id: "map", label: "actions.cat.map", icon: MapIcon },
+  { id: "server", label: "actions.cat.server", icon: Settings2 },
+  { id: "plugins", label: "actions.cat.plugins", icon: Puzzle },
 ];
 
 export function ActionsPanel({ serverId, game, plugin }: { serverId: number; game: GameId; plugin: AdminPlugin }) {
   const { data: meta } = useMeta();
   const actions = (meta?.quickActions ?? []).filter((a) => actionAvailable(a, game, plugin));
+  const { t } = useT();
 
   return (
     <div className="grid gap-6">
@@ -42,7 +45,7 @@ export function ActionsPanel({ serverId, game, plugin }: { serverId: number; gam
         return (
           <section key={cat.id} className="grid gap-3">
             <h3 className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-              <cat.icon className="size-4" /> {cat.label}
+              <cat.icon className="size-4" /> {t(cat.label)}
             </h3>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {list.map((a) => (
@@ -63,6 +66,9 @@ function ActionCard({ action, serverId, game }: { action: QuickAction; serverId:
     Object.fromEntries((action.params ?? []).map((p) => [p.name, p.default !== undefined ? String(p.default) : ""])),
   );
   const [confirm, setConfirm] = useState(false);
+  const { t, tx } = useT();
+  const label = actionLabel(tx, action);
+  const description = actionDescription(tx, action);
 
   const run = useMutation({
     mutationFn: () => {
@@ -71,8 +77,8 @@ function ActionCard({ action, serverId, game }: { action: QuickAction; serverId:
       return api.action(serverId, action.id, params);
     },
     onSuccess: (r) => {
-      if (r.ok) toast.success(action.label, { description: r.results.map((x) => x.command).join(" · ") });
-      else toast.error(r.results.find((x) => !x.ok)?.error ?? "Failed");
+      if (r.ok) toast.success(label, { description: r.results.map((x) => x.command).join(" · ") });
+      else toast.error(r.results.find((x) => !x.ok)?.error ?? t("common.failed"));
     },
     onError: (e) => toast.error((e as Error).message),
   });
@@ -83,13 +89,13 @@ function ActionCard({ action, serverId, game }: { action: QuickAction; serverId:
   return (
     <Card className="gap-3 py-4">
       <CardHeader className="px-4">
-        <CardTitle className="text-sm">{action.label}</CardTitle>
-        <CardDescription className="text-xs">{action.description}</CardDescription>
+        <CardTitle className="text-sm">{label}</CardTitle>
+        <CardDescription className="text-xs">{description}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 px-4">
         {action.params?.map((p) => (
           <div key={p.name} className="grid gap-1.5">
-            <Label className="text-xs">{p.label}</Label>
+            <Label className="text-xs">{paramLabel(tx, action.id, p)}</Label>
             {p.type === "select" ? (
               <Select value={values[p.name] || "__empty"} onValueChange={(v) => setValues((s) => ({ ...s, [p.name]: v === "__empty" ? "" : v }))}>
                 <SelectTrigger size="sm" className="w-full">
@@ -98,7 +104,7 @@ function ActionCard({ action, serverId, game }: { action: QuickAction; serverId:
                 <SelectContent>
                   {p.options!.map((o) => (
                     <SelectItem key={o.value || "__empty"} value={o.value || "__empty"}>
-                      {o.label}
+                      {optionLabel(tx, action.id, p.name, o)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -124,19 +130,19 @@ function ActionCard({ action, serverId, game }: { action: QuickAction; serverId:
         </datalist>
         <Button size="sm" variant={action.danger ? "destructive" : "secondary"} disabled={!allowed || run.isPending} onClick={trigger}>
           {run.isPending ? <Loader2 className="animate-spin" /> : <Play />}
-          Run
+          {t("actions.run")}
         </Button>
       </CardContent>
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{action.label}?</AlertDialogTitle>
-            <AlertDialogDescription>{action.description}</AlertDialogDescription>
+            <AlertDialogTitle>{t("actions.confirmTitle", { label })}</AlertDialogTitle>
+            <AlertDialogDescription>{description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={() => run.mutate()}>
-              {action.label}
+              {label}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
