@@ -10,22 +10,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 const PAGE = 25;
 export const kd = (p: Pick<PlayerStats, "kills" | "deaths">) => (p.kills / Math.max(1, p.deaths)).toFixed(2);
 export const hs = (p: Pick<PlayerStats, "kills" | "headshots">) => `${Math.round((p.headshots / Math.max(1, p.kills)) * 100)}%`;
-export const hours = (sec: number) => (sec >= 3600 ? `${(sec / 3600).toFixed(1)} h` : `${Math.round(sec / 60)} min`);
+export const hours = (sec: number, lang = "en") =>
+  sec >= 3600 ? `${(sec / 3600).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} h` : `${Math.round(sec / 60)} min`;
 
 export function RankSummaryCards({ serverId }: { serverId: number }) {
   const q = useQuery({ queryKey: ["rank-summary", serverId], queryFn: () => api.rankSummary(serverId), refetchInterval: 30_000 });
   const s = q.data;
+  const { t } = useT();
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <Stat label="Ranked players" value={s?.players ?? 0} />
-      <Stat label="Kills recorded" value={s?.kills ?? 0} />
+      <Stat label={t("rank.rankedPlayers")} value={s?.players ?? 0} />
+      <Stat label={t("rank.killsRecorded")} value={s?.kills ?? 0} />
       <Card className="py-3">
         <CardContent className="px-4">
-          <div className="text-xs text-muted-foreground">Top weapons</div>
+          <div className="text-xs text-muted-foreground">{t("rank.topWeapons")}</div>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {(s?.topWeapons ?? []).slice(0, 5).map((w) => (
               <span key={w.weapon} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
@@ -41,11 +44,12 @@ export function RankSummaryCards({ serverId }: { serverId: number }) {
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
+  const { formatNumber } = useT();
   return (
     <Card className="py-3">
       <CardContent className="px-4">
         <div className="text-xs text-muted-foreground">{label}</div>
-        <div className="text-2xl font-semibold tabular-nums">{value.toLocaleString()}</div>
+        <div className="text-2xl font-semibold tabular-nums">{formatNumber(value)}</div>
       </CardContent>
     </Card>
   );
@@ -57,6 +61,7 @@ export function RankTable({ serverId, compact = false }: { serverId: number; com
   const [sort, setSort] = useState("skill");
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState<PlayerStats | null>(null);
+  const { t, lang } = useT();
   const limit = compact ? 5 : PAGE;
   const data = useQuery({
     queryKey: ["rank", serverId, search, sort, page, limit],
@@ -79,7 +84,7 @@ export function RankTable({ serverId, compact = false }: { serverId: number; com
         >
           <div className="relative min-w-56 flex-1">
             <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input className="pl-8" placeholder="Player name or SteamID, then Enter" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input className="pl-8" placeholder={t("rank.searchPlaceholder")} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <Select
             value={sort}
@@ -92,11 +97,11 @@ export function RankTable({ serverId, compact = false }: { serverId: number; com
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="skill">Sort by skill</SelectItem>
-              <SelectItem value="kills">Sort by kills</SelectItem>
-              <SelectItem value="kd">Sort by K/D</SelectItem>
-              <SelectItem value="hs">Sort by HS %</SelectItem>
-              <SelectItem value="playtime">Sort by playtime</SelectItem>
+              <SelectItem value="skill">{t("rank.sortSkill")}</SelectItem>
+              <SelectItem value="kills">{t("rank.sortKills")}</SelectItem>
+              <SelectItem value="kd">{t("rank.sortKd")}</SelectItem>
+              <SelectItem value="hs">{t("rank.sortHs")}</SelectItem>
+              <SelectItem value="playtime">{t("rank.sortPlaytime")}</SelectItem>
             </SelectContent>
           </Select>
         </form>
@@ -106,14 +111,14 @@ export function RankTable({ serverId, compact = false }: { serverId: number; com
           <TableHeader>
             <TableRow>
               <TableHead className="w-14">#</TableHead>
-              <TableHead>Player</TableHead>
-              <TableHead className="text-right">Skill</TableHead>
+              <TableHead>{t("match.player")}</TableHead>
+              <TableHead className="text-right">{t("rank.skill")}</TableHead>
               <TableHead className="text-right">K</TableHead>
               <TableHead className="text-right">D</TableHead>
               <TableHead className="text-right">K/D</TableHead>
               <TableHead className="text-right">HS</TableHead>
-              {!compact && <TableHead className="text-right">Rounds won</TableHead>}
-              {!compact && <TableHead className="text-right">Time</TableHead>}
+              {!compact && <TableHead className="text-right">{t("rank.roundsWon")}</TableHead>}
+              {!compact && <TableHead className="text-right">{t("players.time")}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -133,13 +138,13 @@ export function RankTable({ serverId, compact = false }: { serverId: number; com
                     {p.roundsWon}/{p.rounds}
                   </TableCell>
                 )}
-                {!compact && <TableCell className="text-right text-muted-foreground">{hours(p.playtimeSec)}</TableCell>}
+                {!compact && <TableCell className="text-right text-muted-foreground">{hours(p.playtimeSec, lang)}</TableCell>}
               </TableRow>
             ))}
             {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={compact ? 7 : 9} className="py-8 text-center text-muted-foreground">
-                  No stats yet. Stats are built from live logs: turn them on for your servers.
+                  {t("rank.empty")}
                 </TableCell>
               </TableRow>
             )}
@@ -148,11 +153,11 @@ export function RankTable({ serverId, compact = false }: { serverId: number; com
       </div>
       {!compact && total > limit && (
         <div className="flex items-center justify-end gap-2 text-sm text-muted-foreground">
-          {page * limit + 1}–{Math.min(total, (page + 1) * limit)} of {total}
-          <Button variant="outline" size="icon-sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
+          {t("rank.pageRange", { from: page * limit + 1, to: Math.min(total, (page + 1) * limit), total })}
+          <Button variant="outline" size="icon-sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)} aria-label={t("rank.prevPage")}>
             <ChevronLeft />
           </Button>
-          <Button variant="outline" size="icon-sm" disabled={(page + 1) * limit >= total} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
+          <Button variant="outline" size="icon-sm" disabled={(page + 1) * limit >= total} onClick={() => setPage((p) => p + 1)} aria-label={t("rank.nextPage")}>
             <ChevronRight />
           </Button>
         </div>
@@ -165,6 +170,7 @@ export function RankTable({ serverId, compact = false }: { serverId: number; com
 function PlayerDialog({ player, serverId, onClose }: { player: PlayerStats | null; serverId: number; onClose: () => void }) {
   const q = useQuery({ queryKey: ["rank-player", player?.steamId, serverId], queryFn: () => api.rankPlayer(player!.steamId, serverId), enabled: !!player });
   const p = q.data;
+  const { t, lang, formatDate } = useT();
   return (
     <Dialog open={!!player} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-lg">
@@ -176,18 +182,18 @@ function PlayerDialog({ player, serverId, onClose }: { player: PlayerStats | nul
           <div className="grid gap-4">
             <div className="grid grid-cols-4 gap-2 text-center">
               {[
-                ["Rank", `#${p.rank}/${p.total}`],
-                ["Skill", p.skill],
+                [t("rank.rank"), `#${p.rank}/${p.total}`],
+                [t("rank.skill"), p.skill],
                 ["K/D", kd(p)],
                 ["HS", hs(p)],
-                ["Kills", p.kills],
-                ["Deaths", p.deaths],
-                ["Assists", p.assists],
-                ["Rounds won", `${p.roundsWon}/${p.rounds}`],
-                ["Plants", p.plants],
-                ["Defuses", p.defuses],
-                ["Playtime", hours(p.playtimeSec)],
-                ["Last seen", new Date(p.lastSeen).toLocaleDateString()],
+                [t("rank.kills"), p.kills],
+                [t("rank.deaths"), p.deaths],
+                [t("rank.assists"), p.assists],
+                [t("rank.roundsWon"), `${p.roundsWon}/${p.rounds}`],
+                [t("rank.plants"), p.plants],
+                [t("rank.defuses"), p.defuses],
+                [t("rank.playtime"), hours(p.playtimeSec, lang)],
+                [t("rank.lastSeen"), formatDate(p.lastSeen)],
               ].map(([k, v]) => (
                 <div key={String(k)} className="rounded-lg bg-muted/50 p-2">
                   <div className="text-[10px] uppercase text-muted-foreground">{k}</div>
@@ -197,7 +203,7 @@ function PlayerDialog({ player, serverId, onClose }: { player: PlayerStats | nul
             </div>
             <div>
               <div className="mb-2 flex items-center gap-1.5 text-sm font-medium">
-                <Crosshair className="size-4" /> Weapons
+                <Crosshair className="size-4" /> {t("rank.weapons")}
               </div>
               <div className="grid gap-1">
                 {p.weapons.map((w) => (

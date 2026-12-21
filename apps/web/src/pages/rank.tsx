@@ -7,16 +7,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RankSummaryCards, RankTable } from "@/components/rank-table";
 import { api } from "@/lib/api";
 import { useCan, useServers } from "@/lib/hooks";
+import { useT } from "@/lib/i18n";
 
 export function RankPage() {
   const { data: servers = [] } = useServers();
   const isAdmin = useCan("admin");
   const qc = useQueryClient();
   const [serverId, setServerId] = useState("0");
+  const { t } = useT();
   const reset = useMutation({
     mutationFn: () => api.resetRank(Number(serverId) || undefined),
     onSuccess: () => {
-      toast.success("Stats reset");
+      toast.success(t("rank.resetDone"));
       void qc.invalidateQueries({ queryKey: ["rank"] });
       void qc.invalidateQueries({ queryKey: ["rank-summary"] });
     },
@@ -26,10 +28,9 @@ export function RankPage() {
     <div className="mx-auto grid max-w-6xl gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Rank</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("nav.rank")}</h1>
           <p className="text-sm text-muted-foreground">
-            Player statistics from every server with live logs: kills, deaths, headshots, assists, bomb plays, rounds, weapons and an ELO-style skill. Bots and
-            LAN ids are not ranked.
+            {t("rank.pageDescription")}
           </p>
         </div>
         <div className="flex gap-2">
@@ -38,7 +39,7 @@ export function RankPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="0">All servers</SelectItem>
+              <SelectItem value="0">{t("rank.allServers")}</SelectItem>
               {servers.map((s) => (
                 <SelectItem key={s.id} value={String(s.id)}>
                   {s.name}
@@ -50,10 +51,10 @@ export function RankPage() {
             <Button
               variant="outline"
               onClick={() => {
-                if (confirm(Number(serverId) ? "Reset the stats of this server?" : "Reset ALL stats on every server?")) reset.mutate();
+                if (confirm(Number(serverId) ? t("rank.resetServerConfirm") : t("rank.resetAllConfirm"))) reset.mutate();
               }}
             >
-              <Trash2 /> Reset
+              <Trash2 /> {t("rank.reset")}
             </Button>
           )}
         </div>
