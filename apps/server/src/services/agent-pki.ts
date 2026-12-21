@@ -1,3 +1,5 @@
+// @peculiar/x509 v3 (via tsyringe) needs the Reflect metadata polyfill loaded before it.
+import "reflect-metadata";
 import crypto, { webcrypto } from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
