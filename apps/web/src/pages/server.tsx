@@ -36,6 +36,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { api } from "@/lib/api";
 import { useCan, useServer } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 export function ServerPage() {
   const id = Number(useParams().id);
@@ -46,6 +47,7 @@ export function ServerPage() {
   const live = useLive(id);
   const match = useMatch(id);
   const [tab, setTab] = useState("overview");
+  const { t } = useT();
 
   const refresh = useMutation({
     mutationFn: () => api.refresh(id),
@@ -54,7 +56,7 @@ export function ServerPage() {
   const remove = useMutation({
     mutationFn: () => api.deleteServer(id),
     onSuccess: () => {
-      toast.success("Server removed");
+      toast.success(t("servers.removed"));
       void qc.invalidateQueries({ queryKey: ["servers"] });
       navigate("/");
     },
@@ -65,7 +67,7 @@ export function ServerPage() {
   if (error || !server) {
     return (
       <Alert variant="destructive" className="mx-auto max-w-xl">
-        <AlertDescription>{(error as Error | null)?.message ?? "Server not found"}</AlertDescription>
+        <AlertDescription>{(error as Error | null)?.message ?? t("servers.notFound")}</AlertDescription>
       </Alert>
     );
   }
@@ -89,36 +91,36 @@ export function ServerPage() {
                 {server.host}:{server.port}
               </span>
               {info?.name && <span className="truncate">{info.name}</span>}
-              <span>{PLUGIN_LABELS[server.adminPlugin]}</span>
+              <span>{server.adminPlugin === "none" ? t("servers.pluginNone") : PLUGIN_LABELS[server.adminPlugin]}</span>
               {info?.version && <span className="font-mono text-xs">v{info.version}</span>}
             </div>
           </div>
           {info ? (
             <div className="flex items-center gap-8">
               <div>
-                <div className="text-xs text-muted-foreground">Map</div>
+                <div className="text-xs text-muted-foreground">{t("servers.map")}</div>
                 <div className="font-medium">{info.map}</div>
               </div>
               <div className="w-32">
                 <PlayerBar players={info.players} max={info.maxPlayers} bots={info.bots} />
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">Ping</div>
+                <div className="text-xs text-muted-foreground">{t("servers.ping")}</div>
                 <PingText ping={server.status?.ping} />
               </div>
             </div>
           ) : (
-            <span className="text-sm text-muted-foreground">{server.status?.error ?? "Offline"}</span>
+            <span className="text-sm text-muted-foreground">{server.status?.error ?? t("servers.offline")}</span>
           )}
           <div className="flex items-center gap-1.5">
             <LogsToggle serverId={server.id} enabled={!!live.data?.logsEnabled} lastLogAt={live.data?.lastLogAt ?? null} disabled={!server.hasPassword} />
             <Button variant="outline" size="sm" onClick={() => refresh.mutate()} disabled={refresh.isPending}>
               {refresh.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-              Refresh
+              {t("common.refresh")}
             </Button>
             <Button variant="outline" size="sm" asChild>
               <a href={steamJoinUrl(server.host, server.port)}>
-                <Play /> Join
+                <Play /> {t("servers.join")}
               </a>
             </Button>
             {isAdmin && (
@@ -126,28 +128,28 @@ export function ServerPage() {
                 <ServerFormDialog
                   server={server}
                   trigger={
-                    <Button variant="outline" size="icon-sm" aria-label="Edit server">
+                    <Button variant="outline" size="icon-sm" aria-label={t("servers.edit")}>
                       <Pencil />
                     </Button>
                   }
                 />
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="icon-sm" aria-label="Delete server">
+                    <Button variant="outline" size="icon-sm" aria-label={t("servers.delete")}>
                       <Trash2 />
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Remove {server.name}?</AlertDialogTitle>
+                      <AlertDialogTitle>{t("servers.removeTitle", { name: server.name })}</AlertDialogTitle>
                       <AlertDialogDescription>
-                        This removes the server and its stored RCON password from the panel. The game server itself is not touched.
+                        {t("servers.removeText")}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                       <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
-                        Remove
+                        {t("common.remove")}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
@@ -161,32 +163,32 @@ export function ServerPage() {
       {!server.hasPassword && (
         <Alert>
           <KeyRound />
-          <AlertDescription>No RCON password stored. Status and the public player list work; commands need the password (edit the server).</AlertDescription>
+          <AlertDescription>{t("servers.noPassword")}</AlertDescription>
         </Alert>
       )}
       {server.game === "cs16" && (
         <Alert>
           <ShieldAlert />
           <AlertDescription>
-            CS 1.6 RCON travels over UDP in clear text. Keep it on your LAN or a VPN. Bots need ZBot or POD-Bot installed.
+            {t("servers.cs16Warning")}
           </AlertDescription>
         </Alert>
       )}
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex-wrap">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="console">Console</TabsTrigger>
+          <TabsTrigger value="overview">{t("serverTabs.overview")}</TabsTrigger>
+          <TabsTrigger value="console">{t("serverTabs.console")}</TabsTrigger>
           <TabsTrigger value="match">
-            Match
+            {t("serverTabs.match")}
             {match.data && match.data.phase !== "ended" && <span className="ml-1 size-1.5 rounded-full bg-emerald-500" />}
           </TabsTrigger>
-          <TabsTrigger value="chat">Chat</TabsTrigger>
-          <TabsTrigger value="players">Players</TabsTrigger>
-          <TabsTrigger value="actions">Quick actions</TabsTrigger>
-          <TabsTrigger value="maps">Maps</TabsTrigger>
-          <TabsTrigger value="bans">Bans</TabsTrigger>
-          <TabsTrigger value="rank">Rank</TabsTrigger>
+          <TabsTrigger value="chat">{t("serverTabs.chat")}</TabsTrigger>
+          <TabsTrigger value="players">{t("serverTabs.players")}</TabsTrigger>
+          <TabsTrigger value="actions">{t("serverTabs.actions")}</TabsTrigger>
+          <TabsTrigger value="maps">{t("serverTabs.maps")}</TabsTrigger>
+          <TabsTrigger value="bans">{t("serverTabs.bans")}</TabsTrigger>
+          <TabsTrigger value="rank">{t("serverTabs.rank")}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-3">
           <OverviewPanel server={server} onOpenTab={setTab} />
@@ -224,11 +226,12 @@ export function ServerPage() {
 function LogsToggle({ serverId, enabled, lastLogAt, disabled }: { serverId: number; enabled: boolean; lastLogAt: string | null; disabled: boolean }) {
   const canOperate = useCan("operator");
   const qc = useQueryClient();
+  const { t, formatTime } = useT();
   const toggle = useMutation({
     mutationFn: (on: boolean) => api.setLogs(serverId, on),
     onSuccess: (r, on) => {
-      if (r.ok) toast.success(on ? "Live logs on. Events appear within a few seconds" : "Live logs off");
-      else toast.error(r.results.find((x) => !x.ok)?.error ?? "Failed");
+      if (r.ok) toast.success(on ? t("servers.logsOn") : t("servers.logsOff"));
+      else toast.error(r.results.find((x) => !x.ok)?.error ?? t("common.failed"));
       void qc.invalidateQueries({ queryKey: ["live", serverId] });
     },
     onError: (e) => toast.error((e as Error).message),
@@ -239,13 +242,13 @@ function LogsToggle({ serverId, enabled, lastLogAt, disabled }: { serverId: numb
       <TooltipTrigger asChild>
         <label className="mr-1 flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs">
           <Radio className={cn("size-3.5", enabled ? (fresh ? "text-emerald-500" : "text-amber-500") : "text-muted-foreground")} />
-          Live logs
+          {t("overview.liveLogs")}
           <Switch checked={enabled} disabled={!canOperate || disabled || toggle.isPending} onCheckedChange={(v) => toggle.mutate(v)} />
         </label>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs">
-        Sends logaddress commands so the server streams its log to the panel: chat, kill feed, score and !ready.
-        {enabled && <span className="block">{lastLogAt ? `Last line ${new Date(lastLogAt).toLocaleTimeString()}` : "No line received yet"}</span>}
+        {t("servers.logsTooltip")}
+        {enabled && <span className="block">{lastLogAt ? t("servers.lastLine", { time: formatTime(lastLogAt) }) : t("servers.noLineYet")}</span>}
       </TooltipContent>
     </Tooltip>
   );
