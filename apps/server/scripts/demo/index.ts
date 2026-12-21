@@ -123,6 +123,8 @@ players :  2 active (32 max)
     metricsToken: "demo-metrics-token",
     dataDir: DATA,
     nextMapDelayMs: 8000,
+    // "Demo mode" button under the login form: sign in without a password (demo only).
+    demoAccounts: ACCOUNTS.map((a) => a.username),
   });
   await app.listen({ host: HOST, port: PANEL });
   closers.push(async () => {
@@ -242,7 +244,7 @@ players :  2 active (32 max)
 ┌${line}┐
   RCON Admin — DEMO MODE  (fake servers, data in ./data-demo, wiped on restart)
 
-  Open      http://${HOST}:${PANEL}
+  Open      http://${HOST}:${PANEL}   → click "Enter demo mode" under the login
 
   Accounts  admin   / ${ACCOUNTS[0].password}    (everything)
             referee / ${ACCOUNTS[1].password}  (operator)

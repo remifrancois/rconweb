@@ -80,6 +80,8 @@ export interface LanWall {
 
 export interface AuthState {
   setupRequired: boolean;
+  /** Present only when the panel runs in demo mode. */
+  demo?: { username: string; role: Role | null }[];
   user: User | null;
 }
 
@@ -87,6 +89,7 @@ export const api = {
   authState: () => request<AuthState>("GET", "/api/auth/state"),
   setup: (username: string, password: string) => request<{ user: User }>("POST", "/api/auth/setup", { username, password }),
   login: (username: string, password: string) => request<{ user: User }>("POST", "/api/auth/login", { username, password }),
+  demoLogin: (username?: string) => request<{ user: User }>("POST", "/api/auth/demo", username ? { username } : {}),
   logout: () => request<{ ok: true }>("POST", "/api/auth/logout", {}),
 
   meta: () => request<Meta>("GET", "/api/meta"),

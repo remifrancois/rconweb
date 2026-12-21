@@ -51,6 +51,11 @@ describe("API", () => {
     expect(res.statusCode).toBe(421);
   });
 
+  it("has no password-less demo sign-in outside demo mode", async () => {
+    expect((await json("POST", "/api/auth/demo", {}, "")).statusCode).toBe(404);
+    expect((await json("GET", "/api/auth/state", undefined, "")).json().demo).toBeUndefined();
+  });
+
   it("requires login", async () => {
     expect((await json("GET", "/api/servers", undefined, "")).statusCode).toBe(401);
   });

@@ -43,7 +43,7 @@ export function App() {
       </div>
     );
   }
-  if (!data?.user) return <LoginPage setup={!!data?.setupRequired} />;
+  if (!data?.user) return <LoginPage setup={!!data?.setupRequired} demo={data?.demo} />;
 
   return (
     <Routes>
