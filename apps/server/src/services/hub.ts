@@ -8,6 +8,24 @@ import { parseMaps, parseStatus } from "../games/status.js";
 import type { ServerRepo } from "./repos.js";
 
 const IDLE_CLOSE_MS = 5 * 60_000;
+/** Max bytes of ";"-joined commands sent in one RCON request (GoldSrc packets are limited to ~1 KB). */
+const BATCH_BYTES = 900;
+
+/** Joins cfg lines with ";" into as few RCON requests as possible. */
+export function batchCommands(lines: string[], maxBytes = BATCH_BYTES): string[] {
+  const out: string[] = [];
+  let cur = "";
+  for (const line of lines) {
+    if (!line) continue;
+    const next = cur ? `${cur}; ${line}` : line;
+    if (Buffer.byteLength(next) > maxBytes && cur) {
+      out.push(cur);
+      cur = line;
+    } else cur = next;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
 
 interface Pooled {
   client: RconClient;
@@ -27,6 +45,8 @@ export class ServerHub {
   private pollTimer: NodeJS.Timeout | null = null;
   private idleTimer: NodeJS.Timeout | null = null;
   private polling = false;
+  /** Servers whose last RCON attempt failed authentication. Automatic jobs skip them. */
+  private authFailed = new Set<number>();
 
   constructor(
     private readonly servers: ServerRepo,
@@ -114,6 +134,12 @@ export class ServerHub {
     this.pool.get(serverId)?.client.close();
     this.pool.delete(serverId);
     this.statuses.delete(serverId);
+    this.authFailed.delete(serverId);
+  }
+
+  /** True when the last RCON attempt was rejected for a bad password. */
+  hasAuthFailure(serverId: number): boolean {
+    return this.authFailed.has(serverId);
   }
 
   private closeIdle(): void {
@@ -131,9 +157,11 @@ export class ServerHub {
     try {
       const client = this.clientFor(server);
       const output = await client.exec(command);
+      this.authFailed.delete(server.id);
       return { serverId: server.id, ok: true, command, output, durationMs: Math.round(performance.now() - started) };
     } catch (e) {
       const err = e as Error;
+      if (/authentication failed|banned from RCON/i.test(err.message)) this.authFailed.add(server.id);
       // A broken link is rebuilt on the next call.
       this.pool.get(server.id)?.client.close();
       this.pool.delete(server.id);
@@ -157,6 +185,11 @@ export class ServerHub {
       if (!r.ok) break;
     }
     return results;
+  }
+
+  /** Runs cfg lines, batched with ";" to keep long presets fast (GoldSrc waits for silence after each request). */
+  execScript(server: ServerConfig, lines: string[]): Promise<CommandResult[]> {
+    return this.execMany(server, batchCommands(lines));
   }
 
   async players(server: ServerConfig): Promise<PlayersResult> {

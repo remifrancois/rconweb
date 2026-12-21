@@ -19,6 +19,13 @@ if (!loopback.includes(config.host) && config.host !== "::1") {
   );
 }
 
+if (!loopback.includes(config.logHost) && config.logHost !== "::1" && config.logPort) {
+  console.warn(
+    `\n  Log receiver listening on ${config.logHost}:${config.logPort}. Only game log ingestion is exposed there\n` +
+      `  (each server has its own secret). Keep that port closed to the internet.\n`,
+  );
+}
+
 const { app } = await buildApp({
   db,
   box,
@@ -29,6 +36,9 @@ const { app } = await buildApp({
   extraOrigins: config.devOrigins,
   webDist: config.webDist,
   logger: true,
+  logReceiver: config.logPort ? { host: config.logHost, port: config.logPort, publicAddress: config.logPublicAddress } : undefined,
+  steamApiKey: config.steamApiKey,
+  geoipPath: config.geoipDb,
 });
 
 await app.listen({ host: config.host, port: config.port });

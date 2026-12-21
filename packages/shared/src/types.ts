@@ -75,6 +75,9 @@ export interface ServerStatus {
 
 export interface Player {
   userId: number | null;
+  /** ISO country code from GeoIP, "LAN" for private addresses. */
+  country?: string | null;
+  steam?: SteamProfile | null;
   name: string;
   steamId: string | null;
   ip: string | null;
@@ -136,4 +139,164 @@ export type WsEvent =
       ok: boolean;
       ts: string;
     }
-  | { type: "servers-changed" };
+  | { type: "servers-changed" }
+  | { type: "log"; line: LogLine }
+  | { type: "live"; state: LiveState }
+  | { type: "match"; match: MatchState | null; serverId: number };
+
+// ---------------------------------------------------------------- phase 2
+
+export type Team = "CT" | "TERRORIST" | "SPECTATOR" | "UNASSIGNED";
+
+/** A player reference as it appears in game logs: "Name<userid><steamid><team>". */
+export interface LogPlayer {
+  name: string;
+  userId: number;
+  steamId: string;
+  team: Team | null;
+}
+
+export type LogEvent =
+  | { kind: "chat"; player: LogPlayer; message: string; teamOnly: boolean }
+  | { kind: "connect"; player: LogPlayer; address: string | null }
+  | { kind: "enter"; player: LogPlayer }
+  | { kind: "disconnect"; player: LogPlayer; reason: string }
+  | { kind: "team"; player: LogPlayer; team: Team }
+  | { kind: "kill"; killer: LogPlayer; victim: LogPlayer; weapon: string; headshot: boolean }
+  | { kind: "round-start" }
+  | { kind: "round-end"; winner: Team | null; reason: string | null; ct: number | null; t: number | null }
+  | { kind: "team-score"; team: Team; score: number }
+  | { kind: "match-start"; map: string | null }
+  | { kind: "game-over"; map: string | null; ct: number | null; t: number | null }
+  | { kind: "map"; map: string };
+
+export interface LogLine {
+  serverId: number;
+  ts: string;
+  raw: string;
+  event: LogEvent | null;
+}
+
+export interface ChatMessage {
+  id: number;
+  serverId: number;
+  serverName: string | null;
+  ts: string;
+  name: string;
+  steamId: string | null;
+  team: string | null;
+  teamOnly: boolean;
+  message: string;
+}
+
+export interface KillFeedEntry {
+  ts: string;
+  killer: string;
+  killerTeam: Team | null;
+  victim: string;
+  victimTeam: Team | null;
+  weapon: string;
+  headshot: boolean;
+}
+
+export interface LiveState {
+  serverId: number;
+  logsEnabled: boolean;
+  lastLogAt: string | null;
+  map: string | null;
+  scoreCT: number;
+  scoreT: number;
+  round: number;
+  kills: KillFeedEntry[];
+  /** steamId or name -> stats seen in logs since the panel started. */
+  players: Record<string, { name: string; steamId: string | null; team: Team | null; kills: number; deaths: number; headshots: number }>;
+}
+
+export type MatchPhase = "warmup" | "knife" | "knife-choice" | "live" | "halftime" | "paused" | "ended";
+
+export interface MatchSettings {
+  presetId: string;
+  map: string | null;
+  team1: string;
+  team2: string;
+  /** Players who must type !ready. */
+  readyNeeded: number;
+  knife: boolean;
+  /** Server join password for the match. Empty = unchanged. */
+  password?: string;
+}
+
+export interface MatchState {
+  id: number;
+  serverId: number;
+  settings: MatchSettings;
+  phase: MatchPhase;
+  pausedFrom: MatchPhase | null;
+  /** Which side team1 is currently on. */
+  team1Side: "CT" | "TERRORIST";
+  score1: number;
+  score2: number;
+  /** Score carried from the first half on engines that reset scores at halftime (CSS / 1.6). */
+  half: 1 | 2;
+  ready: string[];
+  knifeWinner: "CT" | "TERRORIST" | null;
+  unpauseVotes: ("CT" | "TERRORIST")[];
+  startedAt: string;
+  endedAt: string | null;
+}
+
+export interface PresetRecord {
+  id: number;
+  name: string;
+  description: string;
+  game: GameId;
+  body: string;
+  updatedAt: string;
+}
+
+export interface SavedMessage {
+  id: number;
+  text: string;
+  /** Repeat every N minutes. null = manual only. */
+  intervalMin: number | null;
+  serverIds: number[];
+  enabled: boolean;
+  lastSentAt: string | null;
+}
+
+export interface Schedule {
+  id: number;
+  name: string;
+  kind: "daily" | "interval";
+  /** "HH:MM" in the panel's local time, for daily schedules. */
+  time: string | null;
+  intervalMin: number | null;
+  serverIds: number[];
+  commands: string;
+  enabled: boolean;
+  lastRunAt: string | null;
+}
+
+export interface BanEntry {
+  kind: "id" | "ip";
+  value: string;
+  /** Minutes remaining, null = permanent. */
+  minutes: number | null;
+}
+
+export interface SteamProfile {
+  steamId64: string;
+  name: string;
+  avatar: string;
+  profileUrl: string;
+  vacBanned: boolean;
+  vacBans: number;
+  gameBans: number;
+  daysSinceLastBan: number;
+}
+
+export interface Integrations {
+  logReceiver: { udp: string; http: string; publicAddress: string };
+  steam: boolean;
+  geoip: boolean;
+}
