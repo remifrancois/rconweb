@@ -19,6 +19,7 @@ import { buildApp } from "../../src/app.js";
 import { loadKey, SecretBox } from "../../src/lib/crypto.js";
 import { openDb } from "../../src/lib/db.js";
 import { fakeSourceServer, fakeUdpServer } from "../../test/fakes.js";
+import { fakeCvars } from "../../test/fake-cvars.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const serverDir = path.resolve(here, "../..");
@@ -79,11 +80,19 @@ players : 3 humans, 1 bots (24 max)
 #      5 "Bot Kurt"          BOT                                 active
 #end
 `;
+  const cssCvars = fakeCvars("css");
+  const cs16Cvars = fakeCvars("cs16");
   const css = await fakeSourceServer({
     password: RCON,
     port: PORTS.css,
-    responses: { status: cssStatus, "sm plugins list": '[SourceMod] Listing 3 plugins:\n  01 "Admin File Reader" (1.12) by AlliedModders\n  02 "Basic Commands" (1.12)\n  03 "Basic Bans" (1.12)\n', listid: "ID filter list: 1 entry\n1 [U:1:666] : permanent\n" },
-    onCommand: (c) => (c in { status: 1, "sm plugins list": 1, listid: 1 } ? undefined : ""),
+    responses: {
+      status: cssStatus,
+      "sm plugins list": '[SourceMod] Listing 3 plugins:\n  01 "Admin File Reader" (1.12) by AlliedModders\n  02 "Basic Commands" (1.12)\n  03 "Basic Bans" (1.12)\n',
+      listid: "ID filter list: 1 entry\n1 [U:1:666] : permanent\n",
+      "meta list": "Listing 2 plugins:\n  [01] SourceMod (1.12.0.7110) by AlliedModders LLC\n  [02] Stripper:Source (1.2.2) by BAILOPAN\n",
+      "meta version": "Metamod:Source version 1.11.0-dev+1155\nBuild ID: 1155:ea3e4b0b\n",
+    },
+    onCommand: (c) => cssCvars(c) ?? (c in { status: 1, "sm plugins list": 1, listid: 1, "meta list": 1, "meta version": 1 } ? undefined : ""),
   });
   const cssA2s = await fakeUdpServer({ port: PORTS.css, infoFormat: "source" });
   const cs16 = await fakeUdpServer({
@@ -101,9 +110,30 @@ players :  2 active (32 max)
 # 2 "GeT_RiGhT" 8 STEAM_0:0:6789   11 12:30  45    0 127.0.0.1:27006
 2 users
 `,
-      "amxx plugins": "Currently loaded plugins:\n  admin.amxx  running\n  adminchat.amxx  running\n2 plugins, 2 running\n",
-      "meta list": "Currently loaded plugins:\n  [ 1] AMX Mod X  RUN   -    amxmodx_mm_i386.so  v1.10.0\n",
+      "amxx plugins": [
+        "Currently loaded plugins:",
+        "       name                    version     author            file             status",
+        " [  1] Admin Base              1.10.0.5467  AMXX Dev Team     admin.amxx       running",
+        " [  2] Admin Commands          1.10.0.5467  AMXX Dev Team     admincmd.amxx    running",
+        " [  3] Admin Chat              1.10.0.5467  AMXX Dev Team     adminchat.amxx   running",
+        " [  4] Anti Flood              1.10.0.5467  AMXX Dev Team     antiflood.amxx   paused",
+        " [  5] Map Chooser             1.10.0.5467  AMXX Dev Team     mapchooser.amxx  running",
+        " [  6] StatsX                  1.10.0.5467  AMXX Dev Team     statsx.amxx      running",
+        "6 plugins, 5 running",
+        "",
+      ].join("\n"),
+      "amxx modules": "Currently loaded modules:\n      name                    version     author              status\n [  1] CStrike                 1.10.0.5467  AMXX Dev Team       running\n [  2] Fun                     1.10.0.5467  AMXX Dev Team       running\n2 modules, 2 correct\n",
+      "amxx version": "AMX Mod X 1.10.0.5467 (http://www.amxmodx.org)\nCompiled: Dec  3 2021 15:54:56\n",
+      "meta list": [
+        "Currently loaded plugins:",
+        "      description      stat pend  file                vers      src  load  unload",
+        " [ 1] AMX Mod X        RUN   -    amxmodx_mm_i386.so  v1.10.0   ini  Start ANY",
+        " [ 2] Reunion          RUN   -    reunion_mm_i386.so  v0.2.0.13  ini  Start Never",
+        "2 plugins, 2 running",
+        "",
+      ].join("\n"),
     },
+    onCommand: (c) => cs16Cvars(c),
   });
   closers.push(() => css.close(), () => cssA2s.close(), () => cs16.close());
 

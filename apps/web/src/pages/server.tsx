@@ -30,6 +30,7 @@ import { MatchPanel, useLive, useMatch } from "@/components/match-panel";
 import { ChatPanel } from "@/components/chat-panel";
 import { BansPanel } from "@/components/bans-panel";
 import { OverviewPanel, RankPanel } from "@/components/overview-panel";
+import { PluginsPanel } from "@/components/plugins-panel";
 import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -188,10 +189,18 @@ export function ServerPage() {
           <TabsTrigger value="actions">{t("serverTabs.actions")}</TabsTrigger>
           <TabsTrigger value="maps">{t("serverTabs.maps")}</TabsTrigger>
           <TabsTrigger value="bans">{t("serverTabs.bans")}</TabsTrigger>
+          {server.adminPlugin !== "none" && <TabsTrigger value="metamod">{t("plg.metaTab")}</TabsTrigger>}
+          {server.adminPlugin === "amxmodx" && server.game === "cs16" && <TabsTrigger value="amxx">{t("plg.amxTab")}</TabsTrigger>}
           <TabsTrigger value="rank">{t("serverTabs.rank")}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-3">
           <OverviewPanel server={server} onOpenTab={setTab} />
+        </TabsContent>
+        <TabsContent value="metamod" className="mt-3">
+          <PluginsPanel serverId={server.id} kind="meta" />
+        </TabsContent>
+        <TabsContent value="amxx" className="mt-3">
+          <PluginsPanel serverId={server.id} kind="amxx" />
         </TabsContent>
         <TabsContent value="rank" className="mt-3">
           <RankPanel server={server} />

@@ -31,6 +31,7 @@ import type {
   RankSummary,
   TournamentRecord,
   WeaponStats,
+  PluginRow,
   Webhook,
   WebhookEvent,
 } from "@rcon/shared";
@@ -66,6 +67,12 @@ export interface Meta {
   games: Record<string, GameProfile>;
   plugins: Record<AdminPlugin, string>;
   quickActions: QuickAction[];
+}
+
+export interface PluginAction {
+  action: string;
+  target?: string;
+  message?: { text: string; color: "white" | "red" | "green" | "blue" | "yellow" | "magenta" | "cyan"; position: "center" | "top" };
 }
 
 export type TournamentInput = Pick<TournamentRecord, "name" | "game" | "format" | "teams" | "options" | "settings" | "lanEventId">;
@@ -203,6 +210,13 @@ export const api = {
   rankChat: (serverId: number) => request<{ enabled: boolean }>("GET", `/api/servers/${serverId}/rank-chat`),
   setRankChat: (serverId: number, enabled: boolean) => request<{ enabled: boolean }>("POST", `/api/servers/${serverId}/rank-chat`, { enabled }),
   resetRank: (serverId?: number) => request<{ ok: true }>("DELETE", `/api/rank${serverId ? `?serverId=${serverId}` : ""}`),
+
+  cvars: (serverId: number) => request<{ values: Record<string, string> }>("GET", `/api/servers/${serverId}/cvars`),
+  setCvar: (serverId: number, name: string, value: number | boolean) =>
+    request<{ ok: boolean; name: string; value: string; error?: string }>("POST", `/api/servers/${serverId}/cvar`, { name, value }),
+  plugins: (serverId: number, kind: "meta" | "amxx") => request<{ raw: string; rows: PluginRow[] }>("GET", `/api/servers/${serverId}/plugins/${kind}`),
+  pluginAction: (serverId: number, kind: "meta" | "amxx", a: PluginAction) =>
+    request<{ ok: boolean; command: string; output: string; error?: string }>("POST", `/api/servers/${serverId}/plugins/${kind}`, a),
 
   audit: (limit = 200) => request<AuditEntry[]>("GET", `/api/audit?limit=${limit}`),
 

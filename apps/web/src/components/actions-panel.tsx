@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api } from "@/lib/api";
+import { QuickSettings } from "@/components/quick-settings";
 import { useCan, useMeta } from "@/lib/hooks";
 import { useT, type TKey } from "@/lib/i18n";
 import { actionDescription, actionLabel, optionLabel, paramLabel } from "@/lib/i18n-data";
@@ -39,6 +40,7 @@ export function ActionsPanel({ serverId, game, plugin }: { serverId: number; gam
 
   return (
     <div className="grid gap-6">
+      <QuickSettings serverId={serverId} game={game} />
       {CATEGORIES.map((cat) => {
         const list = actions.filter((a) => a.category === cat.id);
         if (!list.length) return null;
