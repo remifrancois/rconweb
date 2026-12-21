@@ -1,0 +1,31 @@
+{
+  "name": "@rcon/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Server manager agent: installs (SteamCMD) and supervises CS 1.6 / CSS / CS2 dedicated servers for the RCON panel, over mutual TLS",
+  "main": "./src/server.ts",
+  "types": "./src/server.ts",
+  "exports": {
+    ".": "./src/server.ts"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsup",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "fastify": "^5.6.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@rcon/shared": "workspace:*",
+    "@types/node": "^24.0.0",
+    "tsup": "^8.5.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}
