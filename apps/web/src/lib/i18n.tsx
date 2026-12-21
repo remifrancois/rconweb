@@ -890,7 +890,6 @@ const en = {
     sidebarDescription: "Displays the mobile sidebar.",
     toggleSidebar: "Toggle sidebar",
   },
-  // @@en-end
 };
 
 type Messages = { [K in keyof typeof en]: DeepString<(typeof en)[K]> };
@@ -1771,7 +1770,6 @@ const fr: Messages = {
     sidebarDescription: "Affiche la barre latérale sur mobile.",
     toggleSidebar: "Afficher/masquer la barre latérale",
   },
-  // @@fr-end
 };
 
 type Leaves<T, P extends string = ""> = {
@@ -1831,10 +1829,8 @@ function detectLang(): Lang {
   return typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("fr") ? "fr" : "en";
 }
 
-/** Language currently selected, for code outside React (toasts fired from lib/). */
+/** Language currently selected; kept in sync by the provider. */
 let currentLang: Lang = detectLang();
-export const getLang = (): Lang => currentLang;
-export const tGlobal: TFn = (key, vars) => translate(currentLang, key, vars);
 
 type DateInput = Date | string | number;
 const toDate = (d: DateInput) => (d instanceof Date ? d : new Date(d));
