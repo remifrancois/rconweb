@@ -1,5 +1,7 @@
 # RCON Admin panel. Build:  docker build -t rcon-admin .
-# Run with compose.yaml, which publishes the ports on 127.0.0.1 only.
+# Run with compose.yaml, which publishes the ports on 127.0.0.1 only. With plain docker run, always
+# publish on loopback:  docker run -p 127.0.0.1:8742:8742 -v rcon-data:/data rcon-admin
+# (a bare "-p 8742:8742" exposes the panel on every interface of the host).
 
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
