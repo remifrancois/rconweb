@@ -14,8 +14,14 @@ A modern web panel to control **Counter-Strike 1.6**, **Counter-Strike: Source**
 - Config presets (built-in practice, deathmatch, bot training, or your own cfgs)
 - Saved messages with auto-repeat, scheduled commands (daily or every X minutes)
 - Ban list and unban, Steam profiles with VAC/game bans, GeoIP country flags
+- **Server overview** tab: running or down, players, map, ping, version, live score, top players
+- **Rank**: kills, deaths, headshots, assists, bomb plays, rounds, weapons and an ELO-style skill per server and overall. Players type `!rank`, `/rank`, `!top` or `!stats`
+- **Tournaments**: single elimination, double elimination, round robin groups, Swiss. BO1/BO3/BO5, map veto, seeding, and a **“Start this game”** button that previews and runs the whole RCON workflow on a free server, reads the score from the logs and moves the bracket on
+- **LAN events**: servers, player check-in (CSV import), bulk actions, big-screen wall view
+- **Server manager**: an agent on each game host installs and updates servers with SteamCMD, starts/stops/supervises them, edits cfg files, and adds them to the panel in one click (mutual TLS)
+- Plugin command sets (Metamod, SourceMod, AMX Mod X, CounterStrikeSharp), Discord/JSON webhooks, Prometheus metrics, French/English UI, Docker
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for tournaments (single and double elimination, round robin, Swiss), LAN management and the server manager agent.
+[docs/ROADMAP.md](docs/ROADMAP.md) lists everything per phase.
 
 ## Requirements
 
@@ -64,6 +70,8 @@ Copy `.env.example` to `.env`.
 | `LOG_PUBLIC_ADDRESS` | `LOG_HOST` | Address the game servers send logs to |
 | `STEAM_API_KEY` | – | Steam Web API key for avatars and VAC/game bans |
 | `GEOIP_DB` | – | Path to a MaxMind GeoLite2-Country `.mmdb` for country flags |
+| `METRICS_TOKEN` | – | Enables `GET /metrics` (Prometheus) with `Authorization: Bearer <token>` |
+| `ALLOWED_HOSTS` | – | Extra Host names the panel answers to, comma separated |
 
 ### Live logs
 
@@ -76,6 +84,39 @@ Chat, kill feed, scores and the `!ready` system need the game server to send its
 The panel re-sends these every 5 minutes if a server stops sending logs (for example after a restart).
 
 The default `127.0.0.1` works when the game servers run on the same machine. For game servers on other LAN machines, set `LOG_HOST` and `LOG_PUBLIC_ADDRESS` to the panel's LAN IP. Only the log receiver listens there; the panel stays on `HOST`. Keep `LOG_PORT` closed to the internet.
+
+### Docker
+
+```bash
+docker compose up -d          # http://127.0.0.1:8742
+```
+
+`compose.yaml` publishes the panel and the log receiver on `127.0.0.1` only and keeps data in the `rcon-data` volume. If game servers on other machines must send logs, publish port 8743 on the Docker host's LAN IP and set `LOG_PUBLIC_ADDRESS` (see the comments in `compose.yaml`).
+
+## Tournaments
+
+1. **Tournaments → New tournament**: format, series length, map pool, config preset, server pool, players per team, knife round, demos, auto next map.
+2. Add the teams (one per line, best seed first) and click **Generate bracket**.
+3. Open a match: run the **map veto** (bans and picks per team, decider automatic), then **Preview RCON workflow** to see every command, and **Start this game**. On the server, the panel:
+   - turns on live logs if needed and prepares GOTV (`tv_enable 1`) before the map load,
+   - changes the map and waits for it, applies the config, sets `mp_teamname_1/2`, the password and the hostname, and starts the demo,
+   - opens warmup and waits for every player's `!ready`, then plays the knife round (CS2) or LO3 (CSS / 1.6).
+4. When the game ends, the score is recorded, the demo stops and the next map of the series starts by itself on the same server. The winner moves on in the bracket. Results can also be entered or corrected by hand.
+
+## Server manager (agent)
+
+The agent (`apps/agent`) runs on each game host. The panel is its only client, over HTTPS with mutual TLS: the panel generates a private CA (`DATA_DIR/agent-pki.json`) and issues one certificate per agent.
+
+1. **Server manager → Add agent**: enter an id and its URL (`https://<host LAN IP>:8744`) and download the enrollment bundle. It contains the agent's private key: copy it to the host privately.
+2. On the game host:
+   ```bash
+   pnpm install && pnpm --filter @rcon/agent build
+   node apps/agent/dist/index.js enroll rcon-agent-<id>.bundle.json
+   node apps/agent/dist/index.js --config agent.json   # listenHost = the host's LAN IP
+   ```
+3. Back in the panel: install SteamCMD, add a server (game, port, map, slots, GSLT), **Install**, **Start**, then **Add to panel**. That writes a random `rcon_password` into `server.cfg` and creates the RCON server entry.
+
+See [apps/agent/README.md](apps/agent/README.md) for the agent's config, API and security model. Keep port 8744 on your LAN.
 
 ## Server setup
 
@@ -103,14 +144,18 @@ The panel holds the RCON password of every server, so treat it like a root conso
 - Every command, moderation action, login and config change goes to the audit log.
 - The status poller only uses A2S. Automatic jobs (log keeper) skip servers whose last RCON login failed, so the panel won't trip `sv_rcon_maxfailures` bans.
 - The log receiver only accepts lines from enabled servers that prove who they are (per-server secret, or source address for CS 1.6). It never accepts commands.
-- Scheduled commands run unattended, so only admins can create them.
+- Scheduled commands run unattended, so only admins can create them. The same goes for the server manager, tournaments setup and webhooks.
+- Agents: mutual TLS with a CA private to your panel, pinned on both sides; the agent checks the panel's certificate name and the panel checks the agent's. No shell is ever used to launch processes, launch arguments are validated, and the file editor is limited to cfg, mapcycle and motd files.
+- Webhook URLs (they contain tokens) are encrypted at rest and never returned to the browser; Discord webhooks must point at discord.com.
+- `/metrics` is off unless `METRICS_TOKEN` is set.
 
 ## Project layout
 
 ```
-apps/server     Fastify API, RCON/A2S protocols, SQLite, WebSocket
-apps/web        React + Vite + Tailwind CSS v4 + shadcn/ui
-packages/shared Types, game profiles, quick actions, moderation templates
+apps/server     Fastify API, RCON/A2S protocols, logs, matches, tournaments, rank, SQLite, WebSocket
+apps/web        React + Vite + Tailwind CSS v4 + shadcn/ui (English / French)
+apps/agent      Server manager agent for game hosts (SteamCMD, supervision, mTLS)
+packages/shared Types, game profiles, presets, tournament engine, agent API contract
 docs/           Roadmap
 ```
 
