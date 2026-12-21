@@ -18,6 +18,8 @@ import { FORMAT_LABEL, TournamentFormDialog } from "@/components/tournament-form
 import { TournamentMatchDialog } from "@/components/tournament-match-dialog";
 import { api, type TournamentInput } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
+import { useT } from "@/lib/i18n";
+import { matchLabel } from "@/lib/i18n-data";
 
 export function TournamentPage() {
   const id = Number(useParams().id);
@@ -26,6 +28,7 @@ export function TournamentPage() {
   const isAdmin = useCan("admin");
   const q = useQuery({ queryKey: ["tournament", id], queryFn: () => api.tournament(id) });
   const [openId, setOpenId] = useState<string | null>(null);
+  const { t: tr, tp, tx } = useT();
   const t = q.data;
   const err = (e: unknown) => toast.error((e as Error).message);
   const start = useMutation({ mutationFn: () => api.startTournament(id), onSuccess: (r) => qc.setQueryData(["tournament", id], r), onError: err });
@@ -45,16 +48,17 @@ export function TournamentPage() {
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight">{t.name}</h1>
             <GameBadge game={t.game} />
-            <Badge variant={t.status === "running" ? "default" : "outline"}>{t.status}</Badge>
+            <Badge variant={t.status === "running" ? "default" : "outline"}>{tr(`tournaments.status.${t.status}`)}</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            {FORMAT_LABEL[t.format]} · BO{t.options.bestOf}
-            {t.options.finalBestOf && t.options.finalBestOf !== t.options.bestOf ? ` (final BO${t.options.finalBestOf})` : ""} · {t.teams.length} teams · config {t.settings.presetId}
+            {tr(FORMAT_LABEL[t.format])} · BO{t.options.bestOf}
+            {t.options.finalBestOf && t.options.finalBestOf !== t.options.bestOf ? ` ${tr("tournament.finalBo", { n: t.options.finalBestOf })}` : ""} · {tp("tournaments.teamCount", t.teams.length)} ·{" "}
+            {tr("tournament.configLabel", { id: t.settings.presetId })}
             {t.lanEventId && (
               <>
                 {" · "}
                 <Link to={`/lan/${t.lanEventId}`} className="hover:underline">
-                  LAN event
+                  {tr("tournaments.lanEvent")}
                 </Link>
               </>
             )}
@@ -66,20 +70,20 @@ export function TournamentPage() {
               tournament={t}
               trigger={
                 <Button variant="outline">
-                  <Settings /> Settings
+                  <Settings /> {tr("nav.settings")}
                 </Button>
               }
             />
             {t.status === "draft" ? (
               <Button onClick={() => start.mutate()} disabled={start.isPending || t.teams.length < 2}>
-                {start.isPending ? <Loader2 className="animate-spin" /> : <Play />} Generate bracket
+                {start.isPending ? <Loader2 className="animate-spin" /> : <Play />} {tr("tournament.generate")}
               </Button>
             ) : (
-              <Button variant="outline" onClick={() => confirm("Delete the bracket and all results? Teams and settings stay.") && reset.mutate()}>
-                <RotateCcw /> Reset bracket
+              <Button variant="outline" onClick={() => confirm(tr("tournament.resetConfirm")) && reset.mutate()}>
+                <RotateCcw /> {tr("tournament.reset")}
               </Button>
             )}
-            <Button variant="ghost" size="icon" aria-label="Delete tournament" onClick={() => confirm(`Delete ${t.name}?`) && del.mutate()}>
+            <Button variant="ghost" size="icon" aria-label={tr("tournament.delete")} onClick={() => confirm(tr("tournament.deleteConfirm", { name: t.name })) && del.mutate()}>
               <Trash2 />
             </Button>
           </div>
@@ -89,7 +93,7 @@ export function TournamentPage() {
       {champ && (
         <Card className="border-amber-500/40 bg-amber-500/5 py-4">
           <CardContent className="flex items-center gap-3 px-5 text-lg">
-            <Trophy className="size-6 text-amber-400" /> Champion: <span className="font-semibold">{t.teams.find((x) => x.id === champ)?.name}</span>
+            <Trophy className="size-6 text-amber-400" /> {tr("tournament.champion")} <span className="font-semibold">{t.teams.find((x) => x.id === champ)?.name}</span>
           </CardContent>
         </Card>
       )}
@@ -97,11 +101,12 @@ export function TournamentPage() {
       {t.data && (live.length > 0 || ready.length > 0) && (
         <Card className="py-4">
           <CardContent className="flex flex-wrap items-center gap-2 px-5 text-sm">
-            <span className="text-muted-foreground">Up next:</span>
+            <span className="text-muted-foreground">{tr("tournament.upNext")}</span>
             {[...live, ...ready].slice(0, 8).map((m) => (
               <Button key={m.id} size="sm" variant={m.status === "live" ? "default" : "outline"} onClick={() => setOpenId(m.id)}>
                 {m.status === "live" && <span className="size-1.5 rounded-full bg-emerald-300" />}
-                {m.label}: {t.teams.find((x) => x.id === m.slots[0].teamId)?.name} vs {t.teams.find((x) => x.id === m.slots[1].teamId)?.name}
+                {matchLabel(tx, m.label)}{tr("users.helpSeparator")}
+                {t.teams.find((x) => x.id === m.slots[0].teamId)?.name} {tr("common.vs")} {t.teams.find((x) => x.id === m.slots[1].teamId)?.name}
               </Button>
             ))}
           </CardContent>
@@ -111,9 +116,9 @@ export function TournamentPage() {
       <Tabs defaultValue={t.data ? "bracket" : "teams"}>
         <TabsList>
           <TabsTrigger value="bracket" disabled={!t.data}>
-            Bracket
+            {tr("tournament.bracketTab")}
           </TabsTrigger>
-          <TabsTrigger value="teams">Teams ({t.teams.length})</TabsTrigger>
+          <TabsTrigger value="teams">{tr("tournament.teamsTab", { n: t.teams.length })}</TabsTrigger>
         </TabsList>
         <TabsContent value="bracket" className="mt-3">
           {t.data ? <Bracket t={t} onOpen={(m) => setOpenId(m.id)} /> : null}
@@ -132,13 +137,14 @@ function TeamsEditor({ tournamentId, input, locked }: { tournamentId: number; in
   const qc = useQueryClient();
   const [teams, setTeams] = useState<TournamentTeam[]>(input.teams);
   const [bulk, setBulk] = useState("");
+  const { t } = useT();
   useEffect(() => setTeams(input.teams), [input.teams]);
   const nextId = () => `t${Math.max(0, ...teams.map((x) => Number(x.id.replace(/\D/g, "")) || 0)) + 1}`;
   const save = useMutation({
     mutationFn: () => api.updateTournament(tournamentId, { ...input, teams: teams.map((x, i) => ({ ...x, seed: i + 1 })) }),
     onSuccess: (r) => {
       qc.setQueryData(["tournament", tournamentId], r);
-      toast.success("Teams saved");
+      toast.success(t("tournament.teamsSaved"));
     },
     onError: (e) => toast.error((e as Error).message),
   });
@@ -170,10 +176,10 @@ function TeamsEditor({ tournamentId, input, locked }: { tournamentId: number; in
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-16">Seed</TableHead>
-              <TableHead>Team</TableHead>
-              <TableHead className="w-24">Tag</TableHead>
-              <TableHead>Players (comma separated)</TableHead>
+              <TableHead className="w-16">{t("tournament.seed")}</TableHead>
+              <TableHead>{t("bracket.team")}</TableHead>
+              <TableHead className="w-24">{t("tournament.tag")}</TableHead>
+              <TableHead>{t("tournament.playersCsv")}</TableHead>
               {!locked && <TableHead className="w-28" />}
             </TableRow>
           </TableHeader>
@@ -197,13 +203,13 @@ function TeamsEditor({ tournamentId, input, locked }: { tournamentId: number; in
                 </TableCell>
                 {!locked && (
                   <TableCell className="flex gap-1">
-                    <Button size="icon-xs" variant="ghost" onClick={() => move(i, -1)} aria-label="Seed up">
+                    <Button size="icon-xs" variant="ghost" onClick={() => move(i, -1)} aria-label={t("tournament.seedUp")}>
                       ↑
                     </Button>
-                    <Button size="icon-xs" variant="ghost" onClick={() => move(i, 1)} aria-label="Seed down">
+                    <Button size="icon-xs" variant="ghost" onClick={() => move(i, 1)} aria-label={t("tournament.seedDown")}>
                       ↓
                     </Button>
-                    <Button size="icon-xs" variant="ghost" onClick={() => setTeams(teams.filter((x) => x.id !== tm.id))} aria-label="Remove">
+                    <Button size="icon-xs" variant="ghost" onClick={() => setTeams(teams.filter((x) => x.id !== tm.id))} aria-label={t("common.remove")}>
                       <Trash2 />
                     </Button>
                   </TableCell>
@@ -213,7 +219,7 @@ function TeamsEditor({ tournamentId, input, locked }: { tournamentId: number; in
             {teams.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                  No team yet.
+                  {t("tournament.noTeam")}
                 </TableCell>
               </TableRow>
             )}
@@ -223,25 +229,25 @@ function TeamsEditor({ tournamentId, input, locked }: { tournamentId: number; in
       {!locked && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Add teams</CardTitle>
-            <CardDescription className="text-xs">One per line: “Team name; player1, player2, …”. Order is the seeding (best first).</CardDescription>
+            <CardTitle className="text-sm">{t("tournament.addTeams")}</CardTitle>
+            <CardDescription className="text-xs">{t("tournament.addTeamsHelp")}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2">
             <Textarea rows={6} value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder={"Vitality; ZywOo, apEX, ropz, flameZ, mezii\nNaVi; b1t, iM, Aleksib, jL, w0nderful"} />
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="sm" onClick={addBulk} disabled={!bulk.trim()}>
-                <Plus /> Add
+                <Plus /> {t("tournament.add")}
               </Button>
               <Button variant="outline" size="sm" onClick={() => setTeams([...teams, { id: nextId(), name: `Team ${teams.length + 1}`, seed: 0, players: [] }])}>
-                <Plus /> Empty team
+                <Plus /> {t("tournament.emptyTeam")}
               </Button>
               <Button variant="outline" size="sm" onClick={() => setTeams([...teams].sort(() => Math.random() - 0.5))}>
-                <Shuffle /> Random seeds
+                <Shuffle /> {t("tournament.randomSeeds")}
               </Button>
             </div>
             <Button onClick={() => save.mutate()} disabled={save.isPending}>
               {save.isPending && <Loader2 className="animate-spin" />}
-              Save teams
+              {t("tournament.saveTeams")}
             </Button>
           </CardContent>
         </Card>
