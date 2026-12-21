@@ -21,6 +21,7 @@ import { TournamentPage } from "@/pages/tournament";
 import { LanEventPage, LanListPage } from "@/pages/lan";
 import { WallPage } from "@/pages/wall";
 import { RankPage } from "@/pages/rank";
+import { AgentsPage } from "@/pages/agents";
 
 export function App() {
   const { data, isLoading, error } = useAuth();
@@ -63,6 +64,7 @@ export function App() {
         <Route path="lan" element={<LanListPage />} />
         <Route path="lan/:id" element={<LanEventPage />} />
         <Route path="rank" element={<RankPage />} />
+        <Route path="agents" element={<AgentsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
