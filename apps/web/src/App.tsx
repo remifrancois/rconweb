@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/hooks";
+import { useT } from "@/lib/i18n";
 import { useLiveEvents } from "@/lib/live";
 import { AppLayout } from "@/components/app-layout";
 import { LoginPage } from "@/pages/login";
@@ -25,6 +26,7 @@ import { AgentsPage } from "@/pages/agents";
 
 export function App() {
   const { data, isLoading, error } = useAuth();
+  const { t } = useT();
   useLiveEvents(!!data?.user);
 
   if (isLoading) {
@@ -37,7 +39,7 @@ export function App() {
   if (error) {
     return (
       <div className="flex h-svh items-center justify-center text-sm text-destructive">
-        Cannot reach the RCON Admin server: {(error as Error).message}
+        {t("app.unreachable", { error: (error as Error).message })}
       </div>
     );
   }

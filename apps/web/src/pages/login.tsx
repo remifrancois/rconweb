@@ -7,9 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { api } from "@/lib/api";
+import { useT } from "@/lib/i18n";
+import { LangSwitcher } from "@/components/lang-switcher";
 
 export function LoginPage({ setup }: { setup: boolean }) {
   const qc = useQueryClient();
+  const { t } = useT();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -20,7 +23,7 @@ export function LoginPage({ setup }: { setup: boolean }) {
     e.preventDefault();
     setError(null);
     if (setup && password !== confirm) {
-      setError("Passwords don't match");
+      setError(t("login.mismatch"));
       return;
     }
     setBusy(true);
@@ -38,26 +41,25 @@ export function LoginPage({ setup }: { setup: boolean }) {
   return (
     <div className="relative flex min-h-svh items-center justify-center overflow-hidden p-4">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--color-primary)/12%,transparent_60%)]" />
+      <LangSwitcher className="absolute right-4 top-4" />
       <Card className="relative w-full max-w-sm">
         <CardHeader className="items-center text-center">
           <div className="mx-auto mb-2 flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <Crosshair className="size-5" />
           </div>
-          <CardTitle>{setup ? "Create the admin account" : "Sign in to RCON Admin"}</CardTitle>
+          <CardTitle>{setup ? t("login.setupTitle") : t("login.title")}</CardTitle>
           <CardDescription>
-            {setup
-              ? "First run. This account can add servers, users and run every command."
-              : "Counter-Strike 1.6 · Source · CS2 server control"}
+            {setup ? t("login.setupDescription") : t("login.description")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={submit} className="grid gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="username">{t("login.username")}</Label>
               <Input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required autoFocus />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t("login.password")}</Label>
               <Input
                 id="password"
                 type="password"
@@ -67,11 +69,11 @@ export function LoginPage({ setup }: { setup: boolean }) {
                 minLength={setup ? 10 : undefined}
                 required
               />
-              {setup && <p className="text-xs text-muted-foreground">At least 10 characters.</p>}
+              {setup && <p className="text-xs text-muted-foreground">{t("login.minLength")}</p>}
             </div>
             {setup && (
               <div className="grid gap-2">
-                <Label htmlFor="confirm">Confirm password</Label>
+                <Label htmlFor="confirm">{t("login.confirm")}</Label>
                 <Input id="confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
               </div>
             )}
@@ -82,7 +84,7 @@ export function LoginPage({ setup }: { setup: boolean }) {
             )}
             <Button type="submit" disabled={busy} size="lg">
               {busy && <Loader2 className="animate-spin" />}
-              {setup ? "Create account" : "Sign in"}
+              {setup ? t("login.createAccount") : t("login.signIn")}
             </Button>
           </form>
         </CardContent>
