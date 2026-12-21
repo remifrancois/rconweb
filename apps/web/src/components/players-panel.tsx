@@ -20,15 +20,16 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, type ServerView } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
+import { useT, type TKey } from "@/lib/i18n";
 
-const ACTION_META: Record<PlayerAction, { label: string; icon: typeof Ban; danger?: boolean; duration?: boolean; reason?: boolean }> = {
-  kick: { label: "Kick", icon: UserX, reason: true },
-  ban: { label: "Ban (ID)", icon: Ban, danger: true, duration: true, reason: true },
-  banip: { label: "Ban IP", icon: Ban, danger: true, duration: true, reason: true },
-  mute: { label: "Mute voice", icon: MicOff, duration: true, reason: true },
-  unmute: { label: "Unmute voice", icon: Mic },
-  gag: { label: "Gag chat", icon: MessageSquareOff, duration: true, reason: true },
-  ungag: { label: "Ungag chat", icon: MessageSquare },
+const ACTION_META: Record<PlayerAction, { label: TKey; icon: typeof Ban; danger?: boolean; duration?: boolean; reason?: boolean }> = {
+  kick: { label: "players.action.kick", icon: UserX, reason: true },
+  ban: { label: "players.action.ban", icon: Ban, danger: true, duration: true, reason: true },
+  banip: { label: "players.action.banip", icon: Ban, danger: true, duration: true, reason: true },
+  mute: { label: "players.action.mute", icon: MicOff, duration: true, reason: true },
+  unmute: { label: "players.action.unmute", icon: Mic },
+  gag: { label: "players.action.gag", icon: MessageSquareOff, duration: true, reason: true },
+  ungag: { label: "players.action.ungag", icon: MessageSquare },
 };
 
 export function PlayersPanel({ server }: { server: ServerView }) {
@@ -39,6 +40,7 @@ export function PlayersPanel({ server }: { server: ServerView }) {
     refetchInterval: 10_000,
   });
   const [pending, setPending] = useState<{ player: Player; action: PlayerAction } | null>(null);
+  const { t, tp } = useT();
 
   const list = players.data?.players ?? [];
   const humans = list.filter((p) => !p.bot);
@@ -49,23 +51,23 @@ export function PlayersPanel({ server }: { server: ServerView }) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>
-            {humans.length} players · {bots.length} bots
+            {tp("players.count", humans.length)} · {tp("common.bots", bots.length)}
           </span>
           {players.data && (
             <Badge variant="outline" className="text-[10px] uppercase">
-              via {players.data.source}
+              {t("players.via", { source: players.data.source })}
             </Badge>
           )}
         </div>
         <Button variant="outline" size="sm" onClick={() => void players.refetch()} disabled={players.isFetching}>
-          <RefreshCw className={players.isFetching ? "animate-spin" : ""} /> Refresh
+          <RefreshCw className={players.isFetching ? "animate-spin" : ""} /> {t("common.refresh")}
         </Button>
       </div>
 
       {players.data?.rconError && (
         <Alert>
           <AlertDescription>
-            RCON status failed ({players.data.rconError}). Showing the public A2S list: no user ids, IPs or SteamIDs, so moderation is disabled.
+            {t("players.rconFailed", { error: players.data.rconError })}
           </AlertDescription>
         </Alert>
       )}
@@ -80,12 +82,12 @@ export function PlayersPanel({ server }: { server: ServerView }) {
           <TableHeader>
             <TableRow>
               <TableHead className="w-14">#</TableHead>
-              <TableHead>Name</TableHead>
+              <TableHead>{t("players.name")}</TableHead>
               <TableHead>SteamID</TableHead>
               <TableHead>IP</TableHead>
-              <TableHead className="text-right">Score</TableHead>
-              <TableHead className="text-right">Ping</TableHead>
-              <TableHead className="text-right">Time</TableHead>
+              <TableHead className="text-right">{t("players.score")}</TableHead>
+              <TableHead className="text-right">{t("servers.ping")}</TableHead>
+              <TableHead className="text-right">{t("players.time")}</TableHead>
               <TableHead className="w-10" />
             </TableRow>
           </TableHeader>
@@ -99,7 +101,7 @@ export function PlayersPanel({ server }: { server: ServerView }) {
             ) : list.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
-                  Nobody on the server.
+                  {t("players.empty")}
                 </TableCell>
               </TableRow>
             ) : (
@@ -120,11 +122,11 @@ export function PlayersPanel({ server }: { server: ServerView }) {
                           {p.name}
                         </a>
                       ) : (
-                        p.name || <span className="text-muted-foreground">(connecting)</span>
+                        p.name || <span className="text-muted-foreground">{t("players.connecting")}</span>
                       )}
                       {p.steam && (p.steam.vacBanned || p.steam.gameBans > 0) && (
-                        <Badge variant="destructive" className="h-4 px-1 text-[9px]" title={`${p.steam.vacBans} VAC, ${p.steam.gameBans} game bans, last ${p.steam.daysSinceLastBan} days ago`}>
-                          {p.steam.vacBanned ? "VAC" : "GAME BAN"}
+                        <Badge variant="destructive" className="h-4 px-1 text-[9px]" title={t("players.banTitle", { vac: p.steam.vacBans, game: p.steam.gameBans, days: p.steam.daysSinceLastBan })}>
+                          {p.steam.vacBanned ? "VAC" : t("players.gameBan")}
                         </Badge>
                       )}
                     </span>
@@ -138,7 +140,7 @@ export function PlayersPanel({ server }: { server: ServerView }) {
                     {canOperate && p.userId !== null && server.playerActions.length > 0 && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${p.name}`}>
+                          <Button variant="ghost" size="icon-sm" aria-label={t("players.actionsFor", { name: p.name })}>
                             <MoreHorizontal />
                           </Button>
                         </DropdownMenuTrigger>
@@ -151,7 +153,7 @@ export function PlayersPanel({ server }: { server: ServerView }) {
                               const m = ACTION_META[a];
                               return (
                                 <DropdownMenuItem key={a} variant={m.danger ? "destructive" : "default"} onSelect={() => setPending({ player: p, action: a })}>
-                                  <m.icon /> {m.label}
+                                  <m.icon /> {t(m.label)}
                                 </DropdownMenuItem>
                               );
                             })}
@@ -184,6 +186,7 @@ function PlayerActionDialog({
 }) {
   const [reason, setReason] = useState("");
   const [minutes, setMinutes] = useState(30);
+  const { t } = useT();
   const run = useMutation({
     mutationFn: () => {
       const p = pending!.player;
@@ -198,8 +201,8 @@ function PlayerActionDialog({
       });
     },
     onSuccess: (r) => {
-      if (r.ok) toast.success(`${ACTION_META[pending!.action].label}: ${pending!.player.name}`);
-      else toast.error(r.results.find((x) => !x.ok)?.error ?? "Failed");
+      if (r.ok) toast.success(t("players.actionDone", { action: t(ACTION_META[pending!.action].label), name: pending!.player.name }));
+      else toast.error(r.results.find((x) => !x.ok)?.error ?? t("common.failed"));
       onDone();
       onClose();
       setReason("");
@@ -215,10 +218,10 @@ function PlayerActionDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {meta.label} {pending.player.name}
+            {t(meta.label)} {pending.player.name}
           </DialogTitle>
           <DialogDescription>
-            User id #{pending.player.userId}
+            {t("players.userId", { id: pending.player.userId ?? "" })}
             {pending.player.steamId && ` · ${pending.player.steamId}`}
             {pending.player.ip && ` · ${pending.player.ip}`}
           </DialogDescription>
@@ -226,12 +229,12 @@ function PlayerActionDialog({
         <div className="grid gap-3">
           {meta.duration && (
             <div className="grid gap-2">
-              <Label htmlFor="minutes">Duration (minutes, 0 = permanent)</Label>
+              <Label htmlFor="minutes">{t("players.duration")}</Label>
               <div className="flex gap-2">
                 <Input id="minutes" type="number" min={0} max={525600} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
                 {[5, 30, 1440, 0].map((m) => (
                   <Button key={m} type="button" variant="outline" size="sm" className="h-8" onClick={() => setMinutes(m)}>
-                    {m === 0 ? "Perm" : m >= 1440 ? `${m / 1440}d` : `${m}m`}
+                    {m === 0 ? t("players.perm") : m >= 1440 ? t("players.days", { n: m / 1440 }) : t("players.minutes", { n: m })}
                   </Button>
                 ))}
               </div>
@@ -239,18 +242,18 @@ function PlayerActionDialog({
           )}
           {meta.reason && (
             <div className="grid gap-2">
-              <Label htmlFor="reason">Reason</Label>
-              <Input id="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Removed by admin" maxLength={100} />
+              <Label htmlFor="reason">{t("players.reason")}</Label>
+              <Input id="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("players.reasonPlaceholder")} maxLength={100} />
             </div>
           )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button variant={meta.danger ? "destructive" : "default"} onClick={() => run.mutate()} disabled={run.isPending}>
             {run.isPending && <Loader2 className="animate-spin" />}
-            {meta.label}
+            {t(meta.label)}
           </Button>
         </DialogFooter>
       </DialogContent>
