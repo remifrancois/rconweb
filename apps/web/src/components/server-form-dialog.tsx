@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   server?: ServerConfig;
@@ -33,6 +34,7 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<ServerInput>(empty);
   const qc = useQueryClient();
+  const { t } = useT();
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +58,7 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
   const save = useMutation({
     mutationFn: (input: ServerInput) => (server ? api.updateServer(server.id, input) : api.createServer(input)),
     onSuccess: (s) => {
-      toast.success(server ? "Server updated" : "Server added");
+      toast.success(server ? t("servers.updated") : t("servers.added"));
       void qc.invalidateQueries({ queryKey: ["servers"] });
       void qc.invalidateQueries({ queryKey: ["server", s.id] });
       setOpen(false);
@@ -79,18 +81,18 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
       <DialogContent className="sm:max-w-lg">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{server ? `Edit ${server.name}` : "Add a server"}</DialogTitle>
-            <DialogDescription>The RCON password is encrypted on disk and never sent back to the browser.</DialogDescription>
+            <DialogTitle>{server ? t("servers.editTitle", { name: server.name }) : t("servers.addTitle")}</DialogTitle>
+            <DialogDescription>{t("servers.formDescription")}</DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor="name">{t("servers.name")}</Label>
             <Input id="name" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="LAN #1 – Scrim" required maxLength={80} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label>Game</Label>
+              <Label>{t("servers.game")}</Label>
               <Select
                 value={form.game}
                 onValueChange={(v) => {
@@ -111,7 +113,7 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label>Admin plugin</Label>
+              <Label>{t("servers.adminPlugin")}</Label>
               <Select value={form.adminPlugin} onValueChange={(v) => set("adminPlugin", v as AdminPlugin)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -119,7 +121,7 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
                 <SelectContent>
                   {plugins.map((p) => (
                     <SelectItem key={p} value={p}>
-                      {PLUGIN_LABELS[p]}
+                      {p === "none" ? t("servers.pluginNone") : PLUGIN_LABELS[p]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -129,21 +131,21 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
 
           <div className="grid grid-cols-[1fr_6rem_6rem] gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="host">Host / IP</Label>
+              <Label htmlFor="host">{t("servers.host")}</Label>
               <Input id="host" value={form.host} onChange={(e) => set("host", e.target.value.trim())} placeholder="192.168.1.50" required />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="port">Port</Label>
+              <Label htmlFor="port">{t("servers.port")}</Label>
               <Input id="port" type="number" min={1} max={65535} value={form.port} onChange={(e) => set("port", Number(e.target.value))} required />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="rconPort">RCON port</Label>
+              <Label htmlFor="rconPort">{t("servers.rconPort")}</Label>
               <Input
                 id="rconPort"
                 type="number"
                 min={1}
                 max={65535}
-                placeholder="same"
+                placeholder={t("servers.rconPortSame")}
                 value={form.rconPort ?? ""}
                 onChange={(e) => set("rconPort", e.target.value ? Number(e.target.value) : null)}
               />
@@ -151,34 +153,34 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="rconPassword">RCON password</Label>
+            <Label htmlFor="rconPassword">{t("servers.rconPassword")}</Label>
             <Input
               id="rconPassword"
               type="password"
               autoComplete="new-password"
               value={form.rconPassword ?? ""}
               onChange={(e) => set("rconPassword", e.target.value)}
-              placeholder={server?.hasPassword ? "•••••••• (leave empty to keep)" : 'rcon_password from server.cfg'}
+              placeholder={server?.hasPassword ? t("servers.rconPasswordKeep") : t("servers.rconPasswordHint")}
             />
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="group">Group</Label>
-            <Input id="group" value={form.group ?? ""} onChange={(e) => set("group", e.target.value)} placeholder="LAN Lyon 2026, Scrims, Public…" maxLength={60} />
+            <Label htmlFor="group">{t("servers.group")}</Label>
+            <Input id="group" value={form.group ?? ""} onChange={(e) => set("group", e.target.value)} placeholder={t("servers.groupPlaceholder")} maxLength={60} />
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="notes">Notes</Label>
+            <Label htmlFor="notes">{t("servers.notes")}</Label>
             <Textarea id="notes" rows={2} value={form.notes ?? ""} onChange={(e) => set("notes", e.target.value)} />
           </div>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending && <Loader2 className="animate-spin" />}
-              {server ? "Save" : "Add server"}
+              {server ? t("common.save") : t("servers.add")}
             </Button>
           </DialogFooter>
         </form>

@@ -9,10 +9,12 @@ import { ServerFormDialog } from "@/components/server-form-dialog";
 import { GameBadge, PingText, PlayerBar, StatusDot } from "@/components/server-bits";
 import { useCan, useServers } from "@/lib/hooks";
 import type { ServerView } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 export function DashboardPage() {
   const { data: servers, isLoading } = useServers();
   const isAdmin = useCan("admin");
+  const { t } = useT();
 
   const online = servers?.filter((s) => s.status?.online) ?? [];
   const players = online.reduce((n, s) => n + (s.status?.info?.players ?? 0) - (s.status?.info?.bots ?? 0), 0);
@@ -22,14 +24,14 @@ export function DashboardPage() {
     <div className="mx-auto grid max-w-7xl gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">Live status of your Counter-Strike servers.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("nav.dashboard")}</h1>
+          <p className="text-sm text-muted-foreground">{t("dashboard.subtitle")}</p>
         </div>
         {isAdmin && (
           <ServerFormDialog
             trigger={
               <Button>
-                <Plus /> Add server
+                <Plus /> {t("servers.add")}
               </Button>
             }
           />
@@ -37,10 +39,10 @@ export function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat icon={Server} label="Servers" value={servers?.length ?? 0} />
-        <Stat icon={Wifi} label="Online" value={online.length} />
-        <Stat icon={Users} label="Players" value={players} />
-        <Stat icon={Bot} label="Bots" value={bots} />
+        <Stat icon={Server} label={t("common.servers")} value={servers?.length ?? 0} />
+        <Stat icon={Wifi} label={t("dashboard.online")} value={online.length} />
+        <Stat icon={Users} label={t("dashboard.players")} value={players} />
+        <Stat icon={Bot} label={t("dashboard.bots")} value={bots} />
       </div>
 
       {isLoading ? (
@@ -60,14 +62,14 @@ export function DashboardPage() {
           <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
             <Server className="size-8 text-muted-foreground" />
             <div>
-              <p className="font-medium">No servers yet</p>
-              <p className="text-sm text-muted-foreground">Add a CS 1.6, CSS or CS2 server with its RCON password.</p>
+              <p className="font-medium">{t("dashboard.emptyTitle")}</p>
+              <p className="text-sm text-muted-foreground">{t("dashboard.emptyText")}</p>
             </div>
             {isAdmin && (
               <ServerFormDialog
                 trigger={
                   <Button>
-                    <Plus /> Add your first server
+                    <Plus /> {t("dashboard.addFirst")}
                   </Button>
                 }
               />
@@ -97,6 +99,7 @@ function Stat({ icon: Icon, label, value }: { icon: typeof Server; label: string
 
 function ServerCard({ server: s }: { server: ServerView }) {
   const info = s.status?.info;
+  const { t } = useT();
   return (
     <Card className="group relative gap-3 transition-colors hover:border-primary/50">
       <CardHeader className="gap-1">
@@ -126,7 +129,7 @@ function ServerCard({ server: s }: { server: ServerView }) {
         ) : (
           <div className="flex h-[52px] items-center gap-2 text-sm text-muted-foreground">
             <WifiOff className="size-4" />
-            {s.status ? (s.status.error ?? "Offline") : "Waiting for first query…"}
+            {s.status ? (s.status.error ?? t("servers.offline")) : t("servers.waitingFirstQuery")}
           </div>
         )}
         <div className="relative z-10 flex justify-end">
@@ -134,11 +137,11 @@ function ServerCard({ server: s }: { server: ServerView }) {
             <TooltipTrigger asChild>
               <Button variant="ghost" size="xs" asChild>
                 <a href={steamJoinUrl(s.host, s.port)}>
-                  <Play /> Join
+                  <Play /> {t("servers.join")}
                 </a>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Open the game and connect</TooltipContent>
+            <TooltipContent>{t("servers.joinTooltip")}</TooltipContent>
           </Tooltip>
         </div>
       </CardContent>
