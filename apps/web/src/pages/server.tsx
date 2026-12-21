@@ -79,7 +79,7 @@ export function ServerPage() {
     <div className="mx-auto grid max-w-7xl gap-5">
       <Card className="py-4">
         <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4 px-5">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[min(100%,18rem)] flex-1">
             <div className="flex items-center gap-2">
               <StatusDot status={server.status} />
               <h1 className="truncate text-xl font-semibold tracking-tight">{server.name}</h1>

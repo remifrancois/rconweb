@@ -8,6 +8,9 @@ import { Toaster } from "@/components/ui/sonner";
 import { I18nProvider } from "@/lib/i18n";
 import { App } from "./App";
 import "./index.css";
+import { initTextSize } from "@/lib/text-size";
+
+initTextSize();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -18,7 +21,7 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <I18nProvider>
-      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem storageKey="rcon.theme" disableTransitionOnChange>
         <QueryClientProvider client={queryClient}>
           <TooltipProvider delayDuration={300}>
             <BrowserRouter>

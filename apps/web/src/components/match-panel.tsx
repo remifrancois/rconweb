@@ -343,7 +343,7 @@ function LiveBoard({ live }: { live: LiveState }) {
             <div key={`${k.ts}-${i}`} className="flex items-center gap-1.5">
               <span className={cn("truncate font-medium", teamColor(k.killerTeam))}>{k.killer}</span>
               <span className="shrink-0 rounded bg-muted px-1 font-mono text-[10px]">{k.weapon}</span>
-              {k.headshot && <Crosshair className="size-3 shrink-0 text-red-400" />}
+              {k.headshot && <Crosshair className="size-3 shrink-0 text-red-600 dark:text-red-400" />}
               <span className={cn("truncate", teamColor(k.victimTeam))}>{k.victim}</span>
             </div>
           ))}

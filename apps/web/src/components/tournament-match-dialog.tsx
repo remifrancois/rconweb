@@ -80,11 +80,11 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
         </DialogHeader>
 
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 rounded-xl border p-4">
-          <div className={cn("text-right text-lg font-semibold", m.winnerId && m.winnerId === s1.teamId && "text-emerald-400")}>{teamName(s1.teamId)}</div>
+          <div className={cn("text-right text-lg font-semibold", m.winnerId && m.winnerId === s1.teamId && "text-emerald-600 dark:text-emerald-400")}>{teamName(s1.teamId)}</div>
           <div className="font-mono text-3xl font-bold">
             {wins(0)} : {wins(1)}
           </div>
-          <div className={cn("text-lg font-semibold", m.winnerId && m.winnerId === s2.teamId && "text-emerald-400")}>{teamName(s2.teamId)}</div>
+          <div className={cn("text-lg font-semibold", m.winnerId && m.winnerId === s2.teamId && "text-emerald-600 dark:text-emerald-400")}>{teamName(s2.teamId)}</div>
           {m.maps.length > 0 && (
             <div className="col-span-3 flex flex-wrap justify-center gap-2 text-xs">
               {m.maps.map((x, i) => (
@@ -158,7 +158,7 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
                     })}
                   </div>
                   {vetoDone && (
-                    <p className="flex items-center gap-1.5 text-sm text-emerald-400">
+                    <p className="flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
                       <Check className="size-4" /> {tr("tmatch.maps", { maps: vetoMaps(m.veto).join(", ") })}
                     </p>
                   )}
@@ -243,7 +243,7 @@ function PlanView({ plan, serverName }: { plan: LaunchPlan; serverName: string }
         {t("tmatch.planMap", { n: plan.mapIndex + 1, map: plan.map })}
       </div>
       {plan.warnings.map((w) => (
-        <Alert key={w} className="border-amber-500/30 bg-amber-500/5 py-2">
+        <Alert key={w} className="border-amber-500/30 bg-amber-500/5 py-2 text-zinc-200">
           <AlertTriangle className="text-amber-400" />
           <AlertDescription className="text-xs">{w}</AlertDescription>
         </Alert>

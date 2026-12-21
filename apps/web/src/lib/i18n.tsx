@@ -24,6 +24,16 @@ const en = {
     en: "English",
     fr: "French",
   },
+  display: {
+    theme: "Theme",
+    light: "Light",
+    dark: "Dark",
+    system: "Same as the system",
+    textSize: "Text size",
+    textSmaller: "Smaller text",
+    textLarger: "Larger text",
+    textReset: "Default text size",
+  },
   roles: {
     viewer: "Viewer",
     operator: "Operator",
@@ -907,6 +917,16 @@ const fr: Messages = {
     label: "Langue de l'interface",
     en: "Anglais",
     fr: "Français",
+  },
+  display: {
+    theme: "Thème",
+    light: "Clair",
+    dark: "Sombre",
+    system: "Comme le système",
+    textSize: "Taille du texte",
+    textSmaller: "Texte plus petit",
+    textLarger: "Texte plus grand",
+    textReset: "Taille de texte par défaut",
   },
   roles: {
     viewer: "Observateur",

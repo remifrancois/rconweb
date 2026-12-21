@@ -63,7 +63,7 @@ export function TournamentsPage() {
                     </span>
                   )}
                   {champ && (
-                    <span className="ml-auto flex items-center gap-1 font-medium text-amber-400">
+                    <span className="ml-auto flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400">
                       <Trophy className="size-4" /> {t.teams.find((x) => x.id === champ)?.name}
                     </span>
                   )}

@@ -35,7 +35,7 @@ export function MatchBox({ t, m, onOpen }: { t: TournamentRecord; m: TournamentM
         const id = m.slots[i].teamId;
         const won = m.winnerId !== null && m.winnerId === id;
         return (
-          <div key={i} className={cn("flex items-center justify-between gap-2", won && "font-semibold text-emerald-400", !id && "text-muted-foreground")}>
+          <div key={i} className={cn("flex items-center justify-between gap-2", won && "font-semibold text-emerald-600 dark:text-emerald-400", !id && "text-muted-foreground")}>
             <span className="truncate">{name(id, i)}</span>
             <span className="font-mono tabular-nums">{m.maps.length ? (single ? (i === 0 ? m.maps[0]!.score1 : m.maps[0]!.score2) : wins(i)) : ""}</span>
           </div>
