@@ -1,6 +1,7 @@
 import type { GameId, ServerStatus } from "@rcon/shared";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 const GAME_STYLE: Record<GameId, { label: string; className: string }> = {
   cs16: { label: "CS 1.6", className: "border-amber-500/40 bg-amber-500/10 text-amber-400" },
@@ -34,6 +35,7 @@ export function PingText({ ping }: { ping: number | null | undefined }) {
 }
 
 export function PlayerBar({ players, max, bots }: { players: number; max: number; bots: number }) {
+  const { tp } = useT();
   const pct = max > 0 ? Math.min(100, (players / max) * 100) : 0;
   return (
     <div className="grid gap-1">
@@ -41,7 +43,7 @@ export function PlayerBar({ players, max, bots }: { players: number; max: number
         <span className="font-mono tabular-nums text-foreground">
           {players}/{max}
         </span>
-        {bots > 0 && <span className="text-muted-foreground">{bots} bots</span>}
+        {bots > 0 && <span className="text-muted-foreground">{tp("common.bots", bots)}</span>}
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-muted">
         <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />

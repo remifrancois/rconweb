@@ -45,8 +45,10 @@ import { api } from "@/lib/api";
 import { useAuth, useCan, useServers } from "@/lib/hooks";
 import { useLiveConnected } from "@/lib/live";
 import { cn } from "@/lib/utils";
+import { useT, type TKey } from "@/lib/i18n";
+import { LangSwitcher } from "@/components/lang-switcher";
 
-const PLANNED: { label: string; icon: typeof Trophy; phase: number }[] = [];
+const PLANNED: { label: TKey; icon: typeof Trophy; phase: number }[] = [];
 
 export function AppLayout() {
   const { data: auth } = useAuth();
@@ -56,6 +58,7 @@ export function AppLayout() {
   const live = useLiveConnected();
   const qc = useQueryClient();
   const location = useLocation();
+  const { t } = useT();
 
   const logout = async () => {
     await api.logout().catch(() => undefined);
@@ -65,7 +68,7 @@ export function AppLayout() {
 
   const groups = new Map<string, typeof servers>();
   for (const s of servers ?? []) {
-    const key = s.group || "Servers";
+    const key = s.group || t("common.servers");
     groups.set(key, [...(groups.get(key) ?? []), s]);
   }
 
@@ -87,28 +90,28 @@ export function AppLayout() {
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
-                <NavItem to="/" icon={LayoutDashboard} label="Dashboard" end />
-                <NavItem to="/matches" icon={Swords} label="Matches" />
-                <NavItem to="/tournaments" icon={Trophy} label="Tournaments" />
-                <NavItem to="/lan" icon={Network} label="LAN events" />
-                <NavItem to="/rank" icon={Medal} label="Rank" />
-                {canOperate && <NavItem to="/broadcast" icon={Megaphone} label="Broadcast" />}
-                <NavItem to="/messages" icon={MessageSquareText} label="Messages" />
-                <NavItem to="/schedules" icon={CalendarClock} label="Schedules" />
-                <NavItem to="/presets" icon={SlidersHorizontal} label="Presets" />
-                <NavItem to="/chat" icon={MessagesSquare} label="Chat log" />
+                <NavItem to="/" icon={LayoutDashboard} label={t("nav.dashboard")} end />
+                <NavItem to="/matches" icon={Swords} label={t("nav.matches")} />
+                <NavItem to="/tournaments" icon={Trophy} label={t("nav.tournaments")} />
+                <NavItem to="/lan" icon={Network} label={t("nav.lan")} />
+                <NavItem to="/rank" icon={Medal} label={t("nav.rank")} />
+                {canOperate && <NavItem to="/broadcast" icon={Megaphone} label={t("nav.broadcast")} />}
+                <NavItem to="/messages" icon={MessageSquareText} label={t("nav.messages")} />
+                <NavItem to="/schedules" icon={CalendarClock} label={t("nav.schedules")} />
+                <NavItem to="/presets" icon={SlidersHorizontal} label={t("nav.presets")} />
+                <NavItem to="/chat" icon={MessagesSquare} label={t("nav.chat")} />
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
           {isAdmin && (
             <SidebarGroup>
-              <SidebarGroupLabel>Admin</SidebarGroupLabel>
+              <SidebarGroupLabel>{t("nav.admin")}</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  <NavItem to="/agents" icon={HardDrive} label="Server manager" />
-                  <NavItem to="/audit" icon={ScrollText} label="Audit log" />
-                  <NavItem to="/users" icon={Users} label="Users" />
-                  <NavItem to="/settings" icon={Settings} label="Settings" />
+                  <NavItem to="/agents" icon={HardDrive} label={t("nav.agents")} />
+                  <NavItem to="/audit" icon={ScrollText} label={t("nav.audit")} />
+                  <NavItem to="/users" icon={Users} label={t("nav.users")} />
+                  <NavItem to="/settings" icon={Settings} label={t("nav.settings")} />
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
@@ -152,10 +155,10 @@ export function AppLayout() {
               <SidebarMenu>
                 {PLANNED.map((p) => (
                   <SidebarMenuItem key={p.label}>
-                    <SidebarMenuButton asChild tooltip={`${p.label} (phase ${p.phase})`} className="text-muted-foreground">
+                    <SidebarMenuButton asChild tooltip={t("nav.plannedTooltip", { label: t(p.label), phase: p.phase })} className="text-muted-foreground">
                       <Link to="/roadmap">
                         <p.icon />
-                        <span>{p.label}</span>
+                        <span>{t(p.label)}</span>
                       </Link>
                     </SidebarMenuButton>
                     <SidebarMenuBadge>
@@ -163,7 +166,7 @@ export function AppLayout() {
                     </SidebarMenuBadge>
                   </SidebarMenuItem>
                 ))}
-                <NavItem to="/roadmap" icon={MapIcon} label="Roadmap" />
+                <NavItem to="/roadmap" icon={MapIcon} label={t("nav.roadmap")} />
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -172,15 +175,16 @@ export function AppLayout() {
           <div className="flex items-center gap-2 px-2 py-1 group-data-[collapsible=icon]:hidden">
             <div className="grid flex-1 leading-tight">
               <span className="truncate text-sm font-medium">{auth?.user?.username}</span>
-              <span className="text-xs capitalize text-muted-foreground">{auth?.user?.role}</span>
+              <span className="text-xs text-muted-foreground">{auth?.user?.role && t(`roles.${auth.user.role}`)}</span>
             </div>
+            <LangSwitcher />
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon-sm" onClick={logout} aria-label="Sign out">
+                <Button variant="ghost" size="icon-sm" onClick={logout} aria-label={t("nav.signOut")}>
                   <LogOut />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Sign out</TooltipContent>
+              <TooltipContent>{t("nav.signOut")}</TooltipContent>
             </Tooltip>
           </div>
         </SidebarFooter>
@@ -192,7 +196,7 @@ export function AppLayout() {
           <div className="flex-1" />
           <Badge variant="outline" className="gap-1.5">
             <span className={cn("size-1.5 rounded-full", live ? "bg-emerald-500" : "bg-amber-500 animate-pulse")} />
-            {live ? "Live" : "Reconnecting"}
+            {live ? t("nav.live") : t("nav.reconnecting")}
           </Badge>
         </header>
         <main className="flex-1 p-4 md:p-6">
