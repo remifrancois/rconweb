@@ -1,0 +1,30 @@
+# docker compose up -d   →   http://127.0.0.1:8742
+#
+# Ports are published on 127.0.0.1 only: the panel holds the RCON passwords of all your servers.
+# From another machine, use an SSH tunnel:  ssh -L 8742:127.0.0.1:8742 you@docker-host
+#
+# Game servers on OTHER machines must reach the log receiver (8743). Only then, publish 8743 on
+# the Docker host's LAN IP instead of 127.0.0.1 (e.g. "192.168.1.10:8743:8743/udp") and set
+# LOG_PUBLIC_ADDRESS to that IP. Never publish 8742 or 8743 to the internet.
+services:
+  rcon:
+    build: .
+    image: rcon-admin
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8742:8742"
+      - "127.0.0.1:8743:8743/tcp"
+      - "127.0.0.1:8743:8743/udp"
+    environment:
+      # Address the game servers send their logs to (the Docker host as they see it).
+      LOG_PUBLIC_ADDRESS: ${LOG_PUBLIC_ADDRESS:-127.0.0.1}
+      POLL_INTERVAL: ${POLL_INTERVAL:-10}
+      STEAM_API_KEY: ${STEAM_API_KEY:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      # Extra Host header names, e.g. "rcon" when Prometheus scrapes http://rcon:8742/metrics.
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+    volumes:
+      - rcon-data:/data
+
+volumes:
+  rcon-data:
