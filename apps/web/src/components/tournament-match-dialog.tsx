@@ -13,13 +13,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { api } from "@/lib/api";
 import { useCan, useServers } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
+import { matchLabel } from "@/lib/i18n-data";
 
 export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentRecord; match: TournamentMatch | null; onClose: () => void }) {
   const qc = useQueryClient();
   const canOperate = useCan("operator");
   const isAdmin = useCan("admin");
   const { data: servers = [] } = useServers();
-  const teamName = (id: string | null) => t.teams.find((x) => x.id === id)?.name ?? "TBD";
+  const { t: tr, tx } = useT();
+  const teamName = (id: string | null) => t.teams.find((x) => x.id === id)?.name ?? tr("bracket.tbd");
   const refresh = (r: TournamentRecord) => qc.setQueryData(["tournament", t.id], r);
   const err = (e: unknown) => toast.error((e as Error).message);
 
@@ -49,13 +52,13 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
   const launch = useMutation({
     mutationFn: () => api.launch(t.id, m!.id, opts()),
     onSuccess: (r) => {
-      toast.success(`Game started on ${servers.find((s) => s.id === r.plan.serverId)?.name ?? "server"}: ${r.plan.map}. Players type !ready`);
+      toast.success(tr("tmatch.started", { server: servers.find((s) => s.id === r.plan.serverId)?.name ?? tr("tmatch.serverFallback"), map: r.plan.map }));
       void qc.invalidateQueries({ queryKey: ["tournament", t.id] });
       setPlan(null);
     },
     onError: err,
   });
-  const record = useMutation({ mutationFn: () => api.mapResult(t.id, m!.id, score), onSuccess: (r) => (refresh(r), toast.success("Map result saved")), onError: err });
+  const record = useMutation({ mutationFn: () => api.mapResult(t.id, m!.id, score), onSuccess: (r) => (refresh(r), toast.success(tr("tmatch.resultSaved"))), onError: err });
 
   if (!m) return null;
   const [s1, s2] = m.slots;
@@ -69,10 +72,10 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            {m.label} <Badge variant={m.status === "live" ? "default" : "outline"}>{m.status}</Badge> <Badge variant="secondary">BO{m.bestOf}</Badge>
+            {matchLabel(tx, m.label)} <Badge variant={m.status === "live" ? "default" : "outline"}>{tr(`tmatch.status.${m.status}`)}</Badge> <Badge variant="secondary">BO{m.bestOf}</Badge>
           </DialogTitle>
           <DialogDescription>
-            {server ? `Server: ${server.name}` : "No server yet"} · {t.name}
+            {server ? tr("tmatch.server", { name: server.name }) : tr("tmatch.noServer")} · {t.name}
           </DialogDescription>
         </DialogHeader>
 
@@ -93,24 +96,24 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
           )}
         </div>
 
-        {m.status === "pending" && <p className="text-sm text-muted-foreground">Waiting for the previous matches to finish.</p>}
+        {m.status === "pending" && <p className="text-sm text-muted-foreground">{tr("tmatch.waiting")}</p>}
 
         {(m.status === "ready" || m.status === "live") && (
           <>
             {/* ---------------------------------------------------------- veto */}
             <section className="grid gap-2">
-              <h3 className="text-sm font-medium">1. Map veto</h3>
+              <h3 className="text-sm font-medium">{tr("tmatch.vetoTitle")}</h3>
               {!m.veto ? (
                 <div className="flex flex-wrap items-end gap-2">
                   <Button variant="secondary" disabled={!canOperate || m.status !== "ready" || vetoStart.isPending} onClick={() => vetoStart.mutate()}>
-                    Start veto
+                    {tr("tmatch.startVeto")}
                   </Button>
                   {m.bestOf === 1 && (
                     <>
-                      <span className="text-xs text-muted-foreground">or pick the map:</span>
+                      <span className="text-xs text-muted-foreground">{tr("tmatch.orPick")}</span>
                       <Select value={bo1Map} onValueChange={setBo1Map}>
                         <SelectTrigger className="w-44">
-                          <SelectValue placeholder="Map" />
+                          <SelectValue placeholder={tr("servers.map")} />
                         </SelectTrigger>
                         <SelectContent>
                           {t.options.mapPool.map((x) => (
@@ -127,7 +130,7 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
                 <>
                   {step && (
                     <p className="text-sm">
-                      <span className="font-semibold">{teamName(m.slots[step.team ?? 0].teamId)}</span> {step.action === "ban" ? "bans" : "picks"} a map:
+                      <span className="font-semibold">{teamName(m.slots[step.team ?? 0].teamId)}</span> {step.action === "ban" ? tr("tmatch.bans") : tr("tmatch.picks")}
                     </p>
                   )}
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -147,7 +150,7 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
                           )}
                         >
                           <span className="text-[10px] uppercase text-muted-foreground">
-                            {d ? `${d.action}${d.team !== null ? ` · ${teamName(m.slots[d.team].teamId)}` : ""}` : ""}
+                            {d ? `${tr(`tmatch.veto.${d.action}`)}${d.team !== null ? ` · ${teamName(m.slots[d.team].teamId)}` : ""}` : ""}
                           </span>
                           <span className="font-medium">{map}</span>
                         </button>
@@ -156,7 +159,7 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
                   </div>
                   {vetoDone && (
                     <p className="flex items-center gap-1.5 text-sm text-emerald-400">
-                      <Check className="size-4" /> Maps: {vetoMaps(m.veto).join(", ")}
+                      <Check className="size-4" /> {tr("tmatch.maps", { maps: vetoMaps(m.veto).join(", ") })}
                     </p>
                   )}
                 </>
@@ -165,46 +168,46 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
 
             {/* ---------------------------------------------------------- start game */}
             <section className="grid gap-2">
-              <h3 className="text-sm font-medium">2. Start {nextMap ? `map ${m.maps.length + 1}: ${nextMap}` : "the game"}</h3>
+              <h3 className="text-sm font-medium">{nextMap ? tr("tmatch.startMap", { n: m.maps.length + 1, map: nextMap }) : tr("tmatch.startGame")}</h3>
               <div className="flex flex-wrap items-end gap-2">
                 <div className="grid gap-1.5">
-                  <Label className="text-xs">Server</Label>
+                  <Label className="text-xs">{tr("overview.server")}</Label>
                   <Select value={serverId} onValueChange={(v) => (setServerId(v), setPlan(null))}>
                     <SelectTrigger className="w-56">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="auto">First free server in the pool</SelectItem>
+                      <SelectItem value="auto">{tr("tmatch.firstFree")}</SelectItem>
                       {servers
                         .filter((s) => s.game === t.game && t.settings.serverIds.includes(s.id))
                         .map((s) => (
                           <SelectItem key={s.id} value={String(s.id)}>
-                            {s.name} {s.status?.online ? "" : "(offline)"}
+                            {s.name} {s.status?.online ? "" : tr("tmatch.offline")}
                           </SelectItem>
                         ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <Button variant="outline" disabled={!canOperate || !nextMap || preview.isPending} onClick={() => preview.mutate()}>
-                  {preview.isPending ? <Loader2 className="animate-spin" /> : <Eye />} Preview RCON workflow
+                  {preview.isPending ? <Loader2 className="animate-spin" /> : <Eye />} {tr("tmatch.preview")}
                 </Button>
                 <Button disabled={!canOperate || !nextMap || launch.isPending} onClick={() => launch.mutate()}>
-                  {launch.isPending ? <Loader2 className="animate-spin" /> : <Rocket />} Start this game
+                  {launch.isPending ? <Loader2 className="animate-spin" /> : <Rocket />} {tr("tmatch.launch")}
                 </Button>
               </div>
-              {!nextMap && <p className="text-xs text-muted-foreground">Finish the veto{m.bestOf === 1 ? " or pick a map" : ""} first.</p>}
+              {!nextMap && <p className="text-xs text-muted-foreground">{m.bestOf === 1 ? tr("tmatch.finishVetoOrPick") : tr("tmatch.finishVeto")}</p>}
               {plan && <PlanView plan={plan} serverName={servers.find((s) => s.id === plan.serverId)?.name ?? `#${plan.serverId}`} />}
             </section>
 
             {/* ---------------------------------------------------------- result */}
             <section className="grid gap-2">
-              <h3 className="text-sm font-medium">3. Result</h3>
+              <h3 className="text-sm font-medium">{tr("tmatch.resultTitle")}</h3>
               <p className="text-xs text-muted-foreground">
-                With live logs on, the score is recorded when the game ends and the next map starts by itself{t.settings.autoAdvance ? "" : " (auto next map is off)"}. Enter it by hand otherwise.
+                {t.settings.autoAdvance ? tr("tmatch.resultHelp") : tr("tmatch.resultHelpNoAuto")}
               </p>
               <div className="flex flex-wrap items-end gap-2">
                 <div className="grid gap-1.5">
-                  <Label className="text-xs">Map</Label>
+                  <Label className="text-xs">{tr("servers.map")}</Label>
                   <Input className="w-36" value={score.map} onChange={(e) => setScore({ ...score, map: e.target.value })} />
                 </div>
                 <div className="grid gap-1.5">
@@ -216,7 +219,7 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
                   <Input className="w-20" type="number" min={0} value={score.score2} onChange={(e) => setScore({ ...score, score2: Number(e.target.value) })} />
                 </div>
                 <Button variant="secondary" disabled={!canOperate || !score.map || record.isPending} onClick={() => record.mutate()}>
-                  <Save /> Save map result
+                  <Save /> {tr("tmatch.saveResult")}
                 </Button>
               </div>
             </section>
@@ -232,10 +235,12 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
 }
 
 function PlanView({ plan, serverName }: { plan: LaunchPlan; serverName: string }) {
+  const { t } = useT();
   return (
     <div className="grid gap-2 rounded-xl border bg-zinc-950 p-3">
       <div className="flex items-center gap-2 text-sm text-zinc-300">
-        <Play className="size-4 text-emerald-400" /> On <span className="font-semibold text-zinc-100">{serverName}</span>, map {plan.mapIndex + 1}: {plan.map}
+        <Play className="size-4 text-emerald-400" /> {t("tmatch.planOn")} <span className="font-semibold text-zinc-100">{serverName}</span>
+        {t("tmatch.planMap", { n: plan.mapIndex + 1, map: plan.map })}
       </div>
       {plan.warnings.map((w) => (
         <Alert key={w} className="border-amber-500/30 bg-amber-500/5 py-2">
@@ -260,6 +265,7 @@ function PlanView({ plan, serverName }: { plan: LaunchPlan; serverName: string }
 function ForfeitOrFix({ t, match, onSaved }: { t: TournamentRecord; match: TournamentMatch; onSaved: (r: TournamentRecord) => void }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState(match.maps.map((x) => ({ ...x })));
+  const { t: tr } = useT();
   const fix = useMutation({
     mutationFn: () =>
       api.seriesResult(
@@ -269,7 +275,7 @@ function ForfeitOrFix({ t, match, onSaved }: { t: TournamentRecord; match: Tourn
       ),
     onSuccess: (r) => {
       onSaved(r);
-      toast.success("Result corrected");
+      toast.success(tr("tmatch.corrected"));
       setOpen(false);
     },
     onError: (e) => toast.error((e as Error).message),
@@ -277,7 +283,7 @@ function ForfeitOrFix({ t, match, onSaved }: { t: TournamentRecord; match: Tourn
   if (!open)
     return (
       <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setOpen(true)}>
-        <Ban /> Correct the result
+        <Ban /> {tr("tmatch.correct")}
       </Button>
     );
   return (
@@ -291,13 +297,13 @@ function ForfeitOrFix({ t, match, onSaved }: { t: TournamentRecord; match: Tourn
       ))}
       <div className="flex gap-2">
         <Button size="sm" variant="outline" onClick={() => setRows([...rows, { map: "forfeit", score1: 0, score2: 0, winnerId: null }])}>
-          Add map
+          {tr("tmatch.addMap")}
         </Button>
         <Button size="sm" onClick={() => fix.mutate()} disabled={fix.isPending}>
-          Save correction
+          {tr("tmatch.saveCorrection")}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">Only allowed while the next matches haven't started.</p>
+      <p className="text-xs text-muted-foreground">{tr("tmatch.correctHelp")}</p>
     </div>
   );
 }
