@@ -199,7 +199,7 @@ export function ServerPage() {
           <PlayersPanel server={server} />
         </TabsContent>
         <TabsContent value="actions" className="mt-3">
-          <ActionsPanel serverId={server.id} game={server.game} />
+          <ActionsPanel serverId={server.id} game={server.game} plugin={server.adminPlugin} />
         </TabsContent>
         <TabsContent value="maps" className="mt-3">
           <MapsPanel serverId={server.id} game={server.game} currentMap={info?.map} />

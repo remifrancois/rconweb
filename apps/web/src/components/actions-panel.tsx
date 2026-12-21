@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bot, Gamepad2, Loader2, Map as MapIcon, Play, Settings2, Swords } from "lucide-react";
-import { GAMES, type ActionCategory, type GameId, type QuickAction } from "@rcon/shared";
+import { Bot, Gamepad2, Loader2, Map as MapIcon, Play, Puzzle, Settings2, Swords } from "lucide-react";
+import { GAMES, actionAvailable, type ActionCategory, type AdminPlugin, type GameId, type QuickAction } from "@rcon/shared";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,11 +27,12 @@ const CATEGORIES: { id: ActionCategory; label: string; icon: typeof Bot }[] = [
   { id: "mode", label: "Game mode", icon: Gamepad2 },
   { id: "map", label: "Map", icon: MapIcon },
   { id: "server", label: "Server", icon: Settings2 },
+  { id: "plugins", label: "Plugins", icon: Puzzle },
 ];
 
-export function ActionsPanel({ serverId, game }: { serverId: number; game: GameId }) {
+export function ActionsPanel({ serverId, game, plugin }: { serverId: number; game: GameId; plugin: AdminPlugin }) {
   const { data: meta } = useMeta();
-  const actions = (meta?.quickActions ?? []).filter((a) => a.commands[game]);
+  const actions = (meta?.quickActions ?? []).filter((a) => actionAvailable(a, game, plugin));
 
   return (
     <div className="grid gap-6">

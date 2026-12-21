@@ -1,3 +1,5 @@
+import type { Tournament, TournamentFormat, TournamentOptions, TournamentTeam } from "./tournament/types.js";
+
 export type GameId = "cs16" | "css" | "cs2";
 
 /** Admin plugin installed on the server. Decides which kick/ban/mute commands are used. */
@@ -142,7 +144,9 @@ export type WsEvent =
   | { type: "servers-changed" }
   | { type: "log"; line: LogLine }
   | { type: "live"; state: LiveState }
-  | { type: "match"; match: MatchState | null; serverId: number };
+  | { type: "match"; match: MatchState | null; serverId: number }
+  | { type: "tournament"; id: number }
+  | { type: "lan"; id: number };
 
 // ---------------------------------------------------------------- phase 2
 
@@ -224,6 +228,12 @@ export interface MatchSettings {
   knife: boolean;
   /** Server join password for the match. Empty = unchanged. */
   password?: string;
+  /** Sent before the map change (e.g. tv_enable 1, which needs a map load on CS2). Validated by the caller. */
+  preCommands?: string[];
+  /** Sent after the config (e.g. hostname, tv_record). Validated by the caller. */
+  postCommands?: string[];
+  /** Set when the match is one map of a tournament series. */
+  tournament?: { id: number; matchId: string; mapIndex: number; /** Which series slot is team1 (starts CT). */ team1Slot: 0 | 1 };
 }
 
 export interface MatchState {
@@ -243,6 +253,8 @@ export interface MatchState {
   unpauseVotes: ("CT" | "TERRORIST")[];
   startedAt: string;
   endedAt: string | null;
+  /** "game" = the server reported the end (game over / win limit), "admin" = ended from the panel. */
+  endedBy?: "game" | "admin";
 }
 
 export interface PresetRecord {
@@ -299,4 +311,87 @@ export interface Integrations {
   logReceiver: { udp: string; http: string; publicAddress: string };
   steam: boolean;
   geoip: boolean;
+}
+
+// ---------------------------------------------------------------- phase 3
+
+export interface TournamentSettings {
+  presetId: string;
+  /** CS2 knife round on BO1 maps and on the decider map. */
+  knife: boolean;
+  /** Servers the tournament may use. */
+  serverIds: number[];
+  password: string;
+  /** Record GOTV / SourceTV demos (CS2 and CSS). */
+  record: boolean;
+  /** Launch the next map of a series on the same server when a map ends. */
+  autoAdvance: boolean;
+  /** Players per team who must type !ready. */
+  playersPerTeam: number;
+}
+
+export interface TournamentRecord {
+  id: number;
+  name: string;
+  game: GameId;
+  status: "draft" | "running" | "finished";
+  format: TournamentFormat;
+  teams: TournamentTeam[];
+  options: TournamentOptions;
+  settings: TournamentSettings;
+  /** Bracket, once started. */
+  data: Tournament | null;
+  lanEventId: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The RCON workflow the panel will run to start one game of a tournament series. */
+export interface LaunchPlan {
+  serverId: number;
+  map: string;
+  mapIndex: number;
+  /** Ordered steps with the exact commands, for preview. */
+  steps: { label: string; commands: string[] }[];
+  warnings: string[];
+}
+
+export interface LanEvent {
+  id: number;
+  name: string;
+  venue: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  notes: string;
+  serverIds: number[];
+  createdAt: string;
+}
+
+export interface LanPlayer {
+  id: number;
+  eventId: number;
+  name: string;
+  steamId: string | null;
+  team: string;
+  seat: string;
+  checkedInAt: string | null;
+}
+
+export interface AgentRecord {
+  id: string;
+  name: string;
+  url: string;
+  createdAt: string;
+}
+
+export type WebhookEvent = "match-start" | "match-end" | "series-end" | "tournament-end" | "ban" | "server-down" | "server-up";
+
+export interface Webhook {
+  id: number;
+  name: string;
+  kind: "discord" | "json";
+  /** Only the host is returned; the full URL holds a secret token. */
+  urlHost: string;
+  events: WebhookEvent[];
+  enabled: boolean;
 }

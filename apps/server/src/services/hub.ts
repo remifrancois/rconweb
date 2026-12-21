@@ -47,6 +47,8 @@ export class ServerHub {
   private polling = false;
   /** Servers whose last RCON attempt failed authentication. Automatic jobs skip them. */
   private authFailed = new Set<number>();
+  /** Counters for /metrics. */
+  readonly stats = { commands: 0, commandErrors: 0 };
 
   constructor(
     private readonly servers: ServerRepo,
@@ -154,6 +156,7 @@ export class ServerHub {
 
   async exec(server: ServerConfig, command: string): Promise<CommandResult> {
     const started = performance.now();
+    this.stats.commands++;
     try {
       const client = this.clientFor(server);
       const output = await client.exec(command);
@@ -161,6 +164,7 @@ export class ServerHub {
       return { serverId: server.id, ok: true, command, output, durationMs: Math.round(performance.now() - started) };
     } catch (e) {
       const err = e as Error;
+      this.stats.commandErrors++;
       if (/authentication failed|banned from RCON/i.test(err.message)) this.authFailed.add(server.id);
       // A broken link is rebuilt on the next call.
       this.pool.get(server.id)?.client.close();

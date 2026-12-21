@@ -21,6 +21,8 @@ export class LiveTracker {
   private states = new Map<number, LiveState>();
   private emitTimers = new Map<number, NodeJS.Timeout>();
   private listeners: ((serverId: number, event: LogEvent, line: LogLine) => void)[] = [];
+  /** Lines received per server, for /metrics. */
+  readonly lineCount = new Map<number, number>();
 
   constructor(
     private readonly chat: ChatRepo,
@@ -54,6 +56,7 @@ export class LiveTracker {
     const event = parseLogBody(body);
     const line: LogLine = { serverId, ts, raw: body.slice(0, 1000), event };
     const s = this.get(serverId, true);
+    this.lineCount.set(serverId, (this.lineCount.get(serverId) ?? 0) + 1);
     s.logsEnabled = true;
     s.lastLogAt = ts;
     this.emit({ type: "log", line });

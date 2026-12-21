@@ -92,6 +92,57 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX matches_server ON matches(server_id, id);
   `,
+  `
+  CREATE TABLE lan_events (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    venue TEXT NOT NULL DEFAULT '',
+    starts_at TEXT,
+    ends_at TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    server_ids TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE TABLE lan_players (
+    id INTEGER PRIMARY KEY,
+    event_id INTEGER NOT NULL REFERENCES lan_events(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    steam_id TEXT,
+    team TEXT NOT NULL DEFAULT '',
+    seat TEXT NOT NULL DEFAULT '',
+    checked_in_at TEXT
+  );
+  CREATE INDEX lan_players_event ON lan_players(event_id);
+  CREATE TABLE tournaments (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    game TEXT NOT NULL CHECK (game IN ('cs16','css','cs2')),
+    status TEXT NOT NULL DEFAULT 'draft',
+    format TEXT NOT NULL,
+    teams TEXT NOT NULL DEFAULT '[]',
+    options TEXT NOT NULL,
+    settings TEXT NOT NULL,
+    data TEXT,
+    lan_event_id INTEGER REFERENCES lan_events(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE TABLE agents (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    url TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE TABLE webhooks (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('discord','json')),
+    url_enc TEXT NOT NULL,
+    url_host TEXT NOT NULL,
+    events TEXT NOT NULL DEFAULT '[]',
+    enabled INTEGER NOT NULL DEFAULT 1
+  );
+  `,
 ];
 
 export function openDb(dataDir: string): DB {
