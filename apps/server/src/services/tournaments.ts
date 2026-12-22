@@ -52,7 +52,7 @@ export interface TournamentDeps {
   log?: (msg: string) => void;
 }
 
-const demoName = (t: TournamentRecord, m: TournamentMatch, mapIndex: number, map: string) =>
+export const demoName = (t: TournamentRecord, m: TournamentMatch, mapIndex: number, map: string) =>
   `t${t.id}_${m.id}_m${mapIndex + 1}_${map}`.replace(/[^A-Za-z0-9_\-]/g, "_").slice(0, 80);
 
 /**
