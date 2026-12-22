@@ -27,7 +27,8 @@ export const config = {
   // Loopback by default: the panel holds RCON passwords for every server.
   host: process.env.HOST || "127.0.0.1",
   port: int("PORT", 8742, 1, 65535),
-  dataDir: path.resolve(repoRoot, process.env.DATA_DIR || "data"),
+  // DEMO_BYPASS gets its own folder so the throwaway "demo" admin never lands in the real database.
+  dataDir: path.resolve(repoRoot, process.env.DATA_DIR || (process.env.DEMO_BYPASS === "1" ? "data-bypass" : "data")),
   secretKeyHex: process.env.RCON_SECRET_KEY || null,
   pollIntervalSec: int("POLL_INTERVAL", 10, 2, 3600),
   webDist: path.resolve(repoRoot, "apps/web/dist"),

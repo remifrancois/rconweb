@@ -25,7 +25,7 @@ A modern web panel to control **Counter-Strike 1.6**, **Counter-Strike: Source**
 
 ## Requirements
 
-- Node.js 22.13 or newer (uses the built-in `node:sqlite`)
+- Node.js 22.13 or newer (uses the built-in `node:sqlite`; CI tests 22.13 and 24, the Docker image runs 24)
 - pnpm 10
 
 ## Quick start
@@ -171,4 +171,6 @@ MIT
 
 ## Local demo bypass
 
-`DEMO_BYPASS=1 pnpm start` skips the first-admin setup: it creates an admin `demo` (random password) when the panel has no user, and shows the "Enter demo mode" button on the login page. The server refuses to start with this flag unless `HOST` is loopback. Do not use it on a shared or public panel.
+`DEMO_BYPASS=1 pnpm start` skips the first-admin setup: it uses its own data folder (`data-bypass/`, never your real `data/`), creates an admin `demo` (random password) when that folder has no user, and shows the "Enter demo mode" button on the login page. The server refuses to start with this flag unless `HOST` is loopback. Do not use it on a shared or public panel.
+
+Map pictures: see [docs/CREDITS.md](docs/CREDITS.md).

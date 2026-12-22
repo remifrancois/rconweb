@@ -26,6 +26,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm --filter @rcon/web build:demo
 
   audit:
     runs-on: ubuntu-latest

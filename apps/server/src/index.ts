@@ -3,6 +3,7 @@ import { buildApp } from "./app.js";
 import { config } from "./lib/config.js";
 import { loadKey, SecretBox } from "./lib/crypto.js";
 import { openDb } from "./lib/db.js";
+import { assertDemoBypassAllowed } from "./lib/loopback.js";
 
 fs.mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
 
@@ -27,8 +28,10 @@ if (!loopback.includes(config.logHost) && config.logHost !== "::1" && config.log
 }
 
 const demoBypass = process.env.DEMO_BYPASS === "1";
-if (demoBypass && !loopback.includes(config.host) && config.host !== "::1") {
-  console.error("DEMO_BYPASS=1 is only allowed when HOST is loopback (127.0.0.1). Refusing to start.");
+try {
+  assertDemoBypassAllowed(demoBypass, config.host);
+} catch (e) {
+  console.error((e as Error).message);
   process.exit(1);
 }
 
