@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, Loader2, SlidersHorizontal } from "lucide-react";
+import { Loader2, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { cvarsFor, type GameId, type QuickCvar } from "@rcon/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,23 +19,22 @@ const truthy = (v: string | undefined) => v === "1" || v === "true";
 export function QuickSettings({ serverId, game }: { serverId: number; game: GameId }) {
   const { t } = useT();
   const canOperate = useCan("operator");
-  const [values, setValues] = useState<Record<string, string>>({});
+  const qc = useQueryClient();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const cvars = cvarsFor(game);
 
-  const read = useMutation({
-    mutationFn: () => api.cvars(serverId),
-    onSuccess: (r) => {
-      setValues(r.values);
-      setDrafts({});
-    },
-    onError: (e) => toast.error((e as Error).message),
-  });
+  // Current values are read from the server as soon as the card opens (the route needs operator).
+  const read = useQuery({ queryKey: ["cvars", serverId], queryFn: () => api.cvars(serverId), enabled: canOperate, staleTime: 30_000 });
+  const values: Record<string, string> = read.data?.values ?? {};
+  const reload = () => {
+    setDrafts({});
+    void read.refetch().then((r) => r.error && toast.error(r.error.message));
+  };
   const set = useMutation({
     mutationFn: (v: { name: string; value: number | boolean }) => api.setCvar(serverId, v.name, v.value),
     onSuccess: (r) => {
       if (!r.ok) return toast.error(r.error ?? "RCON");
-      setValues((x) => ({ ...x, [r.name]: r.value }));
+      qc.setQueryData<{ values: Record<string, string> }>(["cvars", serverId], (old) => ({ values: { ...(old?.values ?? {}), [r.name]: r.value } }));
       setDrafts((x) => {
         const n = { ...x };
         delete n[r.name];
@@ -56,8 +55,8 @@ export function QuickSettings({ serverId, game }: { serverId: number; game: Game
             </CardTitle>
             <CardDescription>{t("qs.description")}</CardDescription>
           </div>
-          <Button variant="outline" size="sm" disabled={!canOperate || read.isPending} onClick={() => read.mutate()}>
-            {read.isPending ? <Loader2 className="animate-spin" /> : <Download />} {t("qs.read")}
+          <Button variant="outline" size="sm" disabled={!canOperate || read.isFetching} onClick={reload}>
+            {read.isFetching ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("qs.read")}
           </Button>
         </div>
       </CardHeader>
@@ -80,7 +79,7 @@ export function QuickSettings({ serverId, game }: { serverId: number; game: Game
                           <div className="text-xs text-muted-foreground">{t(`qs.cvar.${c.name}` as TKey)}</div>
                         </div>
                         <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs" title={t("qs.current")}>
-                          {current ?? t("qs.unknown")}
+                          {current ?? (read.isFetching ? "…" : t("qs.unknown"))}
                         </span>
                       </div>
                       {c.type === "bool" ? (

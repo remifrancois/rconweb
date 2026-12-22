@@ -106,7 +106,7 @@ export function ServerPage() {
           <ActionsPanel serverId={server.id} game={server.game} plugin={server.adminPlugin} />
         </TabsContent>
         <TabsContent value="maps" className="mt-3">
-          <MapsPanel serverId={server.id} game={server.game} currentMap={info?.map} />
+          <MapsPanel serverId={server.id} serverName={server.name} game={server.game} currentMap={info?.map} />
         </TabsContent>
       </Tabs>
       <p className="text-center text-xs text-muted-foreground">{game.name} · RCON {game.rconProtocol === "goldsrc-udp" ? "GoldSrc UDP" : "Source TCP"}</p>
