@@ -91,8 +91,9 @@ players : 3 humans, 1 bots (24 max)
       listid: "ID filter list: 1 entry\n1 [U:1:666] : permanent\n",
       "meta list": "Listing 2 plugins:\n  [01] SourceMod (1.12.0.7110) by AlliedModders LLC\n  [02] Stripper:Source (1.2.2) by BAILOPAN\n",
       "meta version": "Metamod:Source version 1.11.0-dev+1155\nBuild ID: 1155:ea3e4b0b\n",
+      sm_who: "[SM] Listing players:\n  1. kennyS     (Not logged in)\n  2. shox       (Not logged in)\n  3. NBK-       (Not logged in)\n  4. Bot Kurt   (Not logged in)\n",
     },
-    onCommand: (c) => cssCvars(c) ?? (c in { status: 1, "sm plugins list": 1, listid: 1, "meta list": 1, "meta version": 1 } ? undefined : ""),
+    onCommand: (c) => cssCvars(c) ?? (c in { status: 1, "sm plugins list": 1, listid: 1, "meta list": 1, "meta version": 1, sm_who: 1 } ? undefined : ""),
   });
   const cssA2s = await fakeUdpServer({ port: PORTS.css, infoFormat: "source" });
   const cs16 = await fakeUdpServer({
@@ -124,6 +125,14 @@ players :  2 active (32 max)
       ].join("\n"),
       "amxx modules": "Currently loaded modules:\n      name                    version     author              status\n [  1] CStrike                 1.10.0.5467  AMXX Dev Team       running\n [  2] Fun                     1.10.0.5467  AMXX Dev Team       running\n2 modules, 2 correct\n",
       "amxx version": "AMX Mod X 1.10.0.5467 (http://www.amxmodx.org)\nCompiled: Dec  3 2021 15:54:56\n",
+      amx_who: [
+        "Clients on server:",
+        " #  nick                 authid                userid imm res access",
+        " 1  f0rest               STEAM_0:1:12345       7      no  no  z",
+        " 2  GeT_RiGhT            STEAM_0:0:6789        8      no  no  z",
+        "Total 2",
+        "",
+      ].join("\n"),
       "meta list": [
         "Currently loaded plugins:",
         "      description      stat pend  file                vers      src  load  unload",
