@@ -28,6 +28,8 @@ const CSS_WIKI = {
   de_dust: "CSS_De_dust.jpg", de_dust2: "CSS_Dust2_Middle.jpg", de_inferno: "CSS_Inferno_Middle.jpg", cs_italy: "CSS_Italy_CT_spawn.jpg",
   cs_militia: "CSS_Militia_front_yard.jpg", de_cbble: "Css_cbble_big.jpg", de_chateau: "Css_chateau_big.jpg", cs_compound: "Css_compound_big.jpg",
   cs_havana: "Css_havana_big.jpg", de_piranesi: "Css_piranesi_big.jpg", de_port: "Css_port_big.jpg", de_prodigy: "Css_prodigy_big.jpg", de_tides: "Css_tides_big.jpg",
+  de_aztec: "De_aztec_css.jpg", de_nuke: "Nuke_bombsite_a_css.jpg", de_train: "De_train_css_first_person_view.png",
+  cs_office: "Cs_office_css_first_person_view.png", cs_assault: "Cs_assault_css_first_person_view.png",
 };
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "maps-"));

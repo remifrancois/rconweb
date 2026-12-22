@@ -9,11 +9,15 @@ export function cleanMapName(raw: string): string {
   return raw.split("/").pop()!.replace(/\.bsp$/i, "").toLowerCase();
 }
 
+/** When a game has no picture of a map, borrow the closest game's (e.g. de_mirage on a CS:S server). */
+const FALLBACK: Record<GameId, GameId[]> = { cs16: ["css", "cs2"], css: ["cs2", "cs16"], cs2: ["css", "cs16"] };
+
 /** Preview image URL for a map, or null when we have none. Images live in public/maps/<game>/. */
 export function mapImage(game: GameId, map: string | undefined | null): string | null {
   if (!map) return null;
   const n = cleanMapName(map);
-  return sets[game]?.has(n) ? `${import.meta.env.BASE_URL}maps/${game}/${n}.jpg` : null;
+  const from = [game, ...(FALLBACK[game] ?? [])].find((g) => sets[g]?.has(n));
+  return from ? `${import.meta.env.BASE_URL}maps/${from}/${n}.jpg` : null;
 }
 
 /** Every map we have a preview for, per game. */
