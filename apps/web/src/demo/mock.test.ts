@@ -31,7 +31,9 @@ describe("static demo mock API", () => {
 
   it("serves seeded servers, tournaments and rank", async () => {
     const servers = await mockRequest("GET", "/api/servers");
-    expect(servers.length).toBe(4);
+    // CS 1.6 / CSS / 2 x2 plus the other game modules (Quake III, Quake Live, UT99, UT2004, Minecraft).
+    expect(servers.length).toBe(9);
+    expect(new Set(servers.map((s: { game: string }) => s.game))).toEqual(new Set(["cs2", "css", "cs16", "q3a", "ql", "ut99", "ut2004", "minecraft"]));
     expect((await mockRequest("GET", `/api/servers/${servers[0].id}`)).id).toBe(servers[0].id);
     expect((await mockRequest("GET", "/api/tournaments")).length).toBeGreaterThan(0);
     const rank = await mockRequest("GET", "/api/rank?limit=3");
@@ -47,6 +49,13 @@ describe("static demo mock API", () => {
     expect((await mockRequest("GET", "/api/messages")).length).toBe(before);
     const cmd = await mockRequest("POST", "/api/servers/1/command", { command: "status" });
     expect(cmd.output).toMatch(/not sent/);
+  });
+
+  it("serves the LAN schedule, calls, registrations and screen", async () => {
+    expect((await mockRequest("GET", "/api/lan/1/schedule")).length).toBeGreaterThan(3);
+    expect((await mockRequest("GET", "/api/lan/1/calls")).length).toBeGreaterThan(0);
+    expect((await mockRequest("GET", "/api/lan/1/registrations")).length).toBeGreaterThan(0);
+    expect(await mockRequest("GET", "/api/lan/1/screen")).toBeTruthy();
   });
 
   it("answers unknown reads with a 404", async () => {
