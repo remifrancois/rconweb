@@ -27,7 +27,7 @@ createRoot(document.getElementById("root")!).render(
             <BrowserRouter>
               <App />
             </BrowserRouter>
-            <Toaster richColors position="bottom-right" />
+            <Toaster position="bottom-right" />
           </TooltipProvider>
         </QueryClientProvider>
       </ThemeProvider>

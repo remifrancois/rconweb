@@ -25,7 +25,7 @@ A modern web panel to control **Counter-Strike 1.6**, **Counter-Strike: Source**
 
 ## Requirements
 
-- Node.js 22.13 or newer (uses the built-in `node:sqlite`)
+- Node.js 22.13 or newer (uses the built-in `node:sqlite`; CI tests 22.13 and 24, the Docker image runs 24)
 - pnpm 10
 
 ## Quick start
@@ -168,3 +168,6 @@ Protocol references: [Valve Source RCON Protocol](https://developer.valvesoftwar
 ## License
 
 MIT
+
+
+Map pictures: see [docs/CREDITS.md](docs/CREDITS.md).

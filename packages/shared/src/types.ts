@@ -97,7 +97,32 @@ export interface PlayersResult {
   rconError?: string;
 }
 
-export type PlayerAction = "kick" | "ban" | "banip" | "mute" | "unmute" | "gag" | "ungag";
+export type PlayerAction =
+  | "kick"
+  | "ban"
+  | "banip"
+  | "mute"
+  | "unmute"
+  | "gag"
+  | "ungag"
+  | "silence"
+  | "unsilence"
+  | "slay"
+  | "slap"
+  | "burn"
+  | "beacon"
+  | "rename"
+  | "psay"
+  | "votekick"
+  | "voteban"
+  | "voteslay"
+  | "voteburn";
+
+/** Every player action, in the order the UI lists them. */
+export const PLAYER_ACTIONS: PlayerAction[] = [
+  "kick", "ban", "banip", "mute", "unmute", "gag", "ungag", "silence", "unsilence",
+  "slay", "slap", "burn", "beacon", "rename", "psay", "votekick", "voteban", "voteslay", "voteburn",
+];
 
 export interface PlayerActionInput {
   action: PlayerAction;
@@ -108,6 +133,14 @@ export interface PlayerActionInput {
   reason?: string;
   /** Ban/mute duration in minutes. 0 = permanent. */
   minutes?: number;
+  /** Slap damage (0-100). */
+  damage?: number;
+  /** Burn time in seconds. */
+  seconds?: number;
+  /** Private message text (psay). */
+  message?: string;
+  /** New player name (rename). */
+  newName?: string;
 }
 
 export interface CommandResult {

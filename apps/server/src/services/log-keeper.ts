@@ -1,0 +1,30 @@
+import type { ServerHub } from "./hub.js";
+import type { ServerRepo } from "./repos.js";
+import type { LogSettingsRepo } from "./repos2.js";
+import type { LiveTracker } from "./live.js";
+import type { LogReceiver } from "./log-receiver.js";
+
+export interface LogKeeperDeps {
+  servers: ServerRepo;
+  hub: ServerHub;
+  live: LiveTracker;
+  logSettings: LogSettingsRepo;
+  receiver: LogReceiver | null;
+}
+
+/** Re-points logs at the receiver when a server stopped sending them (e.g. after a server restart). */
+export function startLogKeeper(ctx: LogKeeperDeps, everyMs = 5 * 60_000): NodeJS.Timeout {
+  const t = setInterval(async () => {
+    if (!ctx.receiver) return;
+    for (const { id, secret } of ctx.logSettings.enabledServers()) {
+      const server = ctx.servers.get(id);
+      const status = ctx.hub.getStatus(id);
+      const last = ctx.live.get(id).lastLogAt;
+      if (!server?.hasPassword || !status?.online || ctx.hub.hasAuthFailure(id)) continue;
+      if (last && Date.now() - new Date(last).getTime() < everyMs) continue;
+      await ctx.hub.execScript(server, ctx.receiver.enableCommands(server, secret));
+    }
+  }, everyMs);
+  t.unref?.();
+  return t;
+}
