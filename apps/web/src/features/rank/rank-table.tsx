@@ -1,59 +1,18 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Crosshair, Search, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, Trophy } from "lucide-react";
 import type { PlayerStats } from "@rcon/shared";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
+import { kd, hs, hours } from "@/features/rank/rank-stats";
+import { PlayerDialog } from "@/features/rank/player-dialog";
 
 const PAGE = 25;
-export const kd = (p: Pick<PlayerStats, "kills" | "deaths">) => (p.kills / Math.max(1, p.deaths)).toFixed(2);
-export const hs = (p: Pick<PlayerStats, "kills" | "headshots">) => `${Math.round((p.headshots / Math.max(1, p.kills)) * 100)}%`;
-export const hours = (sec: number, lang = "en") =>
-  sec >= 3600 ? `${(sec / 3600).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} h` : `${Math.round(sec / 60)} min`;
-
-export function RankSummaryCards({ serverId }: { serverId: number }) {
-  const q = useQuery({ queryKey: ["rank-summary", serverId], queryFn: () => api.rankSummary(serverId), refetchInterval: 30_000 });
-  const s = q.data;
-  const { t } = useT();
-  return (
-    <div className="grid gap-3 sm:grid-cols-3">
-      <Stat label={t("rank.rankedPlayers")} value={s?.players ?? 0} />
-      <Stat label={t("rank.killsRecorded")} value={s?.kills ?? 0} />
-      <Card className="py-3">
-        <CardContent className="px-4">
-          <div className="text-xs text-muted-foreground">{t("rank.topWeapons")}</div>
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            {(s?.topWeapons ?? []).slice(0, 5).map((w) => (
-              <span key={w.weapon} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
-                {w.weapon} <span className="text-muted-foreground">{w.kills}</span>
-              </span>
-            ))}
-            {!s?.topWeapons.length && <span className="text-sm text-muted-foreground">—</span>}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  const { formatNumber } = useT();
-  return (
-    <Card className="py-3">
-      <CardContent className="px-4">
-        <div className="text-xs text-muted-foreground">{label}</div>
-        <div className="text-2xl font-semibold tabular-nums">{formatNumber(value)}</div>
-      </CardContent>
-    </Card>
-  );
-}
 
 export function RankTable({ serverId, compact = false }: { serverId: number; compact?: boolean }) {
   const [q, setQ] = useState("");
@@ -164,64 +123,5 @@ export function RankTable({ serverId, compact = false }: { serverId: number; com
       )}
       <PlayerDialog player={open} serverId={serverId} onClose={() => setOpen(null)} />
     </div>
-  );
-}
-
-function PlayerDialog({ player, serverId, onClose }: { player: PlayerStats | null; serverId: number; onClose: () => void }) {
-  const q = useQuery({ queryKey: ["rank-player", player?.steamId, serverId], queryFn: () => api.rankPlayer(player!.steamId, serverId), enabled: !!player });
-  const p = q.data;
-  const { t, lang, formatDate } = useT();
-  return (
-    <Dialog open={!!player} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{player?.name}</DialogTitle>
-          <DialogDescription className="font-mono text-xs">{player?.steamId}</DialogDescription>
-        </DialogHeader>
-        {p && (
-          <div className="grid gap-4">
-            <div className="grid grid-cols-4 gap-2 text-center">
-              {[
-                [t("rank.rank"), `#${p.rank}/${p.total}`],
-                [t("rank.skill"), p.skill],
-                ["K/D", kd(p)],
-                ["HS", hs(p)],
-                [t("rank.kills"), p.kills],
-                [t("rank.deaths"), p.deaths],
-                [t("rank.assists"), p.assists],
-                [t("rank.roundsWon"), `${p.roundsWon}/${p.rounds}`],
-                [t("rank.plants"), p.plants],
-                [t("rank.defuses"), p.defuses],
-                [t("rank.playtime"), hours(p.playtimeSec, lang)],
-                [t("rank.lastSeen"), formatDate(p.lastSeen)],
-              ].map(([k, v]) => (
-                <div key={String(k)} className="rounded-lg bg-muted/50 p-2">
-                  <div className="text-[10px] uppercase text-muted-foreground">{k}</div>
-                  <div className="font-semibold tabular-nums">{v}</div>
-                </div>
-              ))}
-            </div>
-            <div>
-              <div className="mb-2 flex items-center gap-1.5 text-sm font-medium">
-                <Crosshair className="size-4" /> {t("rank.weapons")}
-              </div>
-              <div className="grid gap-1">
-                {p.weapons.map((w) => (
-                  <div key={w.weapon} className="grid grid-cols-[8rem_1fr_4rem] items-center gap-2 text-sm">
-                    <span className="font-mono text-xs">{w.weapon}</span>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full bg-primary" style={{ width: `${(w.kills / Math.max(1, p.weapons[0]!.kills)) * 100}%` }} />
-                    </div>
-                    <span className="text-right tabular-nums text-muted-foreground">
-                      {w.kills} ({Math.round((w.headshots / Math.max(1, w.kills)) * 100)}% HS)
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
   );
 }

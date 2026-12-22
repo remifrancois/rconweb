@@ -1,4 +1,5 @@
-import { RankSummaryCards, RankTable } from "@/features/rank/rank-table";
+import { RankSummaryCards } from "@/features/rank/rank-summary-cards";
+import { RankTable } from "@/features/rank/rank-table";
 import { type ServerView } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { RankChatToggle } from "@/features/rank/rank-chat-toggle";
