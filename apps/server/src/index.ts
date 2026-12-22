@@ -26,7 +26,14 @@ if (!loopback.includes(config.logHost) && config.logHost !== "::1" && config.log
   );
 }
 
+const demoBypass = process.env.DEMO_BYPASS === "1";
+if (demoBypass && !loopback.includes(config.host) && config.host !== "::1") {
+  console.error("DEMO_BYPASS=1 is only allowed when HOST is loopback (127.0.0.1). Refusing to start.");
+  process.exit(1);
+}
+
 const { app } = await buildApp({
+  demoBypass,
   db,
   box,
   sessionSecret,
