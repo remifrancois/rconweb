@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Crosshair, LayoutDashboard, LogOut, Megaphone, ScrollText, Users, Swords, Trophy, Network, Map as MapIcon, SlidersHorizontal, MessageSquareText, CalendarClock, MessagesSquare, Settings, Medal, HardDrive } from "lucide-react";
+import { CalendarClock, Crosshair, HardDrive, LayoutDashboard, LogOut, Map as MapIcon, Medal, Megaphone, MessageSquareText, MessagesSquare, Network, Radar, ScrollText, Settings, SlidersHorizontal, Swords, Trophy, Users } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -61,6 +61,7 @@ export function AppSidebar() {
             <SidebarGroupLabel>{t("nav.admin")}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
+                <NavItem to="/scan" icon={Radar} label={t("nav.scan")} />
                 <NavItem to="/agents" icon={HardDrive} label={t("nav.agents")} />
                 <NavItem to="/audit" icon={ScrollText} label={t("nav.audit")} />
                 <NavItem to="/users" icon={Users} label={t("nav.users")} />
