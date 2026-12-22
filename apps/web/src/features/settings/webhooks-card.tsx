@@ -21,6 +21,8 @@ const EVENT_LABEL: Record<WebhookEvent, TKey> = {
   ban: "webhooks.event.ban",
   "server-down": "webhooks.event.serverDown",
   "server-up": "webhooks.event.serverUp",
+  "lan.schedule": "webhooks.event.lanSchedule",
+  "lan.matchcall": "webhooks.event.lanMatchCall",
 };
 
 export function WebhooksCard() {

@@ -131,6 +131,14 @@ export class RankRepo {
     return { ...s, topWeapons };
   }
 
+  /** Per-server stats rows of the given servers (used by LAN results: MVPs over an event's servers). */
+  forServers(serverIds: number[]): PlayerStats[] {
+    const ids = serverIds.filter((n) => n !== ALL_SERVERS);
+    if (!ids.length) return [];
+    const marks = ids.map(() => "?").join(",");
+    return (this.db.prepare(`SELECT * FROM player_stats WHERE server_id IN (${marks})`).all(...ids) as unknown as Row[]).map(toStats);
+  }
+
   reset(serverId: number | null): void {
     if (serverId === null) {
       this.db.exec("DELETE FROM player_stats; DELETE FROM weapon_stats;");

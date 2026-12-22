@@ -11,6 +11,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  *   with `Intl.PluralRules` (French treats 0 as singular, English as plural).
  */
 
+import { lanxEn, lanxFr } from "./i18n-lan";
+
 export type Lang = "en" | "fr";
 export const LANGS: Lang[] = ["en", "fr"];
 const STORAGE_KEY = "rcon.lang";
@@ -33,6 +35,7 @@ const en = {
     unreal: "Unreal Engine",
     manual: "Manual (tournaments only)",
   },
+  lanx: lanxEn,
   app: {
     unreachable: "Cannot reach the RCON Admin server: {error}",
   },
@@ -717,6 +720,8 @@ const en = {
       ban: "Bans",
       serverDown: "Server down",
       serverUp: "Server back up",
+      lanSchedule: "LAN schedule reminders",
+      lanMatchCall: "LAN match calls",
     },
     added: "Webhook added",
     testSent: "Test sent",
@@ -857,6 +862,16 @@ const en = {
       i6: "Server manager agent: SteamCMD install/update/validate, start/stop/restart with crash restart, console, cfg editing, one-click “add to panel”, mutual TLS",
       i7: "Server overview tab and Rank: kills, deaths, HS, assists, bomb plays, weapons, ELO-style skill, !rank / /rank / !top / !stats in chat",
       i8: "Plugin command sets for Metamod, SourceMod, AMX Mod X and CounterStrikeSharp, plus an Admin tab with the AMX Mod X and SourceMod admin, chat, vote and group commands",
+    },
+    p6: {
+      title: "Game modules",
+      summary: "Every game is a module with its own protocol and capabilities.",
+      i1: "Source family: Team Fortress 2, Left 4 Dead 2, Garry's Mod (Source RCON, SourceMod with per-game group targets)",
+      i2: "Quake III Arena: UDP RCON, status, players, kick, map change; Quake Live: status and players (its RCON needs ZeroMQ)",
+      i3: "Minecraft Java: RCON, players, kick/ban/pardon, whitelist, op, time, weather, difficulty, gamemode",
+      i4: "Unreal Tournament 99 / 2004: status, map and players through the GameSpy query (administration stays in WebAdmin)",
+      i5: "Warcraft III and Fortnite: tournaments with manual results (map veto for Warcraft III)",
+      i6: "The UI hides what a game can't do; match automation, rank, presets and the server manager stay Counter-Strike only",
     },
     p4: {
       title: "Integrations and packaging",
@@ -1141,6 +1156,7 @@ const fr: Messages = {
     unreal: "Unreal Engine",
     manual: "Manuel (tournois uniquement)",
   },
+  lanx: lanxFr,
   app: {
     unreachable: "Impossible de joindre le serveur RCON Admin : {error}",
   },
@@ -1826,6 +1842,8 @@ const fr: Messages = {
       ban: "Bannissements",
       serverDown: "Serveur hors ligne",
       serverUp: "Serveur de retour en ligne",
+      lanSchedule: "Rappels du programme LAN",
+      lanMatchCall: "Appels de match LAN",
     },
     added: "Webhook ajouté",
     testSent: "Test envoyé",
@@ -1966,6 +1984,16 @@ const fr: Messages = {
       i6: "Agent de gestion de serveurs : installation/mise à jour/validation SteamCMD, démarrage/arrêt/redémarrage avec relance après crash, console, édition des cfg, « ajout au panel » en un clic, TLS mutuel",
       i7: "Onglet Vue d'ensemble et Classement : kills, morts, HS, assists, actions sur la bombe, armes, niveau de type ELO, !rank / /rank / !top / !stats dans le chat",
       i8: "Jeux de commandes pour Metamod, SourceMod, AMX Mod X et CounterStrikeSharp, et un onglet Admin avec les commandes d'administration, de chat, de vote et de groupe d'AMX Mod X et de SourceMod",
+    },
+    p6: {
+      title: "Modules de jeux",
+      summary: "Chaque jeu est un module avec son protocole et ses capacités.",
+      i1: "Famille Source : Team Fortress 2, Left 4 Dead 2, Garry's Mod (RCON Source, SourceMod avec les groupes de chaque jeu)",
+      i2: "Quake III Arena : RCON UDP, statut, joueurs, kick, changement de carte ; Quake Live : statut et joueurs (son RCON nécessite ZeroMQ)",
+      i3: "Minecraft Java : RCON, joueurs, kick/ban/pardon, whitelist, op, heure, météo, difficulté, mode de jeu",
+      i4: "Unreal Tournament 99 / 2004 : statut, carte et joueurs via la requête GameSpy (l'administration reste dans WebAdmin)",
+      i5: "Warcraft III et Fortnite : tournois avec résultats saisis à la main (veto de cartes pour Warcraft III)",
+      i6: "L'interface masque ce qu'un jeu ne sait pas faire ; automatisation des matchs, classement, préréglages et gestionnaire de serveurs restent réservés à Counter-Strike",
     },
     p4: {
       title: "Intégrations et packaging",
