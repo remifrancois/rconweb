@@ -1,4 +1,4 @@
-import { presetCommands, type ServerConfig } from "@rcon/shared";
+import { GAMES, presetCommands, type GameId, type ServerConfig } from "@rcon/shared";
 import { sanitizeText } from "./templates.js";
 import type { MessageRepo, ScheduleRepo } from "./repos2.js";
 
@@ -14,8 +14,16 @@ export interface SchedulerDeps {
 /** Daily schedules missed by more than this (panel was down) are skipped until the next day. */
 const DAILY_GRACE_MS = 60 * 60_000;
 
-export function sayCommand(text: string): string {
-  return `say "${sanitizeText(text, 180)}"`;
+export function sayCommand(text: string, game?: GameId): string {
+  const clean = sanitizeText(text, 180);
+  // Minecraft prints the quotes of `say "..."`; every other game strips them.
+  return game && GAMES[game].protocol === "minecraft-tcp" ? `say ${clean}` : `say "${clean}"`;
+}
+
+/** Adapts a `say "..."` line to the game's console syntax; other lines are unchanged. */
+export function adaptSay(game: GameId, line: string): string {
+  const m = /^say "(.*)"$/.exec(line);
+  return m ? sayCommand(m[1]!, game) : line;
 }
 
 /** Is a daily HH:MM schedule due at `now`, given when it last ran? */
@@ -78,8 +86,8 @@ export class Scheduler {
     await Promise.all(
       serverIds.map(async (id) => {
         const server = this.d.getServer(id);
-        if (!server || !server.hasPassword) return;
-        const res = await this.d.script(server, lines);
+        if (!server || !server.hasPassword || !GAMES[server.game].caps.rcon) return;
+        const res = await this.d.script(server, lines.map((l) => adaptSay(server.game, l)));
         const ok = res.every((r) => r.ok);
         this.d.audit(id, action, detail + (ok ? "" : " (failed)"));
         out.push({ serverId: id, ok });

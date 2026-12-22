@@ -11,6 +11,6 @@ export const ut99 = defineGame({
   defaultPort: 7777,
   queryPortOffset: 1,
   caps: caps({ server: true, liveQuery: true, players: true, maps: true }),
-  maps: ["DM-Deck16][", "DM-Morpheus", "DM-Liandri", "DM-Turbine", "DM-Gothic", "DM-Codex", "CTF-Face", "CTF-Coret", "DOM-Cinder", "AS-Frigate"],
+  maps: ["DM-Barricade", "DM-Codex", "DM-Gothic", "DM-Liandri", "DM-Morpheus", "DM-Peak", "DM-Pressure", "DM-Tempest", "DM-Turbine", "CTF-Face", "CTF-Coret", "DOM-Cinder", "AS-Frigate"],
   hints: ["ut-query", "ut-webadmin"],
 });

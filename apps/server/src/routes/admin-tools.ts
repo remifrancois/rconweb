@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { cvarsFor, parseCvarValues, parsePluginList, validateCvarValue, type ServerConfig } from "@rcon/shared";
+import { requireCap } from "./capabilities.js";
 import type { AppContext } from "./context.js";
 import { sanitizeText } from "../services/templates.js";
 
@@ -71,6 +72,7 @@ export function registerAdminToolRoutes(app: FastifyInstance, ctx: AppContext): 
 
   app.get("/api/servers/:id/cvars", guard.operator, async (req, reply) => {
     const s = ctx.loadServer(req);
+    requireCap(s, "quickSettings", "Quick settings");
     const names = cvarsFor(s.game).map((c) => c.name);
     const res = await hub.execScript(s, names);
     if (!res.every((r) => r.ok)) return reply.code(502).send({ error: res.find((r) => !r.ok)?.error ?? "RCON failed" });
