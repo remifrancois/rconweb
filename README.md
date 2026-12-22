@@ -168,3 +168,7 @@ Protocol references: [Valve Source RCON Protocol](https://developer.valvesoftwar
 ## License
 
 MIT
+
+## Local demo bypass
+
+`DEMO_BYPASS=1 pnpm start` skips the first-admin setup: it creates an admin `demo` (random password) when the panel has no user, and shows the "Enter demo mode" button on the login page. The server refuses to start with this flag unless `HOST` is loopback. Do not use it on a shared or public panel.

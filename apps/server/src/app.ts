@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { randomBytes } from "node:crypto";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import session from "@fastify/session";
@@ -78,6 +79,12 @@ export interface AppOptions {
    * without a password via POST /api/auth/demo. When unset the route does not exist.
    */
   demoAccounts?: string[];
+  /**
+   * LOCAL DEV ONLY (env DEMO_BYPASS=1, loopback host only): skips the first-admin setup. Creates an
+   * admin "demo" with a random password if the panel has no user yet, and enables the password-less
+   * "Enter demo mode" button for that account.
+   */
+  demoBypass?: boolean;
 }
 
 const SESSION_TTL_MS = 7 * 24 * 3600_000;
@@ -246,7 +253,10 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
 
   app.get("/api/health", async () => ({ ok: true }));
 
-  const demoAccounts = opts.demoAccounts?.length ? opts.demoAccounts : null;
+  if (opts.demoBypass && users.count() === 0) {
+    users.createFirstAdmin("demo", hashPassword(randomBytes(24).toString("hex")));
+  }
+  const demoAccounts = opts.demoAccounts?.length ? opts.demoAccounts : opts.demoBypass ? ["demo"] : null;
   app.get("/api/auth/state", async (req) => ({
     setupRequired: users.count() === 0,
     user: req.user,
