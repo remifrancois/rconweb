@@ -1,8 +1,9 @@
 import type { GameId } from "@rcon/shared";
 import catalogJson from "./map-catalog.json";
 
-const catalog = catalogJson as Record<GameId, string[]>;
-const sets = Object.fromEntries(Object.entries(catalog).map(([g, l]) => [g, new Set(l)])) as Record<GameId, Set<string>>;
+/** Map pictures exist for the Counter-Strike games only; every other game uses the neutral tile. */
+const catalog = catalogJson as Partial<Record<GameId, string[]>>;
+const sets = Object.fromEntries(Object.entries(catalog).map(([g, l]) => [g, new Set(l)])) as Partial<Record<GameId, Set<string>>>;
 
 /** "workshop/123/de_foo", "DE_DUST2.bsp" -> "de_dust2" */
 export function cleanMapName(raw: string): string {
@@ -10,7 +11,7 @@ export function cleanMapName(raw: string): string {
 }
 
 /** When a game has no picture of a map, borrow the closest game's (e.g. de_mirage on a CS:S server). */
-const FALLBACK: Record<GameId, GameId[]> = { cs16: ["css", "cs2"], css: ["cs2", "cs16"], cs2: ["css", "cs16"] };
+const FALLBACK: Partial<Record<GameId, GameId[]>> = { cs16: ["css", "cs2"], css: ["cs2", "cs16"], cs2: ["css", "cs16"] };
 
 /** Preview image URL for a map, or null when we have none. Images live in public/maps/<game>/. */
 export function mapImage(game: GameId, map: string | undefined | null): string | null {

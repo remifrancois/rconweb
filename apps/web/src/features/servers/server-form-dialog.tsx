@@ -2,12 +2,12 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { GAMES, PLUGIN_LABELS, type AdminPlugin, type GameId, type ServerConfig, type ServerInput } from "@rcon/shared";
+import { GAMES, PLUGIN_LABELS, gamesByFamily, queryPort, type AdminPlugin, type GameId, type ServerConfig, type ServerInput } from "@rcon/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n";
@@ -17,6 +17,14 @@ interface Props {
   trigger: ReactNode;
   onSaved?: (s: ServerConfig) => void;
 }
+
+const HINT_KEYS = {
+  "ql-rcon": "qlRcon",
+  "ut-query": "utQuery",
+  "ut-webadmin": "utWebadmin",
+  "minecraft-rcon": "minecraftRcon",
+  "q3-rcon": "q3Rcon",
+} as const;
 
 const empty = (): ServerInput => ({
   name: "",
@@ -34,7 +42,7 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<ServerInput>(empty);
   const qc = useQueryClient();
-  const { t } = useT();
+  const { t, tx } = useT();
 
   useEffect(() => {
     if (!open) return;
@@ -68,7 +76,8 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
   });
 
   const set = <K extends keyof ServerInput>(k: K, v: ServerInput[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const plugins = GAMES[form.game].plugins;
+  const module = GAMES[form.game];
+  const plugins = module.plugins;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -97,17 +106,29 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
                 value={form.game}
                 onValueChange={(v) => {
                   const g = v as GameId;
-                  setForm((f) => ({ ...f, game: g, adminPlugin: GAMES[g].plugins.includes(f.adminPlugin) ? f.adminPlugin : "none" }));
+                  setForm((f) => ({
+                    ...f,
+                    game: g,
+                    // Follow the module's default port as long as the user has not typed another one.
+                    port: f.port === GAMES[f.game].defaultPort ? GAMES[g].defaultPort : f.port,
+                    rconPort: null,
+                    adminPlugin: GAMES[g].plugins.includes(f.adminPlugin) ? f.adminPlugin : "none",
+                  }));
                 }}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.values(GAMES).map((g) => (
-                    <SelectItem key={g.id} value={g.id}>
-                      {g.name}
-                    </SelectItem>
+                  {gamesByFamily().map((fam) => (
+                    <SelectGroup key={fam.family}>
+                      <SelectLabel>{tx(`family.${fam.family}`, fam.label)}</SelectLabel>
+                      {fam.games.map((g) => (
+                        <SelectItem key={g.id} value={g.id}>
+                          {g.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
                   ))}
                 </SelectContent>
               </Select>
@@ -129,7 +150,7 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
             </div>
           </div>
 
-          <div className="grid grid-cols-[1fr_6rem_6rem] gap-3">
+          <div className={module.caps.rcon ? "grid grid-cols-[1fr_6rem_6rem] gap-3" : "grid grid-cols-[1fr_6rem] gap-3"}>
             <div className="grid gap-2">
               <Label htmlFor="host">{t("servers.host")}</Label>
               <Input id="host" value={form.host} onChange={(e) => set("host", e.target.value.trim())} placeholder="192.168.1.50" required />
@@ -138,31 +159,44 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
               <Label htmlFor="port">{t("servers.port")}</Label>
               <Input id="port" type="number" min={1} max={65535} value={form.port} onChange={(e) => set("port", Number(e.target.value))} required />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="rconPort">{t("servers.rconPort")}</Label>
-              <Input
-                id="rconPort"
-                type="number"
-                min={1}
-                max={65535}
-                placeholder={t("servers.rconPortSame")}
-                value={form.rconPort ?? ""}
-                onChange={(e) => set("rconPort", e.target.value ? Number(e.target.value) : null)}
-              />
-            </div>
+            {module.caps.rcon && (
+              <div className="grid gap-2">
+                <Label htmlFor="rconPort">{t("servers.rconPort")}</Label>
+                <Input
+                  id="rconPort"
+                  type="number"
+                  min={1}
+                  max={65535}
+                  placeholder={module.defaultRconPort ? String(module.defaultRconPort) : t("servers.rconPortSame")}
+                  value={form.rconPort ?? ""}
+                  onChange={(e) => set("rconPort", e.target.value ? Number(e.target.value) : null)}
+                />
+              </div>
+            )}
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="rconPassword">{t("servers.rconPassword")}</Label>
-            <Input
-              id="rconPassword"
-              type="password"
-              autoComplete="new-password"
-              value={form.rconPassword ?? ""}
-              onChange={(e) => set("rconPassword", e.target.value)}
-              placeholder={server?.hasPassword ? t("servers.rconPasswordKeep") : t("servers.rconPasswordHint")}
-            />
-          </div>
+          {module.caps.rcon ? (
+            <div className="grid gap-2">
+              <Label htmlFor="rconPassword">{t("servers.rconPassword")}</Label>
+              <Input
+                id="rconPassword"
+                type="password"
+                autoComplete="new-password"
+                value={form.rconPassword ?? ""}
+                onChange={(e) => set("rconPassword", e.target.value)}
+                placeholder={server?.hasPassword ? t("servers.rconPasswordKeep") : t(module.protocol === "minecraft-tcp" ? "servers.rconPasswordMinecraft" : "servers.rconPasswordHint")}
+              />
+            </div>
+          ) : (
+            <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">{t("servers.noRconGame")}</p>
+          )}
+          {module.hints.length > 0 && (
+            <ul className="grid gap-1 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+              {module.hints.map((h) => (
+                <li key={h}>{t(`servers.hint.${HINT_KEYS[h]}`, { port: queryPort(form.game, form.port) })}</li>
+              ))}
+            </ul>
+          )}
 
           <div className="grid gap-2">
             <Label htmlFor="group">{t("servers.group")}</Label>

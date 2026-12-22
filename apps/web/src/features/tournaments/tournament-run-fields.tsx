@@ -1,4 +1,4 @@
-import { BUILTIN_PRESETS } from "@rcon/shared";
+import { BUILTIN_PRESETS, GAMES } from "@rcon/shared";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,8 +18,10 @@ export function TournamentRunFields({ f, setF, set, matchPresets, saved, lans }:
   lans: { id: number; name: string }[] | undefined;
 }) {
   const { t: tr, tx } = useT();
+  const launch = GAMES[f.game].caps.tournamentLaunch;
   return (
     <>
+      {launch && (
       <div className="grid grid-cols-3 gap-3">
         <div className="col-span-2 grid gap-2">
           <Label>{tr("tournaments.config")}</Label>
@@ -46,11 +48,16 @@ export function TournamentRunFields({ f, setF, set, matchPresets, saved, lans }:
           <Input id="ppt" type="number" min={1} max={10} value={f.settings.playersPerTeam} onChange={(e) => set("playersPerTeam", Number(e.target.value))} />
         </div>
       </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
+        {launch ? (
         <div className="grid gap-2">
           <Label htmlFor="tpw">{tr("tournaments.serverPassword")}</Label>
           <Input id="tpw" value={f.settings.password} onChange={(e) => set("password", e.target.value)} maxLength={64} placeholder={tr("tournaments.passwordNone")} />
         </div>
+        ) : (
+          <div />
+        )}
         <div className="grid gap-2">
           <Label>{tr("tournaments.lanEvent")}</Label>
           <Select value={f.lanEventId ? String(f.lanEventId) : "none"} onValueChange={(v) => setF({ ...f, lanEventId: v === "none" ? null : Number(v) })}>
@@ -68,6 +75,8 @@ export function TournamentRunFields({ f, setF, set, matchPresets, saved, lans }:
           </Select>
         </div>
       </div>
+      {launch && (
+      <>
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="flex items-center gap-2 text-sm">
           <Switch checked={f.settings.knife && f.game === "cs2"} disabled={f.game !== "cs2"} onCheckedChange={(v) => set("knife", v)} /> {tr("tournaments.knife")}
@@ -83,6 +92,8 @@ export function TournamentRunFields({ f, setF, set, matchPresets, saved, lans }:
         <Label>{tr("tournaments.serverPool")}</Label>
         <ServerPicker value={f.settings.serverIds} onChange={(ids) => set("serverIds", ids)} />
       </div>
+      </>
+      )}
     </>
   );
 }

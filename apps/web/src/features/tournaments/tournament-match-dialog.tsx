@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { vetoMaps, type LaunchPlan, type TournamentMatch, type TournamentRecord } from "@rcon/shared";
+import { GAMES, vetoMaps, type LaunchPlan, type TournamentMatch, type TournamentRecord } from "@rcon/shared";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCan, useServers } from "@/lib/hooks";
@@ -32,12 +32,19 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
   }, [match?.id]);
 
   const m = match;
+  const caps = GAMES[t.game].caps;
   const vetoDone = !!m?.veto && m.veto.done.length === m.veto.steps.length;
   const maps = m?.veto && vetoDone ? vetoMaps(m.veto) : bo1Map ? [bo1Map] : [];
   const nextMap = maps[m?.maps.length ?? 0];
   useEffect(() => {
     if (nextMap) setScore((s) => ({ ...s, map: nextMap }));
   }, [nextMap]);
+
+  // Games without maps have no map to type: each game of the series is just "Game N".
+  const gameNumber = m ? m.maps.length + 1 : 1;
+  useEffect(() => {
+    if (!caps.maps) setScore((s) => ({ ...s, map: `Game ${gameNumber}` }));
+  }, [caps.maps, gameNumber, match?.id]);
 
   const opts = () => ({ serverId: serverId === "auto" ? undefined : Number(serverId), map: !m?.veto && bo1Map ? bo1Map : undefined });
 
@@ -79,8 +86,12 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
 
         {(m.status === "ready" || m.status === "live") && (
           <>
-            <VetoView t={t} m={m} teamName={teamName} bo1Map={bo1Map} setBo1Map={setBo1Map} refresh={refresh} />
-            <LaunchView t={t} m={m} nextMap={nextMap} serverId={serverId} setServerId={setServerId} plan={plan} setPlan={setPlan} opts={opts} />
+            {caps.maps && <VetoView t={t} m={m} teamName={teamName} bo1Map={bo1Map} setBo1Map={setBo1Map} refresh={refresh} />}
+            {caps.tournamentLaunch ? (
+              <LaunchView t={t} m={m} nextMap={nextMap} serverId={serverId} setServerId={setServerId} plan={plan} setPlan={setPlan} opts={opts} />
+            ) : (
+              <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">{tr("tmatch.manualOnly", { game: GAMES[t.game].name })}</p>
+            )}
             <ResultView t={t} m={m} teamName={teamName} score={score} setScore={setScore} refresh={refresh} />
           </>
         )}
