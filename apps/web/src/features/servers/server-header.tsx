@@ -21,7 +21,7 @@ import { MapImage } from "@/components/map-image";
 import { GameBadge, PingText, PlayerBar, StatusDot } from "@/components/shared/server-bits";
 import { ServerFormDialog } from "@/features/servers/server-form-dialog";
 import { LogsToggle } from "@/features/servers/logs-toggle";
-import { useLive } from "@/features/servers/tabs/match-panel";
+import { useLive } from "@/features/servers/hooks";
 import { prettyMap } from "@/lib/maps";
 import { api, type ServerView } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
