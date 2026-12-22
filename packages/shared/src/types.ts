@@ -65,6 +65,8 @@ export interface A2SInfo {
   version: string;
   keywords?: string;
   gamePort?: number;
+  /** Steam app id from the Source A2S_INFO reply (absent in the GoldSrc format). */
+  appId?: number;
 }
 
 export interface A2SPlayer {
@@ -485,3 +487,47 @@ export interface RankSummary {
   headshots: number;
   topWeapons: WeaponStats[];
 }
+
+// ---------------------------------------------------------------- server discovery (Scan page)
+
+/** "local": this machine (wide port ranges). "subnet": a /24 of this machine's private networks. "custom": a private CIDR or a list of private IPv4 addresses. */
+export type ScanMode = "local" | "subnet" | "custom";
+
+export interface ScanRequest {
+  mode: ScanMode;
+  /** CIDR (subnet, custom) or a comma-separated list of IPv4 addresses (custom). */
+  target?: string;
+}
+
+export interface ScanNetwork {
+  /** Interface name, e.g. "en0". */
+  name: string;
+  address: string;
+  cidr: string;
+}
+
+export interface ScanHit {
+  game: GameId;
+  host: string;
+  /** Game port (what "Add server" needs). */
+  port: number;
+  /** Port that answered the query (differs from the game port for Unreal Tournament). */
+  queryPort: number;
+  name: string;
+  map: string;
+  players: number;
+  maxPlayers: number;
+  bots: number;
+  ping: number;
+  version: string;
+  /** Id of the panel server with the same game, host and port, if it is already added. */
+  existingServerId: number | null;
+}
+
+export interface ScanResponse {
+  hosts: number;
+  probes: number;
+  durationMs: number;
+  hits: ScanHit[];
+}
+

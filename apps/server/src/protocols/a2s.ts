@@ -164,7 +164,7 @@ export function parseInfo(payload: Buffer): A2SInfo {
   const map = r.string();
   const folder = r.string();
   const game = r.string();
-  r.short(); // app id
+  const appId = r.short();
   const players = r.byte();
   const maxPlayers = r.byte();
   const bots = r.byte();
@@ -173,7 +173,7 @@ export function parseInfo(payload: Buffer): A2SInfo {
   const visibility = r.byte() ? "private" : "public";
   const vac = r.byte() === 1;
   const version = r.string();
-  const info: A2SInfo = { name, map, folder, game, players, maxPlayers, bots, serverType, environment, visibility, vac, version };
+  const info: A2SInfo = { name, map, folder, game, players, maxPlayers, bots, serverType, environment, visibility, vac, version, appId };
   if (r.remaining > 0) {
     const edf = r.byte();
     if (edf & 0x80) info.gamePort = r.short();
