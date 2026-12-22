@@ -1,0 +1,52 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { BUILTIN_PRESETS, GAME_IDS, type GameId } from "@rcon/shared";
+import { resolvePreset } from "../services/match.js";
+import { idParam, handleMatchError, user } from "./shared.js";
+import type { AppContext } from "./context.js";
+
+const gameEnum = z.enum(GAME_IDS as [GameId, ...GameId[]]);
+
+export function registerPresetRoutes(app: FastifyInstance, ctx: AppContext): void {
+  const { guard, audit, runScript } = ctx;
+  const presetInput = z.object({
+    name: z.string().trim().min(1).max(80),
+    description: z.string().max(300).default(""),
+    game: gameEnum,
+    body: z.string().max(20_000),
+  });
+
+  app.get("/api/presets", guard.viewer, async () => ({ builtin: BUILTIN_PRESETS, saved: ctx.presets.list() }));
+
+  app.post("/api/presets", guard.admin, async (req, reply) => {
+    const p = ctx.presets.create(presetInput.parse(req.body));
+    audit.add(user(req), null, "preset-create", p.name);
+    return reply.code(201).send(p);
+  });
+
+  app.put("/api/presets/:id", guard.admin, async (req, reply) => {
+    const { id } = idParam.parse(req.params);
+    const p = ctx.presets.update(id, presetInput.parse(req.body));
+    if (!p) return reply.code(404).send({ error: "Preset not found" });
+    audit.add(user(req), null, "preset-update", p.name);
+    return p;
+  });
+
+  app.delete("/api/presets/:id", guard.admin, async (req, reply) => {
+    const { id } = idParam.parse(req.params);
+    const p = ctx.presets.get(id);
+    if (!p || !ctx.presets.delete(id)) return reply.code(404).send({ error: "Preset not found" });
+    audit.add(user(req), null, "preset-delete", p.name);
+    return { ok: true };
+  });
+
+  app.post("/api/servers/:id/preset", guard.operator, async (req, reply) => {
+    const server = ctx.loadServer(req);
+    const { presetId } = z.object({ presetId: z.string().max(40) }).parse(req.body);
+    try {
+      return await runScript(req, server, `preset:${presetId}`, resolvePreset(ctx.presets, presetId, server));
+    } catch (e) {
+      return handleMatchError(reply, e);
+    }
+  });
+}

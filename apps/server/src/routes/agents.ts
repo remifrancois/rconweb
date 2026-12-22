@@ -2,22 +2,9 @@ import crypto from "node:crypto";
 import net from "node:net";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { GAME_IDS, type AgentInfo, type AgentRecord, type GameId, type Role, type ServerConfig } from "@rcon/shared";
+import { GAME_IDS, type AgentInfo, type AgentRecord, type GameId } from "@rcon/shared";
 import { AgentClient, AgentError } from "../services/agent-client.js";
-import type { AgentPki } from "../services/agent-pki.js";
-import type { AgentRepo } from "../services/repos3.js";
-import type { AuditRepo, ServerRepo } from "../services/repos.js";
-
-type Guard = { preHandler: (req: FastifyRequest, reply: FastifyReply) => Promise<void> };
-
-export interface AgentRoutesContext {
-  pki: AgentPki | null;
-  agents: AgentRepo;
-  servers: ServerRepo;
-  audit: AuditRepo;
-  admin: Guard;
-  onServersChanged: (s: ServerConfig) => void;
-}
+import type { AppContext } from "./context.js";
 
 const agentId = z.string().regex(/^[a-z0-9-]{1,32}$/, "Use lowercase letters, digits and dashes");
 const instanceId = z.string().regex(/^[a-z0-9-]{1,32}$/);
@@ -34,8 +21,9 @@ export function setRconPassword(cfg: string, password: string): string {
   return /^\s*rcon_password\b.*$/m.test(cfg) ? cfg.replace(/^\s*rcon_password\b.*$/m, line) : `${cfg.replace(/\s*$/, "")}\n${line}\n`;
 }
 
-export function registerAgentRoutes(app: FastifyInstance, ctx: AgentRoutesContext): void {
-  const { admin, audit } = ctx;
+export function registerAgentRoutes(app: FastifyInstance, ctx: AppContext): void {
+  const { audit } = ctx;
+  const admin = ctx.guard.admin;
   const user = (req: FastifyRequest) => req.user!.username;
   const clients = new Map<string, { url: string; client: AgentClient }>();
 
@@ -250,7 +238,7 @@ export function registerAgentRoutes(app: FastifyInstance, ctx: AgentRoutesContex
         notes: `Managed by agent ${a.id} (instance ${iid})`,
       });
       audit.add(user(req), s.id, "agent-link", `${a.id}/${iid}`);
-      ctx.onServersChanged(s);
+      ctx.serversChanged(s);
       return reply.code(201).send({ server: s, restartNeeded: inst.status.running });
     });
   });

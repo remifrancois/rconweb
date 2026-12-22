@@ -1,19 +1,8 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { cvarsFor, parseCvarValues, parsePluginList, validateCvarValue, type Role, type ServerConfig } from "@rcon/shared";
-import type { ServerHub } from "../services/hub.js";
-import type { AuditRepo } from "../services/repos.js";
+import { cvarsFor, parseCvarValues, parsePluginList, validateCvarValue, type ServerConfig } from "@rcon/shared";
+import type { AppContext } from "./context.js";
 import { sanitizeText } from "../services/templates.js";
-
-type Guard = { preHandler: (req: FastifyRequest, reply: FastifyReply) => Promise<void> };
-
-export interface AdminToolsContext {
-  hub: ServerHub;
-  audit: AuditRepo;
-  loadServer: (req: FastifyRequest) => ServerConfig;
-  pushConsole: (username: string, server: ServerConfig, command: string, output: string, ok: boolean) => void;
-  guard: Record<Role, Guard>;
-}
 
 const fileToken = z
   .string()
@@ -75,7 +64,7 @@ export function pluginCommand(
   throw Object.assign(new Error("Unknown action"), { statusCode: 400 });
 }
 
-export function registerAdminToolRoutes(app: FastifyInstance, ctx: AdminToolsContext): void {
+export function registerAdminToolRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { guard, audit, hub } = ctx;
 
   // ------------------------------------------------------------------ quick settings (cvars)
