@@ -383,7 +383,7 @@ describe("rules, announcements, results, close and public export", () => {
     const deps = { lan: ctx.lan, extras: ctx.lanx.extras, regs: ctx.lanx.regs, tournaments: ctx.tournaments, results: ctx.lanx.results, matchOf: (id: number) => ctx.matches.get(id) };
     const a = siteFiles(deps, eventId, T0);
     const b = siteFiles(deps, eventId, T0);
-    expect(a.map((f) => f.data.toString("hex"))).toEqual(b.map((f) => f.data.toString("hex")));
+    expect(a.map((f) => Buffer.from(f.data).toString("hex"))).toEqual(b.map((f) => Buffer.from(f.data).toString("hex")));
 
     // The zip: stored entries under <slug>/, with valid CRCs.
     const zip = await call("admin", "GET", `/api/lan/${eventId}/public.zip`);
