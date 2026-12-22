@@ -87,7 +87,7 @@ const PHASES: Phase[] = [
     title: "roadmap.p6.title",
     summary: "roadmap.p6.summary",
     done: true,
-    items: ["roadmap.p6.i1", "roadmap.p6.i2", "roadmap.p6.i3", "roadmap.p6.i4", "roadmap.p6.i5", "roadmap.p6.i6"],
+    items: ["roadmap.p6.i1", "roadmap.p6.i2", "roadmap.p6.i3", "roadmap.p6.i4", "roadmap.p6.i5", "roadmap.p6.i6", "roadmap.p6.i7"],
   },
 ];
 

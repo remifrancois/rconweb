@@ -901,6 +901,7 @@ const en = {
       i4: "Unreal Tournament 99 / 2004: status, map and players through the GameSpy query (administration stays in WebAdmin)",
       i5: "Warcraft III and Fortnite: tournaments with manual results (map veto for Warcraft III)",
       i6: "The UI hides what a game can't do; match automation, rank, presets and the server manager stay Counter-Strike only",
+      i7: "Scan servers: find game servers on this machine or a private network (A2S, Quake, GameSpy, Minecraft queries) and add them in one click",
     },
     p4: {
       title: "Integrations and packaging",
@@ -2052,6 +2053,7 @@ const fr: Messages = {
       i4: "Unreal Tournament 99 / 2004 : statut, carte et joueurs via la requête GameSpy (l'administration reste dans WebAdmin)",
       i5: "Warcraft III et Fortnite : tournois avec résultats saisis à la main (veto de cartes pour Warcraft III)",
       i6: "L'interface masque ce qu'un jeu ne sait pas faire ; automatisation des matchs, classement, préréglages et gestionnaire de serveurs restent réservés à Counter-Strike",
+      i7: "Scanner les serveurs : trouver les serveurs de jeu de cette machine ou d'un réseau privé (requêtes A2S, Quake, GameSpy, Minecraft) et les ajouter en un clic",
     },
     p4: {
       title: "Intégrations et packaging",

@@ -46,6 +46,8 @@ export function ServerFormDialog({ server, initial, trigger, onSaved }: Props) {
   const qc = useQueryClient();
   const { t, tx } = useT();
 
+  // A stable key: callers pass `initial` inline, a new object on every render.
+  const initialKey = JSON.stringify(initial ?? {});
   useEffect(() => {
     if (!open) return;
     setForm(
@@ -61,9 +63,9 @@ export function ServerFormDialog({ server, initial, trigger, onSaved }: Props) {
             group: server.group,
             notes: server.notes,
           }
-        : { ...empty(), ...initial },
+        : { ...empty(), ...(JSON.parse(initialKey) as Partial<ServerInput>) },
     );
-  }, [open, server, initial]);
+  }, [open, server, initialKey]);
 
   const save = useMutation({
     mutationFn: (input: ServerInput) => (server ? api.updateServer(server.id, input) : api.createServer(input)),
