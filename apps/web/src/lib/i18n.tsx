@@ -11,11 +11,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  *   with `Intl.PluralRules` (French treats 0 as singular, English as plural).
  */
 
+import { lanxEn, lanxFr } from "./i18n-lan";
+
 export type Lang = "en" | "fr";
 export const LANGS: Lang[] = ["en", "fr"];
 const STORAGE_KEY = "rcon.lang";
 
 const en = {
+  lanx: lanxEn,
   app: {
     unreachable: "Cannot reach the RCON Admin server: {error}",
   },
@@ -671,6 +674,8 @@ const en = {
       ban: "Bans",
       serverDown: "Server down",
       serverUp: "Server back up",
+      lanSchedule: "LAN schedule reminders",
+      lanMatchCall: "LAN match calls",
     },
     added: "Webhook added",
     testSent: "Test sent",
@@ -1072,6 +1077,7 @@ type Messages = { [K in keyof typeof en]: DeepString<(typeof en)[K]> };
 type DeepString<T> = T extends string ? string : { [K in keyof T]: DeepString<T[K]> };
 
 const fr: Messages = {
+  lanx: lanxFr,
   app: {
     unreachable: "Impossible de joindre le serveur RCON Admin : {error}",
   },
@@ -1728,6 +1734,8 @@ const fr: Messages = {
       ban: "Bannissements",
       serverDown: "Serveur hors ligne",
       serverUp: "Serveur de retour en ligne",
+      lanSchedule: "Rappels du programme LAN",
+      lanMatchCall: "Appels de match LAN",
     },
     added: "Webhook ajouté",
     testSent: "Test envoyé",
