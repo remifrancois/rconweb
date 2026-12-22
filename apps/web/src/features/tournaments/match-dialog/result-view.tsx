@@ -26,7 +26,7 @@ export function ResultView({ t, m, teamName, score, setScore, refresh }: {
     <section className="grid gap-2">
       <h3 className="text-sm font-medium">{tr("tmatch.resultTitle")}</h3>
       <p className="text-xs text-muted-foreground">
-        {t.settings.autoAdvance && GAMES[t.game].caps.tournamentLaunch ? tr("tmatch.resultHelp") : tr("tmatch.resultHelpNoAuto")}
+        {!GAMES[t.game].caps.tournamentLaunch ? tr("tmatch.resultHelpManual") : t.settings.autoAdvance ? tr("tmatch.resultHelp") : tr("tmatch.resultHelpNoAuto")}
       </p>
       <div className="flex flex-wrap items-end gap-2">
         {GAMES[t.game].caps.maps ? (

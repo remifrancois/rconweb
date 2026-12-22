@@ -215,7 +215,7 @@ const en = {
     demoAs: "Sign in as {name} ({role})",
   },
   dashboard: {
-    subtitle: "Live status of your Counter-Strike servers.",
+    subtitle: "Live status of your game servers.",
     online: "Online",
     players: "Players",
     bots: "Bots",
@@ -229,7 +229,7 @@ const en = {
     hint: {
       qlRcon: "Quake Live RCON uses ZeroMQ (zmq_rcon_enable) and is not supported here. The panel shows status and players only; manage the server another way.",
       q3Rcon: "Quake III RCON: set rconpassword on the server. Commands travel over UDP in clear text, keep them on a LAN or VPN.",
-      utQuery: "Status uses the GameSpy query port: game port + {port} offset. Unreal Tournament 99 uses the game port + 1, UT2004 the game port + 10 (query port now: {port}).",
+      utQuery: "Status uses the GameSpy query port, not the game port. Unreal Tournament 99: game port + 1, UT2004: game port + 10. Query port used now: {port}.",
       utWebadmin: "Unreal Tournament has no RCON. Administer it through its WebAdmin (the ServerAdmin web page of the game server).",
       minecraftRcon: "Enable RCON in server.properties: enable-rcon=true, rcon.port (default 25575) and rcon.password. The port above is the game port (25565), used for the status.",
     },
@@ -954,6 +954,7 @@ const en = {
     saveTeams: "Save teams",
   },
   tmatch: {
+    resultHelpManual: "Enter the score of each game once it is played.",
     game: "Game",
     manualOnly: "{game} games are played outside the panel. Enter the result of each game by hand below.",
     status: {
@@ -1323,7 +1324,7 @@ const fr: Messages = {
     demoAs: "Se connecter en tant que {name} ({role})",
   },
   dashboard: {
-    subtitle: "État en direct de vos serveurs Counter-Strike.",
+    subtitle: "État en direct de vos serveurs de jeu.",
     online: "En ligne",
     players: "Joueurs",
     bots: "Bots",
@@ -1337,7 +1338,7 @@ const fr: Messages = {
     hint: {
       qlRcon: "Le RCON de Quake Live passe par ZeroMQ (zmq_rcon_enable) et n'est pas géré ici. Le panneau affiche l'état et les joueurs uniquement ; administrez le serveur autrement.",
       q3Rcon: "RCON Quake III : définissez rconpassword sur le serveur. Les commandes transitent en UDP et en clair, gardez-les sur un LAN ou un VPN.",
-      utQuery: "L'état utilise le port de requête GameSpy : port de jeu + décalage. Unreal Tournament 99 utilise le port de jeu + 1, UT2004 le port de jeu + 10 (port de requête actuel : {port}).",
+      utQuery: "L'état utilise le port de requête GameSpy, pas le port de jeu. Unreal Tournament 99 : port de jeu + 1, UT2004 : port de jeu + 10. Port de requête utilisé : {port}.",
       utWebadmin: "Unreal Tournament n'a pas de RCON. Administrez-le via son WebAdmin (la page web ServerAdmin du serveur de jeu).",
       minecraftRcon: "Activez le RCON dans server.properties : enable-rcon=true, rcon.port (25575 par défaut) et rcon.password. Le port ci-dessus est le port de jeu (25565), utilisé pour l'état.",
     },
@@ -2062,6 +2063,7 @@ const fr: Messages = {
     saveTeams: "Enregistrer les équipes",
   },
   tmatch: {
+    resultHelpManual: "Saisissez le score de chaque partie une fois jouée.",
     game: "Partie",
     manualOnly: "Les parties de {game} se jouent hors du panneau. Saisissez le résultat de chaque partie à la main ci-dessous.",
     status: {
