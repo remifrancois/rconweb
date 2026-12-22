@@ -1,0 +1,38 @@
+# AWS Amplify Hosting: static DEMO ONLY (browser-side mock API, no backend, no real servers).
+# Connect the repo's `demo` branch. See docs/AMPLIFY.md.
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm install -g pnpm@10
+        - pnpm install --frozen-lockfile --filter @rcon/web...
+    build:
+      commands:
+        - pnpm --filter @rcon/web build:demo
+        # Deep links (/servers/1, /rank…) must serve the SPA: Amplify returns 404.html for unknown paths.
+        - cp apps/web/dist/index.html apps/web/dist/404.html
+  artifacts:
+    baseDirectory: apps/web/dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/.pnpm-store/**/*
+customHeaders:
+  - pattern: '**'
+    headers:
+      - key: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - key: X-Content-Type-Options
+        value: nosniff
+      - key: X-Frame-Options
+        value: DENY
+      - key: Referrer-Policy
+        value: no-referrer
+      - key: Content-Security-Policy
+        value: "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"
+  - pattern: '/assets/**'
+    headers:
+      - key: Cache-Control
+        value: public, max-age=31536000, immutable

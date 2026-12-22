@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/hooks";
+import { STATIC_DEMO } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useLiveEvents } from "@/lib/live";
 import { AppLayout } from "@/components/app-layout";
@@ -27,7 +28,7 @@ import { AgentsPage } from "@/pages/agents";
 export function App() {
   const { data, isLoading, error } = useAuth();
   const { t } = useT();
-  useLiveEvents(!!data?.user);
+  useLiveEvents(!!data?.user && !STATIC_DEMO);
 
   if (isLoading) {
     return (

@@ -1,3 +1,5 @@
+import { MapImage } from "@/components/map-image";
+import { prettyMap } from "@/lib/maps";
 import { useNavigate, useParams } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -78,7 +80,7 @@ export function ServerPage() {
 
   return (
     <div className="mx-auto grid max-w-7xl gap-5">
-      <Card className="py-4">
+      <Card className="group py-4">
         <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4 px-5">
           <div className="min-w-[min(100%,18rem)] flex-1">
             <div className="flex items-center gap-2">
@@ -98,9 +100,13 @@ export function ServerPage() {
           </div>
           {info ? (
             <div className="flex items-center gap-8">
-              <div>
+              <div className="flex items-center gap-3">
+                <MapImage game={server.game} map={info.map} className="size-14 shrink-0 rounded-md border" />
+                <div>
                 <div className="text-xs text-muted-foreground">{t("servers.map")}</div>
-                <div className="font-medium">{info.map}</div>
+                <div className="font-medium">{prettyMap(info.map)}</div>
+                <div className="font-mono text-[11px] text-muted-foreground">{info.map}</div>
+                </div>
               </div>
               <div className="w-32">
                 <PlayerBar players={info.players} max={info.maxPlayers} bots={info.bots} />

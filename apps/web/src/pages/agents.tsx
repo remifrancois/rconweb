@@ -1,3 +1,4 @@
+import { request, STATIC_DEMO } from "@/lib/api";
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -28,6 +29,7 @@ const ACTION_DONE: Record<InstanceAction, TKey> = {
 };
 
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
+  if (STATIC_DEMO) return request<T>(method, url, body);
   const res = await fetch(url, { method, credentials: "same-origin", headers: body !== undefined ? { "content-type": "application/json" } : undefined, body: body !== undefined ? JSON.stringify(body) : undefined });
   const data = (await res.json().catch(() => null)) as unknown;
   if (!res.ok) throw new Error((data as { error?: string } | null)?.error ?? `${res.status}`);

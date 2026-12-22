@@ -9,6 +9,8 @@ import { I18nProvider } from "@/lib/i18n";
 import { App } from "./App";
 import "./index.css";
 import { initTextSize } from "@/lib/text-size";
+import { STATIC_DEMO } from "@/lib/api";
+import { DemoBanner } from "@/components/demo-banner";
 
 initTextSize();
 
@@ -24,9 +26,20 @@ createRoot(document.getElementById("root")!).render(
       <ThemeProvider attribute="class" defaultTheme="dark" enableSystem storageKey="rcon.theme" disableTransitionOnChange>
         <QueryClientProvider client={queryClient}>
           <TooltipProvider delayDuration={300}>
-            <BrowserRouter>
-              <App />
-            </BrowserRouter>
+            {STATIC_DEMO ? (
+              <>
+                <DemoBanner />
+                <div className="static-demo-body">
+                  <BrowserRouter>
+                    <App />
+                  </BrowserRouter>
+                </div>
+              </>
+            ) : (
+              <BrowserRouter>
+                <App />
+              </BrowserRouter>
+            )}
             <Toaster richColors position="bottom-right" />
           </TooltipProvider>
         </QueryClientProvider>

@@ -1,3 +1,4 @@
+import { MapImage } from "@/components/map-image";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -143,16 +144,18 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
                           disabled={!canOperate || !step || used.has(map) || veto.isPending}
                           onClick={() => step && step.team !== null && veto.mutate({ team: step.team, map })}
                           className={cn(
-                            "flex h-14 flex-col items-start justify-end rounded-lg border p-2 text-left text-sm transition",
+                            "group relative flex h-20 flex-col items-start justify-end overflow-hidden rounded-lg border p-2 text-left text-sm text-white transition",
                             !d && step && "hover:border-primary",
-                            d?.action === "ban" && "border-red-500/30 bg-red-500/5 text-muted-foreground line-through",
-                            (d?.action === "pick" || d?.action === "decider") && "border-emerald-500/40 bg-emerald-500/10",
+                            d?.action === "ban" && "opacity-40 line-through",
+                            (d?.action === "pick" || d?.action === "decider") && "border-white ring-2 ring-white",
                           )}
                         >
-                          <span className="text-[10px] uppercase text-muted-foreground">
+                          <MapImage game={t.game} map={map} className="absolute inset-0" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+                          <span className="relative text-[10px] uppercase text-white/70">
                             {d ? `${tr(`tmatch.veto.${d.action}`)}${d.team !== null ? ` · ${teamName(m.slots[d.team].teamId)}` : ""}` : ""}
                           </span>
-                          <span className="font-medium">{map}</span>
+                          <span className="relative font-medium">{map}</span>
                         </button>
                       );
                     })}
