@@ -43,6 +43,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { api, STATIC_DEMO } from "@/lib/api";
 import { useAuth, useCan, useServers } from "@/lib/hooks";
+import { StatusLights } from "@/components/status-lights";
 import { useLiveConnected } from "@/lib/live";
 import { cn } from "@/lib/utils";
 import { useT, type TKey } from "@/lib/i18n";
@@ -195,6 +196,7 @@ export function AppLayout() {
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
           <div className="flex-1" />
+          <StatusLights />
           <DisplayControls className="hidden sm:flex" />
           <Badge variant="outline" className="gap-1.5">
             <span className={cn("size-1.5 rounded-full", live ? "bg-emerald-500" : "bg-amber-500 animate-pulse")} />

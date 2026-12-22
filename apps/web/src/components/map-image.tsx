@@ -16,11 +16,7 @@ export function MapImage({ game, map, className }: { game: GameId; map: string |
           src={src}
           alt={map ?? ""}
           loading="lazy"
-          className={cn(
-            "size-full grayscale transition duration-300 group-hover:scale-105 group-hover:grayscale-0",
-            // CS2 pictures are square emblems, the others are screenshots.
-            game === "cs2" ? "object-contain p-3" : "object-cover",
-          )}
+          className="size-full object-cover grayscale transition duration-300 group-hover:scale-105 group-hover:grayscale-0"
         />
       ) : (
         <div className="flex size-full items-center justify-center text-muted-foreground/50">
