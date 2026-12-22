@@ -159,3 +159,33 @@ export function parseMaps(output: string): string[] {
   }
   return [...found].sort();
 }
+
+/**
+ * Quake III `status` output:
+ *   map: q3dm17
+ *   num score ping name            lastmsg address               qport rate
+ *   --- ----- ---- --------------- ------- --------------------- ----- -----
+ *     0     5   32 Player^7               0 192.168.1.2:27960      1234 25000
+ * Names may contain spaces, so each line is matched from the right. Bots show "bot" as address.
+ */
+export function parseQ3Status(output: string): ParsedStatus {
+  let map: string | null = null;
+  const players: Player[] = [];
+  for (const raw of output.split(/\r?\n/)) {
+    const mapLine = /^\s*map:\s*(\S+)/.exec(raw);
+    if (mapLine?.[1]) map = mapLine[1];
+    const m = /^\s*(\d+)\s+(-?\d+)\s+(\d+|CNCT|ZMBI)\s+(.*?)\s+(-?\d+)\s+(bot|loopback|\S+)\s+(-?\d+)\s+(\d+)\s*$/.exec(raw);
+    if (!m) continue;
+    const [, num, score, ping, name, , adr] = m;
+    const bot = adr === "bot";
+    const p = blank(name!.replace(/\^[0-9A-Za-z]/g, "").trim());
+    p.userId = Number(num);
+    p.score = Number(score);
+    p.bot = bot;
+    p.ping = bot || !/^\d+$/.test(ping!) ? null : Number(ping);
+    p.state = /^\d+$/.test(ping!) ? null : ping!;
+    p.ip = bot ? null : stripPort(adr);
+    players.push(p);
+  }
+  return { hostname: null, map, players };
+}

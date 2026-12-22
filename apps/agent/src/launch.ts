@@ -1,5 +1,5 @@
 import path from "node:path";
-import { STEAM_APP_IDS, type AgentInstanceConfig, type GameId } from "@rcon/shared";
+import { STEAM_APP_IDS, type AgentInstanceConfig, type AgentGameId } from "@rcon/shared";
 import { splitExtraArgs } from "./validation.js";
 
 export interface LaunchCommand {
@@ -11,7 +11,7 @@ export interface LaunchCommand {
 const isWindows = (platform: NodeJS.Platform) => platform === "win32";
 
 /** Binary path (relative to the instance dir) used both to launch and to detect "installed". */
-export function serverBinary(game: GameId, platform: NodeJS.Platform): string {
+export function serverBinary(game: AgentGameId, platform: NodeJS.Platform): string {
   const win = isWindows(platform);
   switch (game) {
     case "cs16":
@@ -57,7 +57,7 @@ export function resolveExecutable(instanceDir: string, cmd: LaunchCommand, platf
 }
 
 /** SteamCMD arguments for installing/updating an instance (anonymous login). */
-export function buildSteamcmdArgs(game: GameId, installDir: string, validate: boolean): string[] {
+export function buildSteamcmdArgs(game: AgentGameId, installDir: string, validate: boolean): string[] {
   const args = ["+force_install_dir", installDir, "+login", "anonymous"];
   if (game === "cs16") args.push("+app_set_config", "90", "mod", "cstrike");
   args.push("+app_update", String(STEAM_APP_IDS[game]));

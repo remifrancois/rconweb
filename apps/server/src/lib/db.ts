@@ -174,6 +174,60 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (steam_id, server_id, weapon)
   );
   `,
+  // Game modules: the game column accepts every id of the registry (validated by the API), so new modules need no migration.
+  `
+  CREATE TABLE servers_new (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    game TEXT NOT NULL,
+    host TEXT NOT NULL,
+    port INTEGER NOT NULL,
+    rcon_port INTEGER,
+    rcon_password_enc TEXT,
+    admin_plugin TEXT NOT NULL DEFAULT 'none',
+    grp TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    log_enabled INTEGER NOT NULL DEFAULT 0,
+    log_secret TEXT,
+    rank_chat INTEGER NOT NULL DEFAULT 1
+  );
+  INSERT INTO servers_new (id, name, game, host, port, rcon_port, rcon_password_enc, admin_plugin, grp, notes, created_at, log_enabled, log_secret, rank_chat)
+    SELECT id, name, game, host, port, rcon_port, rcon_password_enc, admin_plugin, grp, notes, created_at, log_enabled, log_secret, rank_chat FROM servers;
+  DROP TABLE servers;
+  ALTER TABLE servers_new RENAME TO servers;
+
+  CREATE TABLE presets_new (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    game TEXT NOT NULL,
+    body TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  INSERT INTO presets_new (id, name, description, game, body, updated_at) SELECT id, name, description, game, body, updated_at FROM presets;
+  DROP TABLE presets;
+  ALTER TABLE presets_new RENAME TO presets;
+
+  CREATE TABLE tournaments_new (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    game TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft',
+    format TEXT NOT NULL,
+    teams TEXT NOT NULL DEFAULT '[]',
+    options TEXT NOT NULL,
+    settings TEXT NOT NULL,
+    data TEXT,
+    lan_event_id INTEGER REFERENCES lan_events(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  INSERT INTO tournaments_new (id, name, game, status, format, teams, options, settings, data, lan_event_id, created_at, updated_at)
+    SELECT id, name, game, status, format, teams, options, settings, data, lan_event_id, created_at, updated_at FROM tournaments;
+  DROP TABLE tournaments;
+  ALTER TABLE tournaments_new RENAME TO tournaments;
+  `,
 ];
 
 export function openDb(dataDir: string): DB {

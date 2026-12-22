@@ -1,4 +1,5 @@
-import type { AdminPlugin, BanEntry, GameId } from "@rcon/shared";
+import { GAMES, type AdminPlugin, type BanEntry, type GameId } from "@rcon/shared";
+import { parseMcBanList } from "../protocols/minecraft.js";
 
 /**
  * Parses `listid` / `listip` output:
@@ -20,7 +21,24 @@ export function parseBanList(output: string, kind: "id" | "ip"): BanEntry[] {
 export const isSteamIdValue = (v: string) => /^(STEAM_\d:\d:\d+|\[U:\d:\d+\]|\d{17})$/.test(v);
 export const isIpValue = (v: string) => /^\d{1,3}(\.\d{1,3}){3}$/.test(v);
 
+/** Minecraft ban lists: `banlist players` names and `banlist ips` addresses. */
+export function parseMinecraftBans(players: string, ips: string): BanEntry[] {
+  return [
+    ...parseMcBanList(players).map((value): BanEntry => ({ kind: "id", value, minutes: null })),
+    ...parseMcBanList(ips).map((value): BanEntry => ({ kind: "ip", value, minutes: null })),
+  ];
+}
+
 export function unbanCommands(game: GameId, plugin: AdminPlugin, kind: "id" | "ip", value: string): string[] {
+  if (GAMES[game].protocol === "minecraft-tcp") {
+    if (kind === "ip") {
+      if (!isIpValue(value)) throw Object.assign(new Error("Invalid IP address"), { statusCode: 400 });
+      return [`pardon-ip ${value}`];
+    }
+    if (!/^[A-Za-z0-9_.]{1,32}$/.test(value)) throw Object.assign(new Error("Invalid player name"), { statusCode: 400 });
+    return [`pardon ${value}`];
+  }
+  if (!GAMES[game].caps.ban) throw Object.assign(new Error(`${GAMES[game].name} has no ban list the panel can edit`), { statusCode: 400 });
   if (kind === "id" ? !isSteamIdValue(value) : !isIpValue(value)) throw Object.assign(new Error("Invalid SteamID or IP"), { statusCode: 400 });
   switch (plugin) {
     case "sourcemod":

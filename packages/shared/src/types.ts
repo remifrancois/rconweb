@@ -68,6 +68,8 @@ export interface A2SInfo {
 }
 
 export interface A2SPlayer {
+  /** Set by the query protocols that report it (Quake, GameSpy). */
+  ping?: number;
   name: string;
   score: number;
   duration: number;

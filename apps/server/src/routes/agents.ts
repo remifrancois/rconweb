@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import net from "node:net";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { GAME_IDS, type AgentInfo, type AgentRecord, type GameId } from "@rcon/shared";
+import { AGENT_GAME_IDS, type AgentGameId, type AgentInfo, type AgentRecord } from "@rcon/shared";
 import { AgentClient, AgentError } from "../services/agent-client.js";
 import type { AppContext } from "./context.js";
 
@@ -106,7 +106,7 @@ export function registerAgentRoutes(app: FastifyInstance, ctx: AppContext): void
 
   const instanceInput = z.object({
     name: z.string().trim().min(1).max(64),
-    game: z.enum(GAME_IDS as [GameId, ...GameId[]]),
+    game: z.enum(AGENT_GAME_IDS as [AgentGameId, ...AgentGameId[]]),
     port: z.number().int().min(1024).max(65535),
     map: z.string().regex(/^[A-Za-z0-9_\-.]{1,64}$/),
     maxPlayers: z.number().int().min(1).max(64),

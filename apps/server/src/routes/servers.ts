@@ -1,13 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { GAME_IDS, supportedPlayerActions, type ServerConfig } from "@rcon/shared";
+import { GAMES, SERVER_GAME_IDS, supportedPlayerActions, type ServerConfig } from "@rcon/shared";
 import { enrichPlayers } from "../services/player-enrich.js";
 import { ROLE_RANK } from "./context.js";
 import type { AppContext } from "./context.js";
 
 const serverInput = z.object({
   name: z.string().trim().min(1).max(80),
-  game: z.enum(GAME_IDS as [string, ...string[]]),
+  game: z.enum(SERVER_GAME_IDS as [string, ...string[]]),
   host: z
     .string()
     .trim()
@@ -21,6 +21,16 @@ const serverInput = z.object({
   group: z.string().trim().max(60).optional(),
   notes: z.string().max(2000).optional(),
 });
+
+/** Rejects an admin plugin the game cannot run, and drops RCON settings for games without RCON. */
+function normalizeInput(input: z.infer<typeof serverInput> & { game: ServerConfig["game"] }): z.infer<typeof serverInput> & { game: ServerConfig["game"] } {
+  const module = GAMES[input.game];
+  if (!module.plugins.includes(input.adminPlugin)) {
+    throw Object.assign(new Error(`${module.name} does not support the ${input.adminPlugin} admin plugin`), { statusCode: 400 });
+  }
+  if (module.caps.rcon) return input;
+  return { ...input, rconPassword: undefined, rconPort: null };
+}
 
 export function registerServerRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { guard, audit, hub, servers, live, loadServer } = ctx;
@@ -39,7 +49,7 @@ export function registerServerRoutes(app: FastifyInstance, ctx: AppContext): voi
   });
 
   app.post("/api/servers", guard.admin, async (req, reply) => {
-    const input = serverInput.parse(req.body) as z.infer<typeof serverInput> & { game: ServerConfig["game"] };
+    const input = normalizeInput(serverInput.parse(req.body) as z.infer<typeof serverInput> & { game: ServerConfig["game"] });
     const s = servers.create(input);
     audit.add(req.user!.username, s.id, "server-create", `${s.name} ${s.host}:${s.port}`);
     hub.emit({ type: "servers-changed" });
@@ -49,7 +59,7 @@ export function registerServerRoutes(app: FastifyInstance, ctx: AppContext): voi
 
   app.put("/api/servers/:id", guard.admin, async (req) => {
     const existing = loadServer(req);
-    const input = serverInput.parse(req.body) as z.infer<typeof serverInput> & { game: ServerConfig["game"] };
+    const input = normalizeInput(serverInput.parse(req.body) as z.infer<typeof serverInput> & { game: ServerConfig["game"] });
     const s = servers.update(existing.id, input)!;
     hub.forget(s.id);
     audit.add(req.user!.username, s.id, "server-update", `${s.name} ${s.host}:${s.port}${input.rconPassword ? " (password changed)" : ""}`);

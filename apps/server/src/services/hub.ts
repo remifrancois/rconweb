@@ -1,10 +1,12 @@
 import { EventEmitter } from "node:events";
-import { GAMES, type CommandResult, type Player, type PlayersResult, type ServerConfig, type ServerStatus, type WsEvent } from "@rcon/shared";
+import { GAMES, type CommandResult, type GameProtocol, type Player, type PlayersResult, type ServerConfig, type ServerStatus, type WsEvent } from "@rcon/shared";
 import { GoldSrcRconClient } from "../protocols/goldsrc-rcon.js";
 import { SourceRconClient } from "../protocols/source-rcon.js";
-import { queryInfo, queryPlayers } from "../protocols/a2s.js";
+import { MinecraftRconClient, parseMcList } from "../protocols/minecraft.js";
+import { Q3RconClient } from "../protocols/q3.js";
+import { queryPlayerList, queryServer } from "../protocols/query.js";
 import type { RconClient } from "../protocols/types.js";
-import { parseMaps, parseStatus } from "../games/status.js";
+import { parseMaps, parseQ3Status, parseStatus } from "../games/status.js";
 import type { ServerRepo } from "./repos.js";
 
 const IDLE_CLOSE_MS = 5 * 60_000;
@@ -85,7 +87,8 @@ export class ServerHub {
   async refresh(server: ServerConfig): Promise<ServerStatus> {
     let status: ServerStatus;
     try {
-      const { info, ping } = await queryInfo({ host: server.host, port: server.port, goldsrc: server.game === "cs16" });
+      if (!GAMES[server.game].caps.liveQuery) throw new Error("This game has no status query");
+      const { info, ping } = await queryServer({ game: server.game, host: server.host, port: server.port });
       status = { serverId: server.id, online: true, ping, info, updatedAt: new Date().toISOString() };
     } catch (e) {
       status = {
@@ -115,9 +118,11 @@ export class ServerHub {
   // ---------------------------------------------------------------- rcon
 
   private clientFor(server: ServerConfig): RconClient {
+    const module = GAMES[server.game];
+    if (!module.caps.rcon) throw Object.assign(new Error(`${module.name} has no RCON the panel can use`), { statusCode: 400 });
     const password = this.servers.password(server.id);
     if (!password) throw Object.assign(new Error("No RCON password set for this server"), { statusCode: 400 });
-    const port = server.rconPort ?? server.port;
+    const port = server.rconPort ?? module.defaultRconPort ?? server.port;
     const key = `${server.game}|${server.host}|${port}|${password}`;
     const existing = this.pool.get(server.id);
     if (existing && existing.key === key) {
@@ -126,7 +131,7 @@ export class ServerHub {
     }
     existing?.client.close();
     const opts = { host: server.host, port, password };
-    const client = GAMES[server.game].rconProtocol === "goldsrc-udp" ? new GoldSrcRconClient(opts) : new SourceRconClient(opts);
+    const client = newRconClient(module.protocol, opts);
     this.pool.set(server.id, { client, key, lastUsed: Date.now() });
     return client;
   }
@@ -197,43 +202,74 @@ export class ServerHub {
   }
 
   async players(server: ServerConfig): Promise<PlayersResult> {
-    const target = { host: server.host, port: server.port, goldsrc: server.game === "cs16" };
-    const a2sPromise = queryPlayers(target).catch(() => null);
+    const module = GAMES[server.game];
+    const target = { game: server.game, host: server.host, port: server.port };
+    const queryPromise = module.caps.liveQuery ? queryPlayerList(target).catch(() => null) : Promise.resolve(null);
     let rconError: string | undefined;
     let fromRcon: Player[] | null = null;
-    if (server.hasPassword) {
-      const res = await this.exec(server, "status");
-      if (res.ok) fromRcon = parseStatus(res.output).players;
+    if (module.caps.rcon && server.hasPassword) {
+      const res = await this.exec(server, module.protocol === "minecraft-tcp" ? "list" : "status");
+      if (res.ok) fromRcon = parseRconPlayers(module.protocol, res.output);
       else rconError = res.error;
     }
-    const a2s = await a2sPromise;
+    const queried = await queryPromise;
     if (fromRcon) {
-      // A2S carries the score; RCON status carries ids, IPs and SteamIDs. Merge by name.
-      const scores = new Map((a2s ?? []).map((p) => [p.name, p.score]));
+      // The query carries the score; RCON status carries ids, IPs and SteamIDs. Merge by name.
+      const scores = new Map((queried ?? []).map((p) => [p.name, p.score]));
       for (const p of fromRcon) p.score ??= scores.get(p.name) ?? null;
       return { source: "rcon", players: fromRcon };
     }
-    const players: Player[] = (a2s ?? [])
+    const players: Player[] = (queried ?? [])
       .filter((p) => p.name !== "")
       .map((p) => ({
         userId: null,
         name: p.name,
         steamId: null,
         ip: null,
-        ping: null,
-        time: formatDuration(p.duration),
-        score: p.score,
+        ping: p.ping ?? null,
+        time: p.duration > 0 ? formatDuration(p.duration) : null,
+        score: module.protocol === "minecraft-tcp" ? null : p.score,
         bot: false,
         state: null,
       }));
-    return { source: "a2s", players, rconError };
+    return { source: module.query === "a2s" || module.query === "a2s-goldsrc" ? "a2s" : "query", players, rconError };
   }
 
   async maps(server: ServerConfig): Promise<string[]> {
+    const module = GAMES[server.game];
+    // Only Source and GoldSrc servers can list their maps over RCON ("maps *"); the others use the module's stock list.
+    if (module.protocol !== "source-tcp" && module.protocol !== "goldsrc-udp") return module.maps;
     const res = await this.exec(server, "maps *");
     if (!res.ok) throw Object.assign(new Error(res.error ?? "RCON failed"), { statusCode: 502 });
     return parseMaps(res.output);
   }
+}
+
+function newRconClient(protocol: GameProtocol, opts: { host: string; port: number; password: string }): RconClient {
+  switch (protocol) {
+    case "goldsrc-udp":
+      return new GoldSrcRconClient(opts);
+    case "source-tcp":
+      return new SourceRconClient(opts);
+    case "q3-udp":
+      return new Q3RconClient(opts);
+    case "minecraft-tcp":
+      return new MinecraftRconClient(opts);
+    case "gamespy-query":
+    case "none":
+      throw Object.assign(new Error("This game has no RCON the panel can use"), { statusCode: 400 });
+  }
+}
+
+/** Turns the output of the game's player listing command into players. */
+function parseRconPlayers(protocol: GameProtocol, output: string): Player[] {
+  if (protocol === "minecraft-tcp") {
+    return parseMcList(output).names.map((name) => ({
+      userId: null, name, steamId: null, ip: null, ping: null, time: null, score: null, bot: false, state: null,
+    }));
+  }
+  if (protocol === "q3-udp") return parseQ3Status(output).players;
+  return parseStatus(output).players;
 }
 
 function formatDuration(seconds: number): string {

@@ -1,18 +1,18 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { GameId } from "@rcon/shared";
+import type { AgentGameId } from "@rcon/shared";
 import { badRequest, HttpError, notFound } from "./errors.js";
 
 export const MAX_FILE_BYTES = 1024 * 1024;
 export const TEXT_EXTENSIONS = new Set([".cfg", ".txt", ".ini"]);
 
 /** Game content dir relative to the instance install dir. API file paths are relative to it. */
-export function gameSubdir(game: GameId): string[] {
+export function gameSubdir(game: AgentGameId): string[] {
   return game === "cs2" ? ["game", "csgo"] : ["cstrike"];
 }
 
 /** Single files allowed at the root of the game dir (besides everything under cfg/). */
-export function allowedRootFiles(game: GameId): string[] {
+export function allowedRootFiles(game: AgentGameId): string[] {
   return game === "cs2" ? ["gamemodes_server.txt"] : ["mapcycle.txt", "motd.txt"];
 }
 
@@ -24,7 +24,7 @@ export function instanceDir(instancesRoot: string, id: string): string {
   return dir;
 }
 
-export function gameDir(instancesRoot: string, id: string, game: GameId): string {
+export function gameDir(instancesRoot: string, id: string, game: AgentGameId): string {
   return path.join(instanceDir(instancesRoot, id), ...gameSubdir(game));
 }
 
@@ -35,7 +35,7 @@ const isWinAbsoluteOrDrive = (p: string) => /^[A-Za-z]:/.test(p) || p.startsWith
  * Lexical validation of an API path (relative to the game dir, "/"-separated). Returns the
  * normalised segments. Used both for files (`kind: "file"`) and directories (`kind: "dir"`).
  */
-export function checkRelativePath(rel: unknown, game: GameId, kind: "file" | "dir"): string[] {
+export function checkRelativePath(rel: unknown, game: AgentGameId, kind: "file" | "dir"): string[] {
   if (typeof rel !== "string") throw badRequest("path is required");
   if (rel.length > 256) throw badRequest("path too long");
   if (rel.includes("\0")) throw badRequest("path contains a NUL byte");
@@ -48,7 +48,7 @@ export function checkRelativePath(rel: unknown, game: GameId, kind: "file" | "di
   return segments;
 }
 
-function isAllowedSegments(segments: string[], game: GameId, kind: "file" | "dir"): boolean {
+function isAllowedSegments(segments: string[], game: AgentGameId, kind: "file" | "dir"): boolean {
   if (kind === "dir") {
     // "" (game dir root, listed through the allowlist) or anything under cfg/.
     return segments.length === 0 || segments[0] === "cfg";
@@ -80,7 +80,7 @@ export interface ResolvedPath {
  * allowlist after resolving symlinks (so `cfg/evil -> /etc` is rejected). For a file that doesn't
  * exist yet, its parent dir must exist and resolve inside the allowed area.
  */
-export function resolveGamePath(root: string, game: GameId, rel: unknown, kind: "file" | "dir"): ResolvedPath {
+export function resolveGamePath(root: string, game: AgentGameId, rel: unknown, kind: "file" | "dir"): ResolvedPath {
   const segments = checkRelativePath(rel, game, kind);
   const base = path.resolve(root);
   const target = path.resolve(base, ...segments);
