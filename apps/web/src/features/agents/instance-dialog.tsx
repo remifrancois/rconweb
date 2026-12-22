@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { GAMES, GAME_IDS, type AgentInstance, type GameId } from "@rcon/shared";
+import { AGENT_GAME_IDS, GAMES, type AgentGameId, type AgentInstance } from "@rcon/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,7 @@ export function InstanceDialog({ agentId, inst, trigger }: { agentId: string; in
   const [open, setOpen] = useState(false);
   const [id, setId] = useState("");
   const { t } = useT();
-  const [f, setF] = useState({ name: "", game: "cs2" as GameId, port: 27015, map: "de_dust2", maxPlayers: 10, extraArgs: "", autoRestart: true, gslt: "" });
+  const [f, setF] = useState({ name: "", game: "cs2" as AgentGameId, port: 27015, map: "de_dust2", maxPlayers: 10, extraArgs: "", autoRestart: true, gslt: "" });
   useEffect(() => {
     if (!open) return;
     setId(inst?.id ?? "");
@@ -58,18 +58,19 @@ export function InstanceDialog({ agentId, inst, trigger }: { agentId: string; in
             </div>
             <div className="grid gap-2">
               <Label>{t("servers.game")}</Label>
-              <Select value={f.game} onValueChange={(v) => setF({ ...f, game: v as GameId })}>
+              <Select value={f.game} onValueChange={(v) => setF({ ...f, game: v as AgentGameId })}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {GAME_IDS.map((g) => (
+                  {AGENT_GAME_IDS.map((g) => (
                     <SelectItem key={g} value={g}>
                       {GAMES[g].name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground">{t("agents.csOnly")}</p>
             </div>
             <div className="grid gap-2">
               <Label>{t("servers.port")}</Label>

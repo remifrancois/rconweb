@@ -21,6 +21,16 @@ describe("maps", () => {
     expect(mapImage("css", "de_mirage")).toMatch(/maps\/cs2\/de_mirage\.jpg$/);
     expect(mapImage("cs2", "cs_assault")).toMatch(/maps\/css\/cs_assault\.jpg$/);
   });
+  it("has no pictures for the other games and never throws", () => {
+    for (const g of ["tf2", "l4d2", "gmod", "q3a", "ql", "minecraft", "ut99", "ut2004", "wc3", "fortnite"] as const) {
+      expect(mapImage(g, "de_dust2"), g).toBeNull();
+      expect(mapImage(g, "q3dm17"), g).toBeNull();
+      expect(mapImage(g, undefined), g).toBeNull();
+      expect(mapCatalog(g), g).toEqual([]);
+    }
+    expect(prettyMap("q3dm17")).toBe("Q3dm17");
+    expect(prettyMap("Echo Isles")).toBe("Echo isles");
+  });
   it("lists every game", () => {
     for (const g of ["cs16", "css", "cs2"] as const) expect(mapCatalog(g).length).toBeGreaterThan(20);
   });

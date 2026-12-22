@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { handleMatchError, user } from "./shared.js";
+import { requireCap } from "./capabilities.js";
 import type { AppContext } from "./context.js";
 
 export function registerMatchRoutes(app: FastifyInstance, ctx: AppContext): void {
@@ -23,6 +24,7 @@ export function registerMatchRoutes(app: FastifyInstance, ctx: AppContext): void
 
   app.post("/api/servers/:id/match", guard.operator, async (req, reply) => {
     const server = ctx.loadServer(req);
+    requireCap(server, "match", "The match manager");
     const input = matchInput.parse(req.body);
     try {
       audit.add(user(req), server.id, "match-start", `${input.team1} vs ${input.team2} (${input.presetId}${input.map ? `, ${input.map}` : ""})`);
@@ -34,6 +36,7 @@ export function registerMatchRoutes(app: FastifyInstance, ctx: AppContext): void
 
   app.post("/api/servers/:id/match/:action", guard.operator, async (req, reply) => {
     const server = ctx.loadServer(req);
+    requireCap(server, "match", "The match manager");
     const { action } = z.object({ action: z.enum(["force-start", "pause", "unpause", "end", "go-live", "swap"]) }).parse(req.params);
     try {
       audit.add(user(req), server.id, `match-${action}`, "");

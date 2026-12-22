@@ -1,15 +1,16 @@
 import { Link, useNavigate } from "react-router";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { MonitorPlay, Pencil, Trash2 } from "lucide-react";
+import { MonitorPlay, Pencil, PlayCircle, Trash2 } from "lucide-react";
 import { type LanEvent } from "@rcon/shared";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
+import { Badge } from "@/components/ui/badge";
 import { LanDialog } from "@/features/lan/lan-dialog";
 
-export function LanEventHeader({ e }: { e: LanEvent }) {
+export function LanEventHeader({ e, closed }: { e: LanEvent; closed: boolean }) {
   const isAdmin = useCan("admin");
   const navigate = useNavigate();
   const { t: tr, formatDateTime } = useT();
@@ -17,7 +18,9 @@ export function LanEventHeader({ e }: { e: LanEvent }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{e.name}</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+          {e.name} {closed && <Badge variant="secondary">{tr("lanx.closed")}</Badge>}
+        </h1>
         <p className="text-sm text-muted-foreground">
           {e.venue && `${e.venue} · `}
           {e.startsAt ? formatDateTime(e.startsAt) : tr("lan.noDate")}
@@ -28,6 +31,11 @@ export function LanEventHeader({ e }: { e: LanEvent }) {
         <Button variant="outline" asChild>
           <Link to={`/wall/${e.id}`} target="_blank">
             <MonitorPlay /> {tr("lan.wallView")}
+          </Link>
+        </Button>
+        <Button variant="outline" asChild>
+          <Link to={`/live/${e.id}`} target="_blank">
+            <PlayCircle /> {tr("lanx.nowPlaying")}
           </Link>
         </Button>
         {isAdmin && (

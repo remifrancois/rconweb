@@ -1,4 +1,5 @@
-import { Activity, Map as MapIcon, Signal, Users } from "lucide-react";
+import { Activity, Gamepad2, Map as MapIcon, Signal, Users } from "lucide-react";
+import { GAMES } from "@rcon/shared";
 import { PingText } from "@/components/shared/server-bits";
 import { useLive, useMatch } from "@/features/servers/hooks";
 import { type ServerView } from "@/lib/api";
@@ -18,6 +19,7 @@ export function OverviewPanel({ server, onOpenTab }: { server: ServerView; onOpe
   const humans = info ? info.players - info.bots : 0;
   const m = match.data && match.data.phase !== "ended" ? match.data : null;
   const { t, tp, formatDateTime } = useT();
+  const caps = GAMES[server.game].caps;
 
   return (
     <div className="grid gap-4">
@@ -30,17 +32,21 @@ export function OverviewPanel({ server, onOpenTab }: { server: ServerView; onOpe
           sub={status?.online ? t("overview.checked", { ago: ago(t, formatDateTime, status.updatedAt) }) : (status?.error ?? "")}
         />
         <Tile icon={Users} label={t("dashboard.players")} value={info ? `${humans} / ${info.maxPlayers}` : "—"} sub={info ? tp("common.bots", info.bots) : ""} />
-        <Tile icon={MapIcon} label={t("overview.currentMap")} value={info?.map ?? live.data?.map ?? "—"} sub={live.data?.round ? t("overview.round", { n: live.data.round }) : ""} />
+        {caps.maps ? (
+          <Tile icon={MapIcon} label={t("overview.currentMap")} value={info?.map || live.data?.map || "—"} sub={live.data?.round ? t("overview.round", { n: live.data.round }) : ""} />
+        ) : (
+          <Tile icon={Gamepad2} label={t("servers.game")} value={GAMES[server.game].name} sub={info?.game ?? ""} />
+        )}
         <Tile icon={Signal} label={t("overview.pingFromPanel")} value={<PingText ping={status?.ping} />} sub={info?.version ? `v${info.version}` : ""} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className={caps.match || caps.logs ? "grid gap-4 lg:grid-cols-3" : "grid gap-4"}>
         <DetailsCard server={server} />
-        <NowPlayingCard live={live.data} m={m} onOpenTab={onOpenTab} />
-        <LiveDataCard server={server} live={live.data} />
+        {caps.match && <NowPlayingCard live={live.data} m={m} onOpenTab={onOpenTab} />}
+        {caps.logs && <LiveDataCard server={server} live={live.data} />}
       </div>
 
-      <TopPlayersCard serverId={server.id} onOpenTab={onOpenTab} />
+      {caps.rank && <TopPlayersCard serverId={server.id} onOpenTab={onOpenTab} />}
     </div>
   );
 }

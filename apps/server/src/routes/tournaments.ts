@@ -1,14 +1,15 @@
 import type { FastifyInstance } from "fastify";
 import type { FastifyReply } from "fastify";
 import { z } from "zod";
-import { GAME_IDS, type GameId } from "@rcon/shared";
+import { GAME_IDS, GAMES, type GameId } from "@rcon/shared";
 import { MatchError } from "../services/match.js";
 import { TournamentFlowError } from "../services/tournaments.js";
 import { idParam, user } from "./shared.js";
 import type { AppContext } from "./context.js";
 
 const tmParams = z.object({ id: z.coerce.number().int().positive(), mid: z.string().regex(/^[A-Za-z0-9\-]{1,24}$/) });
-const mapName = z.string().regex(/^[A-Za-z0-9_\-.]{1,64}$/, "Invalid map name");
+/** Letters, digits, _ - . and inner spaces (Warcraft III map names have spaces). Launching a map on a server is stricter, see TournamentService.plan. */
+const mapName = z.string().regex(/^[A-Za-z0-9_\-.][A-Za-z0-9_\-. ]{0,62}[A-Za-z0-9_\-.]$|^[A-Za-z0-9_\-.]$/, "Invalid map name");
 const bestOf = z.union([z.literal(1), z.literal(3), z.literal(5)]);
 
 const teamInput = z.object({
@@ -52,6 +53,18 @@ const mapResult = z.object({
   winnerId: z.string().max(16).nullable().optional(),
 });
 
+type TournamentInput = z.infer<typeof tournamentInput>;
+
+/** Drops what the game cannot use: no map pool without maps, no server workflow settings without a launch workflow. */
+function normalizeForGame(input: TournamentInput): TournamentInput {
+  const caps = GAMES[input.game].caps;
+  const options = caps.maps ? input.options : { ...input.options, mapPool: [] };
+  const settings = caps.tournamentLaunch
+    ? input.settings
+    : { ...input.settings, knife: false, record: false, autoAdvance: false, serverIds: [], password: "" };
+  return { ...input, options, settings };
+}
+
 function flowError(reply: FastifyReply, e: unknown) {
   if (e instanceof TournamentFlowError || e instanceof MatchError) return reply.code(e.statusCode).send({ error: e.message });
   throw e;
@@ -75,7 +88,7 @@ export function registerTournamentRoutes(app: FastifyInstance, ctx: AppContext):
   });
 
   app.post("/api/tournaments", guard.admin, async (req, reply) => {
-    const t = ctx.tournaments.create(tournamentInput.parse(req.body));
+    const t = ctx.tournaments.create(normalizeForGame(tournamentInput.parse(req.body)));
     audit.add(user(req), null, "tournament-create", t.name);
     return reply.code(201).send(t);
   });
@@ -89,6 +102,7 @@ export function registerTournamentRoutes(app: FastifyInstance, ctx: AppContext):
       // Once started only the name, settings and LAN link can change.
       Object.assign(input, { game: existing.game, format: existing.format, teams: existing.teams, options: existing.options });
     }
+    Object.assign(input, normalizeForGame(input));
     const t = ctx.tournaments.update(id, input)!;
     audit.add(user(req), null, "tournament-update", t.name);
     ctx.hub.emit({ type: "tournament", id });

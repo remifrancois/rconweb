@@ -9,6 +9,7 @@ import {
   startVeto,
   TournamentError,
   vetoMaps,
+  GAMES,
   type LaunchPlan,
   type MapResult,
   type MatchSettings,
@@ -52,7 +53,7 @@ export interface TournamentDeps {
   log?: (msg: string) => void;
 }
 
-const demoName = (t: TournamentRecord, m: TournamentMatch, mapIndex: number, map: string) =>
+export const demoName = (t: TournamentRecord, m: TournamentMatch, mapIndex: number, map: string) =>
   `t${t.id}_${m.id}_m${mapIndex + 1}_${map}`.replace(/[^A-Za-z0-9_\-]/g, "_").slice(0, 80);
 
 /**
@@ -107,7 +108,7 @@ export class TournamentService {
   start(id: number): TournamentRecord {
     const t = this.load(id);
     if (t.status !== "draft") throw new TournamentFlowError("Tournament already started");
-    if (t.options.mapPool.length < t.options.bestOf) throw new TournamentFlowError("The map pool needs at least as many maps as the series length");
+    if (GAMES[t.game].caps.maps && t.options.mapPool.length < t.options.bestOf) throw new TournamentFlowError("The map pool needs at least as many maps as the series length");
     const data = this.wrap(() => generateTournament({ format: t.format, teams: t.teams, options: t.options }));
     this.d.repo.saveData(t.id, "running", data);
     this.d.emit({ type: "tournament", id: t.id });
@@ -127,6 +128,7 @@ export class TournamentService {
 
   vetoStart(id: number, matchId: string): TournamentRecord {
     const t = this.running(id);
+    if (!GAMES[t.game].caps.maps) throw new TournamentFlowError(`${GAMES[t.game].name} has no maps: there is nothing to veto`);
     const m = this.findMatch(t.data, matchId);
     if (m.status !== "ready") throw new TournamentFlowError("Both teams must be known and the match not started");
     m.veto = this.wrap(() => startVeto(m.bestOf, t.options.mapPool));
@@ -179,6 +181,9 @@ export class TournamentService {
    */
   plan(id: number, matchId: string, opts: { serverId?: number; map?: string } = {}): { plan: LaunchPlan; settings: MatchSettings; server: ServerConfig } {
     const t = this.running(id);
+    if (!GAMES[t.game].caps.tournamentLaunch) {
+      throw new TournamentFlowError(`${GAMES[t.game].name} games are played outside the panel: enter the result by hand`);
+    }
     const m = this.findMatch(t.data, matchId);
     if (m.status !== "ready" && m.status !== "live") throw new TournamentFlowError(m.status === "done" ? "This series is over" : "Both teams aren't known yet");
     const [a, b] = m.slots;

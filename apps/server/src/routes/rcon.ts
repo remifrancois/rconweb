@@ -78,6 +78,6 @@ export function registerRconRoutes(app: FastifyInstance, ctx: AppContext): void 
   app.post("/api/servers/:id/say", guard.operator, async (req) => {
     const server = ctx.loadServer(req);
     const { message } = z.object({ message: oneLine }).parse(req.body);
-    return runScript(req, server, "say", [sayCommand(message)]);
+    return runScript(req, server, "say", [sayCommand(message, server.game)]);
   });
 }

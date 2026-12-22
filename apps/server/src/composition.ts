@@ -17,6 +17,7 @@ import { AgentRepo, LanRepo, TournamentRepo, WebhookRepo } from "./services/repo
 import { TournamentService } from "./services/tournaments.js";
 import { Notifier } from "./services/notify.js";
 import { RankRepo, RankService, sayText } from "./services/rank.js";
+import { createLanServices } from "./services/lan/index.js";
 import { AgentPki } from "./services/agent-pki.js";
 import { idParam, user } from "./routes/shared.js";
 import { requireRole, type AppContext } from "./routes/context.js";
@@ -63,14 +64,6 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
   });
   const messages = new MessageRepo(opts.db);
   const schedules = new ScheduleRepo(opts.db);
-  const scheduler = new Scheduler({
-    messages,
-    schedules,
-    getServer: (id) => servers.get(id),
-    script: (s, lines) => hub.execScript(s, lines),
-    audit: (serverId, action, detail) => audit.add("scheduler", serverId, action, detail),
-  });
-
   const loadServer = (req: FastifyRequest): ServerConfig => {
     const { id } = idParam.parse(req.params);
     const s = servers.get(id);
@@ -125,6 +118,29 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
   const rank = new RankRepo(opts.db);
   new RankService({ repo: rank, live, getServer: (id) => servers.get(id), say: async (s, text) => void (await hub.execMany(s, [sayText(text)])) });
 
+  const lanRepo = new LanRepo(opts.db);
+  const lanx = createLanServices({
+    db: opts.db,
+    lan: lanRepo,
+    tournaments: tournamentRepo,
+    rank,
+    getServer: (id) => servers.get(id),
+    exec: (s, cmds) => hub.execMany(s, cmds),
+    notify: (event, text) => notifier.send(event, text),
+    audit: (serverId, action, detail) => audit.add("lan", serverId, action, detail),
+    matchOf: (id) => matches.get(id),
+    dataDir: opts.dataDir,
+    log: (m) => app.log.warn(m),
+  });
+  const scheduler = new Scheduler({
+    messages,
+    schedules,
+    getServer: (id) => servers.get(id),
+    script: (s, lines) => hub.execScript(s, lines),
+    audit: (serverId, action, detail) => audit.add("scheduler", serverId, action, detail),
+    extraTick: (now) => lanx.tick(now),
+  });
+
   return {
     servers,
     users,
@@ -135,7 +151,8 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
     messages,
     schedules,
     tournaments: tournamentRepo,
-    lan: new LanRepo(opts.db),
+    lan: lanRepo,
+    lanx,
     webhooks,
     agents: new AgentRepo(opts.db),
     rank,
