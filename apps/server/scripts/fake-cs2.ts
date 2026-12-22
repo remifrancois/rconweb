@@ -127,7 +127,11 @@ function onCommand(raw: string): string | undefined {
       log(`Loading map "${map}"`);
     }
     if (cmd.startsWith('say "[MATCH]') && cmd.includes("Type !ready")) void readyUp();
-    if (cmd === "mp_give_player_c4 0") knife = true;
+    if (cmd === "mp_give_player_c4 0") {
+      knife = true;
+      // Restart the round timer so the next round is the knife round, not a regular round that was already due.
+      if (loop) startLoop();
+    }
     if (cmd === "mp_warmup_start") {
       readied = false;
       score.CT = 0;
@@ -170,9 +174,10 @@ const tcp = await fakeSourceServer({
   onCommand: (c) => {
     if (c === "status") return status();
     if (c === "meta list") return "Listing 2 plugins:\n  [01] CounterStrikeSharp (1.0.305) by Roflmuffin\n  [02] MatchZy (0.8.7) by WD-\n";
+    // Game logic first: a batch that starts with a cvar (e.g. the knife-round script) still carries commands.
+    onCommand(c);
     const cv = cvars(c);
     if (cv !== undefined) return cv;
-    onCommand(c);
     return c in { "maps *": 1, listid: 1 } ? undefined : "";
   },
 });
