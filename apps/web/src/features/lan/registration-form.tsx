@@ -23,7 +23,7 @@ export function parsePlayerLines(text: string): { name: string; steamId: string 
 }
 
 export function RegistrationForm({ eventId }: { eventId: number }) {
-  const { t } = useT();
+  const { t, tp } = useT();
   const refresh = useRefresh(eventId);
   const [team, setTeam] = useState("");
   const [tag, setTag] = useState("");
@@ -44,7 +44,7 @@ export function RegistrationForm({ eventId }: { eventId: number }) {
   const imp = useMutation({
     mutationFn: () => lanApi.importRegistrations(eventId, csv),
     onSuccess: (r) => {
-      toast.success(t("lanx.reg.imported", { n: r.added }));
+      toast.success(tp("lanx.reg.imported", r.added));
       setCsv("");
       refresh("lan-registrations");
     },
