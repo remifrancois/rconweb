@@ -81,6 +81,7 @@ export async function queryGameSpy(target: { host: string; port: number; gameNam
       const packets: string[] = [];
       const sentAt = performance.now();
       let rtt = 0;
+      let total = 0;
       const timer = setTimeout(() => reject(new Error("GameSpy query timed out")), target.timeoutMs ?? 2500);
       sock.on("error", (e) => {
         clearTimeout(timer);
@@ -90,7 +91,12 @@ export async function queryGameSpy(target: { host: string; port: number; gameNam
         if (!rtt) rtt = Math.round(performance.now() - sentAt);
         const text = msg.toString("latin1");
         packets.push(text);
-        if (!/\\final\\/.test(text)) return;
+        if (/\\final\\/.test(text)) {
+          // The final datagram's queryid is "<id>.<n>" with n = the number of datagrams. They may arrive out of order.
+          const n = /\\queryid\\\d+\.(\d+)/.exec(text);
+          total = n ? Number(n[1]) : 1;
+        }
+        if (total === 0 || packets.length < total) return;
         clearTimeout(timer);
         const kv = parseGameSpy(joinGameSpyPackets(packets));
         const players = gameSpyPlayers(kv);
