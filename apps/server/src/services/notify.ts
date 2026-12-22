@@ -9,6 +9,8 @@ const COLORS: Record<WebhookEvent, number> = {
   ban: 0xef4444,
   "server-down": 0xef4444,
   "server-up": 0x22c55e,
+  "lan.schedule": 0x3b82f6,
+  "lan.matchcall": 0xf59e0b,
 };
 
 export const WEBHOOK_EVENTS = Object.keys(COLORS) as WebhookEvent[];

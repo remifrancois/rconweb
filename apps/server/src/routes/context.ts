@@ -13,6 +13,7 @@ import type { Scheduler } from "../services/scheduler.js";
 import type { GeoIp, SteamApi } from "../services/enrich.js";
 import type { Notifier } from "../services/notify.js";
 import type { TournamentService } from "../services/tournaments.js";
+import type { LanServices } from "../services/lan/index.js";
 import type { AgentPki } from "../services/agent-pki.js";
 
 export type Guard = { preHandler: (req: FastifyRequest, reply: FastifyReply) => Promise<void> };
@@ -44,6 +45,7 @@ export interface AppContext {
   schedules: ScheduleRepo;
   tournaments: TournamentRepo;
   lan: LanRepo;
+  lanx: LanServices;
   webhooks: WebhookRepo;
   agents: AgentRepo;
   rank: RankRepo;

@@ -9,6 +9,8 @@ export interface SchedulerDeps {
   script: (server: ServerConfig, lines: string[]) => Promise<{ ok: boolean }[]>;
   audit: (serverId: number | null, action: string, detail: string) => void;
   now?: () => Date;
+  /** Extra work per tick (LAN reminders, auto-publish). */
+  extraTick?: (now: Date) => Promise<void>;
 }
 
 /** Daily schedules missed by more than this (panel was down) are skipped until the next day. */
@@ -68,6 +70,7 @@ export class Scheduler {
         this.d.schedules.markRun(s.id, now.toISOString());
         await this.sendTo(s.serverIds, presetCommands(s.commands), `schedule:${s.name}`, s.commands);
       }
+      await this.d.extraTick?.(now);
     } finally {
       this.running = false;
     }

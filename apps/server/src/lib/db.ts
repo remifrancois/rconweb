@@ -174,6 +174,76 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (steam_id, server_id, weapon)
   );
   `,
+  `
+  CREATE TABLE lan_settings (
+    event_id INTEGER PRIMARY KEY REFERENCES lan_events(id) ON DELETE CASCADE,
+    rules TEXT NOT NULL DEFAULT '',
+    seat_rows INTEGER NOT NULL DEFAULT 6,
+    seat_cols INTEGER NOT NULL DEFAULT 10,
+    team_min INTEGER NOT NULL DEFAULT 1,
+    team_max INTEGER NOT NULL DEFAULT 10,
+    closed_at TEXT,
+    archive TEXT,
+    auto_publish_min INTEGER NOT NULL DEFAULT 0,
+    last_published_at TEXT,
+    baseline TEXT,
+    baseline_at TEXT
+  );
+  CREATE TABLE lan_schedule (
+    id INTEGER PRIMARY KEY,
+    event_id INTEGER NOT NULL REFERENCES lan_events(id) ON DELETE CASCADE,
+    at TEXT NOT NULL,
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    tournament_id INTEGER,
+    match_id TEXT,
+    announce_min INTEGER,
+    announced_at TEXT
+  );
+  CREATE INDEX lan_schedule_event ON lan_schedule(event_id, at);
+  CREATE TABLE lan_calls (
+    id INTEGER PRIMARY KEY,
+    event_id INTEGER NOT NULL REFERENCES lan_events(id) ON DELETE CASCADE,
+    team1 TEXT NOT NULL DEFAULT '',
+    team2 TEXT NOT NULL DEFAULT '',
+    text TEXT NOT NULL DEFAULT '',
+    server_id INTEGER,
+    seats TEXT NOT NULL DEFAULT '',
+    tournament_id INTEGER,
+    match_id TEXT,
+    all_servers INTEGER NOT NULL DEFAULT 0,
+    ttl_min INTEGER NOT NULL DEFAULT 10,
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL DEFAULT '',
+    ack_at TEXT
+  );
+  CREATE INDEX lan_calls_event ON lan_calls(event_id, id);
+  CREATE TABLE lan_registrations (
+    id INTEGER PRIMARY KEY,
+    event_id INTEGER NOT NULL REFERENCES lan_events(id) ON DELETE CASCADE,
+    team TEXT NOT NULL,
+    tag TEXT NOT NULL DEFAULT '',
+    contact TEXT NOT NULL DEFAULT '',
+    tournament_id INTEGER,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','rejected','waitlist')),
+    note TEXT NOT NULL DEFAULT '',
+    players TEXT NOT NULL DEFAULT '[]',
+    player_ids TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL,
+    decided_at TEXT
+  );
+  CREATE INDEX lan_registrations_event ON lan_registrations(event_id);
+  CREATE TABLE lan_announcements (
+    id INTEGER PRIMARY KEY,
+    event_id INTEGER NOT NULL REFERENCES lan_events(id) ON DELETE CASCADE,
+    title TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL,
+    pinned INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX lan_announcements_event ON lan_announcements(event_id, id);
+  `,
 ];
 
 export function openDb(dataDir: string): DB {
