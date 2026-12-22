@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useServers } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 type Level = "green" | "orange" | "red";
@@ -35,6 +36,7 @@ function Light({ label, level, detail }: { label: string; level: Level; detail: 
  * In game: green = a match is live, orange = players connected or a match is warming up / paused, red = nobody playing.
  */
 export function StatusLights() {
+  const { t, tp } = useT();
   const { data: servers } = useServers();
   const matches = useQuery({ queryKey: ["matches"], queryFn: api.matches, refetchInterval: 15_000 });
 
@@ -49,11 +51,13 @@ export function StatusLights() {
 
   return (
     <div className="flex items-center gap-2">
-      <Light label="Servers" level={serversLevel} detail={`${online}/${total} online`} />
+      <Light label={t("status.servers")} level={serversLevel} detail={t("status.serversOnline", { online, total })} />
       <Light
-        label="In game"
+        label={t("status.inGame")}
         level={gameLevel}
-        detail={liveCount > 0 ? `${liveCount} live match${liveCount > 1 ? "es" : ""}` : active.length > 0 ? `${active.length} match starting` : humans > 0 ? `${humans} player${humans > 1 ? "s" : ""}, no match` : "nobody playing"}
+        detail={
+          liveCount > 0 ? tp("status.liveMatch", liveCount) : active.length > 0 ? tp("status.startingMatch", active.length) : humans > 0 ? tp("status.playersNoMatch", humans) : t("status.nobody")
+        }
       />
     </div>
   );

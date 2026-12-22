@@ -9,3 +9,4 @@ data/
 coverage/
 *.tsbuildinfo
 data-demo/
+data-bypass/

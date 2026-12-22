@@ -1,0 +1,55 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("sonner", () => ({ toast: { info: vi.fn() } }));
+
+const store = new Map<string, string>();
+vi.stubGlobal("sessionStorage", {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => void store.set(k, v),
+  removeItem: (k: string) => void store.delete(k),
+});
+
+const { mockRequest, MockError } = await import("./mock");
+
+beforeEach(() => store.clear());
+
+describe("static demo mock API", () => {
+  it("starts signed out, with the demo accounts advertised", async () => {
+    const s = await mockRequest("GET", "/api/auth/state");
+    expect(s).toMatchObject({ setupRequired: false, user: null });
+    expect(s.demo.length).toBeGreaterThan(0);
+  });
+
+  it("signs in without a password, refuses real credentials, signs out", async () => {
+    const r = await mockRequest("POST", "/api/auth/demo", {});
+    expect(r.user.role).toBe("admin");
+    expect((await mockRequest("GET", "/api/auth/state")).user).not.toBeNull();
+    await expect(mockRequest("POST", "/api/auth/login", { username: "a", password: "b" })).rejects.toBeInstanceOf(MockError);
+    await mockRequest("POST", "/api/auth/logout", {});
+    expect((await mockRequest("GET", "/api/auth/state")).user).toBeNull();
+  });
+
+  it("serves seeded servers, tournaments and rank", async () => {
+    const servers = await mockRequest("GET", "/api/servers");
+    expect(servers.length).toBe(4);
+    expect((await mockRequest("GET", `/api/servers/${servers[0].id}`)).id).toBe(servers[0].id);
+    expect((await mockRequest("GET", "/api/tournaments")).length).toBeGreaterThan(0);
+    const rank = await mockRequest("GET", "/api/rank?limit=3");
+    expect(rank.rows.length).toBeLessThanOrEqual(3);
+  });
+
+  it("keeps edits in memory only, and never talks to a real server", async () => {
+    const before = (await mockRequest("GET", "/api/messages")).length;
+    const created = await mockRequest("POST", "/api/messages", { text: "hi", intervalMin: null, serverIds: [] });
+    expect(created.id).toBeGreaterThan(0);
+    expect((await mockRequest("GET", "/api/messages")).length).toBe(before + 1);
+    await mockRequest("DELETE", `/api/messages/${created.id}`);
+    expect((await mockRequest("GET", "/api/messages")).length).toBe(before);
+    const cmd = await mockRequest("POST", "/api/servers/1/command", { command: "status" });
+    expect(cmd.output).toMatch(/not sent/);
+  });
+
+  it("answers unknown reads with a 404", async () => {
+    await expect(mockRequest("GET", "/api/nope")).rejects.toMatchObject({ status: 404 });
+  });
+});
