@@ -46,7 +46,7 @@ for (const r of rank.slice(0, 40)) await get(`/api/rank/player/${encodeURICompon
 const tours = (await get("/api/tournaments")) ?? [];
 for (const t of tours) await get(`/api/tournaments/${t.id}`);
 const lans = (await get("/api/lan")) ?? [];
-for (const l of lans) for (const p of ["", "/players", "/wall"]) await get(`/api/lan/${l.id}${p}`);
+for (const l of lans) for (const p of ["", "/players", "/wall", "/settings", "/schedule", "/calls", "/registrations", "/announcements", "/results", "/screen"]) await get(`/api/lan/${l.id}${p}`);
 
 for (const a of snap["/api/agents"] ?? []) {
   const aid = a.agent.id;
