@@ -1,4 +1,4 @@
-import type { AdminPlugin, GameId, PlayerAction } from "./types.js";
+import { PLAYER_ACTIONS, type AdminPlugin, type GameId, type PlayerAction } from "./types.js";
 
 export type Engine = "goldsrc" | "source" | "source2";
 
@@ -127,7 +127,11 @@ export const PLUGIN_LABELS: Record<AdminPlugin, string> = {
 // a second command (";" and quotes are rejected or stripped).
 // ---------------------------------------------------------------------------
 
-export type ParamType = "map" | "int" | "text" | "select" | "workshop" | "token";
+/**
+ * map: one map name · maps: up to 10 map names (space or comma separated) · path: a file path such as
+ * a sound (letters, digits, _ - . /) · authid: a SteamID or an IPv4 address · ints: up to 10 numbers.
+ */
+export type ParamType = "map" | "maps" | "path" | "int" | "ints" | "text" | "select" | "workshop" | "token" | "authid";
 
 export interface ActionParam {
   name: string;
@@ -140,7 +144,10 @@ export interface ActionParam {
   placeholder?: string;
 }
 
-export type ActionCategory = "map" | "match" | "bots" | "mode" | "server" | "plugins";
+export type ActionCategory = "map" | "match" | "bots" | "mode" | "server" | "plugins" | "admin" | "targets" | "chat" | "votes";
+
+/** Categories shown on the "Admin plugin" tab (AMX Mod X / SourceMod) instead of Quick actions. */
+export const ADMIN_PLUGIN_CATEGORIES: ActionCategory[] = ["admin", "targets", "chat", "votes"];
 
 export interface QuickAction {
   id: string;
@@ -155,9 +162,37 @@ export interface QuickAction {
   /** Only offered when the server runs one of these admin plugins. */
   plugins?: AdminPlugin[];
   danger?: boolean;
+  /** Params that may be left empty (their placeholder disappears from the command). */
+  optional?: string[];
 }
 
 const ALL = (cmds: string[]): Record<GameId, string[]> => ({ cs16: cmds, css: cmds, cs2: cmds });
+
+
+const MSG: ActionParam = { name: "message", label: "Message", type: "text", placeholder: "Round starts in 1 minute" };
+const AMX_COLOR: ActionParam = {
+  name: "color",
+  label: "Colour",
+  type: "select",
+  default: "green",
+  options: ["white", "red", "green", "blue", "yellow", "magenta", "cyan"].map((v) => ({ value: v, label: v })),
+};
+/** SourceMod group targets that make sense from the server console (no @me / @aim). */
+const SM_TARGET: ActionParam = {
+  name: "target",
+  label: "Target",
+  type: "select",
+  default: "@all",
+  options: [
+    { value: "@all", label: "Everyone" },
+    { value: "@ct", label: "CT" },
+    { value: "@t", label: "T" },
+    { value: "@alive", label: "Alive" },
+    { value: "@dead", label: "Dead" },
+    { value: "@humans", label: "Humans" },
+    { value: "@bots", label: "Bots" },
+  ],
+};
 
 const TEAM_OPTIONS = [
   { value: "", label: "Auto" },
@@ -443,11 +478,309 @@ export const QUICK_ACTIONS: QuickAction[] = [
     danger: true,
     commands: ALL(["quit"]),
   },
+  // ------------------------------------------------------------------ AMX Mod X (CS 1.6)
+  ...amx([
+    { id: "amx-who", label: "Who is on", description: "amx_who: players with their admin flags.", category: "admin", commands: ["amx_who"] },
+    { id: "amx-pause", label: "Pause / unpause", description: "amx_pause: toggles the game pause.", category: "admin", commands: ["amx_pause"] },
+    {
+      id: "amx-addban",
+      label: "Add ban",
+      description: "amx_addban: bans a SteamID or IP that is not connected.",
+      category: "admin",
+      danger: true,
+      params: [
+        { name: "target", label: "SteamID or IP", type: "authid", placeholder: "STEAM_0:1:12345" },
+        { name: "minutes", label: "Minutes (0 = permanent)", type: "int", min: 0, max: 525600, default: 0 },
+        { name: "reason", label: "Reason", type: "text", default: "Banned by admin" },
+      ],
+      commands: ['amx_addban "{target}" {minutes} "{reason}"'],
+    },
+    {
+      id: "amx-unban",
+      label: "Unban",
+      description: "amx_unban: lifts a SteamID or IP ban.",
+      category: "admin",
+      params: [{ name: "target", label: "SteamID or IP", type: "authid", placeholder: "STEAM_0:1:12345" }],
+      commands: ['amx_unban "{target}"'],
+    },
+    {
+      id: "amx-leave",
+      label: "Kick untagged",
+      description: "amx_leave: kicks every player not wearing one of these clan tags.",
+      category: "admin",
+      danger: true,
+      params: [{ name: "tags", label: "Tags (space separated)", type: "text", placeholder: "[LAN] [ORG]" }],
+      commands: ["amx_leave {tags}"],
+    },
+    {
+      id: "amx-cvar",
+      label: "Cvar",
+      description: "amx_cvar: reads a cvar, or sets it when a value is given.",
+      category: "admin",
+      optional: ["value"],
+      params: [
+        { name: "cvar", label: "Cvar", type: "token", placeholder: "mp_timelimit" },
+        { name: "value", label: "Value (empty = read)", type: "text" },
+      ],
+      commands: ['amx_cvar {cvar} "{value}"'],
+    },
+    {
+      id: "amx-cfg",
+      label: "Execute cfg",
+      description: "amx_cfg: runs a config file from the server.",
+      category: "admin",
+      params: [{ name: "file", label: "File", type: "path", placeholder: "server.cfg" }],
+      commands: ["amx_cfg {file}"],
+    },
+    {
+      id: "amx-pausecfg",
+      label: "Plugin pause config",
+      description: "amx_pausecfg: manages which plugins stay paused.",
+      category: "admin",
+      params: [
+        {
+          name: "op",
+          label: "Operation",
+          type: "select",
+          default: "list",
+          options: ["list", "on", "off", "stop", "pause", "enable", "save", "clear"].map((v) => ({ value: v, label: v })),
+        },
+      ],
+      commands: ["amx_pausecfg {op}"],
+    },
+    {
+      id: "amx-amxx",
+      label: "AMXX info",
+      description: "amxx version / modules / plugins / cvars / cmds.",
+      category: "admin",
+      params: [
+        { name: "what", label: "Show", type: "select", default: "version", options: ["version", "modules", "plugins", "cvars", "cmds"].map((v) => ({ value: v, label: v })) },
+      ],
+      commands: ["amxx {what}"],
+    },
+    { id: "amx-say", label: "Say to all", description: "amx_say: chat message to everyone.", category: "chat", params: [MSG], commands: ['amx_say "{message}"'] },
+    { id: "amx-chat", label: "Message admins", description: "amx_chat: private message to the admins only.", category: "chat", params: [MSG], commands: ['amx_chat "{message}"'] },
+    {
+      id: "amx-tsay",
+      label: "HUD message (left)",
+      description: "amx_tsay: coloured message on the left of the screen.",
+      category: "chat",
+      params: [AMX_COLOR, MSG],
+      commands: ['amx_tsay {color} "{message}"'],
+    },
+    {
+      id: "amx-csay",
+      label: "HUD message (centre)",
+      description: "amx_csay: coloured message in the centre of the screen.",
+      category: "chat",
+      params: [AMX_COLOR, MSG],
+      commands: ['amx_csay {color} "{message}"'],
+    },
+    {
+      id: "amx-votemap",
+      label: "Map vote",
+      description: "amx_votemap: players vote between up to 4 maps.",
+      category: "votes",
+      params: [{ name: "maps", label: "Maps", type: "maps", placeholder: "de_dust2 de_inferno de_nuke" }],
+      commands: ["amx_votemap {maps}"],
+    },
+    {
+      id: "amx-vote",
+      label: "Custom vote",
+      description: "amx_vote: a question with two answers.",
+      category: "votes",
+      params: [
+        { name: "question", label: "Question", type: "text", placeholder: "Overtime?" },
+        { name: "a1", label: "Answer 1", type: "text", default: "Yes" },
+        { name: "a2", label: "Answer 2", type: "text", default: "No" },
+      ],
+      commands: ['amx_vote "{question}" "{a1}" "{a2}"'],
+    },
+    { id: "amx-cancelvote", label: "Cancel vote", description: "amx_cancelvote: stops the vote in progress.", category: "votes", commands: ["amx_cancelvote"] },
+  ]),
+  // ------------------------------------------------------------------ SourceMod (CS:S, CS2)
+  ...sm([
+    { id: "sm-who", label: "Who is on", description: "sm_who: players and their admin access.", category: "admin", commands: ["sm_who"] },
+    {
+      id: "sm-help",
+      label: "Admin commands",
+      description: "sm_help: lists the admin commands, or searches them.",
+      category: "admin",
+      optional: ["search"],
+      params: [{ name: "search", label: "Search (optional)", type: "token", placeholder: "ban" }],
+      commands: ["sm_help {search}"],
+    },
+    { id: "sm-map", label: "Change map (SM)", description: "sm_map: changes the map with a SourceMod countdown.", category: "admin", params: [{ name: "map", label: "Map", type: "map" }], commands: ["sm_map {map}"] },
+    {
+      id: "sm-execcfg",
+      label: "Execute cfg",
+      description: "sm_execcfg: runs a config file (extension needed).",
+      category: "admin",
+      params: [{ name: "file", label: "File", type: "path", placeholder: "sourcemod/sm_warmode_on.cfg" }],
+      commands: ["sm_execcfg {file}"],
+    },
+    {
+      id: "sm-cvar",
+      label: "Cvar",
+      description: "sm_cvar: reads a cvar, or sets it when a value is given.",
+      category: "admin",
+      optional: ["value"],
+      params: [
+        { name: "cvar", label: "Cvar", type: "token", placeholder: "mp_friendlyfire" },
+        { name: "value", label: "Value (empty = read)", type: "text" },
+      ],
+      commands: ['sm_cvar {cvar} "{value}"'],
+    },
+    { id: "sm-resetcvar", label: "Reset cvar", description: "sm_resetcvar: back to the default value.", category: "admin", params: [{ name: "cvar", label: "Cvar", type: "token" }], commands: ["sm_resetcvar {cvar}"] },
+    {
+      id: "sm-addban",
+      label: "Add ban (SteamID)",
+      description: "sm_addban: bans a SteamID that is not connected.",
+      category: "admin",
+      danger: true,
+      params: [
+        { name: "minutes", label: "Minutes (0 = permanent)", type: "int", min: 0, max: 525600, default: 0 },
+        { name: "target", label: "SteamID", type: "authid", placeholder: "STEAM_1:1:12345" },
+        { name: "reason", label: "Reason", type: "text", default: "Banned by admin" },
+      ],
+      commands: ['sm_addban {minutes} "{target}" "{reason}"'],
+    },
+    {
+      id: "sm-banip",
+      label: "Ban IP",
+      description: "sm_banip: bans an IP address, connected or not.",
+      category: "admin",
+      danger: true,
+      params: [
+        { name: "target", label: "IP", type: "authid", placeholder: "203.0.113.7" },
+        { name: "minutes", label: "Minutes (0 = permanent)", type: "int", min: 0, max: 525600, default: 0 },
+        { name: "reason", label: "Reason", type: "text", default: "Banned by admin" },
+      ],
+      commands: ['sm_banip "{target}" {minutes} "{reason}"'],
+    },
+    {
+      id: "sm-unban",
+      label: "Unban",
+      description: "sm_unban: lifts a SteamID or IP ban.",
+      category: "admin",
+      params: [{ name: "target", label: "SteamID or IP", type: "authid" }],
+      commands: ['sm_unban "{target}"'],
+    },
+    {
+      id: "sm-group",
+      label: "Group action",
+      description: "Slay, beacon, burn, mute or gag a whole group at once.",
+      category: "targets",
+      danger: true,
+      params: [
+        SM_TARGET,
+        {
+          name: "op",
+          label: "Action",
+          type: "select",
+          default: "beacon",
+          options: [
+            { value: "beacon", label: "Beacon" },
+            { value: "slay", label: "Slay" },
+            { value: "burn", label: "Burn" },
+            { value: "mute", label: "Mute voice" },
+            { value: "unmute", label: "Unmute voice" },
+            { value: "gag", label: "Gag chat" },
+            { value: "ungag", label: "Ungag chat" },
+            { value: "silence", label: "Silence (gag + mute)" },
+            { value: "unsilence", label: "Unsilence" },
+          ],
+        },
+      ],
+      commands: ["sm_{op} {target}"],
+    },
+    {
+      id: "sm-group-slap",
+      label: "Group slap",
+      description: "sm_slap on a whole group, with optional damage.",
+      category: "targets",
+      params: [SM_TARGET, { name: "damage", label: "Damage", type: "int", min: 0, max: 100, default: 0 }],
+      commands: ["sm_slap {target} {damage}"],
+    },
+    {
+      id: "sm-play",
+      label: "Play sound",
+      description: "sm_play: plays a sound file to a group.",
+      category: "targets",
+      params: [SM_TARGET, { name: "file", label: "Sound file", type: "path", placeholder: "ambient/misc/brass_bell_c.wav" }],
+      commands: ["sm_play {target} {file}"],
+    },
+    { id: "sm-say", label: "Say to all", description: "sm_say: chat message to everyone.", category: "chat", params: [MSG], commands: ['sm_say "{message}"'] },
+    { id: "sm-chat", label: "Message admins", description: "sm_chat: message to the admins only.", category: "chat", params: [MSG], commands: ['sm_chat "{message}"'] },
+    { id: "sm-csay", label: "Centre message", description: "sm_csay: message in the centre of the screen.", category: "chat", params: [MSG], commands: ['sm_csay "{message}"'] },
+    { id: "sm-hsay", label: "Hint box", description: "sm_hsay: message in the hint box at the bottom.", category: "chat", params: [MSG], commands: ['sm_hsay "{message}"'] },
+    { id: "sm-msay", label: "Menu panel", description: "sm_msay: message shown as a menu panel.", category: "chat", params: [MSG], commands: ['sm_msay "{message}"'] },
+    {
+      id: "sm-tsay",
+      label: "Top-left message",
+      description: "sm_tsay: coloured message at the top left.",
+      category: "chat",
+      params: [
+        {
+          name: "color",
+          label: "Colour",
+          type: "select",
+          default: "white",
+          options: ["white", "red", "green", "blue", "yellow", "purple", "cyan", "orange", "pink", "olive", "lime", "violet", "lightblue"].map((v) => ({ value: v, label: v })),
+        },
+        MSG,
+      ],
+      commands: ['sm_tsay {color} "{message}"'],
+    },
+    {
+      id: "sm-vote",
+      label: "Custom vote",
+      description: "sm_vote: a question with up to three answers (Yes/No when left as is).",
+      category: "votes",
+      optional: ["a3"],
+      params: [
+        { name: "question", label: "Question", type: "text", placeholder: "Overtime?" },
+        { name: "a1", label: "Answer 1", type: "text", default: "Yes" },
+        { name: "a2", label: "Answer 2", type: "text", default: "No" },
+        { name: "a3", label: "Answer 3 (optional)", type: "text" },
+      ],
+      commands: ['sm_vote "{question}" "{a1}" "{a2}" "{a3}"'],
+    },
+    {
+      id: "sm-votemap",
+      label: "Map vote",
+      description: "sm_votemap: players vote between several maps.",
+      category: "votes",
+      params: [{ name: "maps", label: "Maps", type: "maps", placeholder: "de_dust2 de_inferno de_nuke" }],
+      commands: ["sm_votemap {maps}"],
+    },
+    {
+      id: "sm-votegravity",
+      label: "Gravity vote",
+      description: "sm_votegravity: players pick a gravity value.",
+      category: "votes",
+      params: [{ name: "values", label: "Values", type: "ints", placeholder: "800 400 200" }],
+      commands: ["sm_votegravity {values}"],
+    },
+    { id: "sm-voteff", label: "Friendly fire vote", description: "sm_voteff: vote to toggle mp_friendlyfire.", category: "votes", commands: ["sm_voteff"] },
+    { id: "sm-votealltalk", label: "All-talk vote", description: "sm_votealltalk: vote to toggle sv_alltalk.", category: "votes", commands: ["sm_votealltalk"] },
+    { id: "sm-cancelvote", label: "Cancel vote", description: "sm_cancelvote: stops the vote in progress.", category: "votes", commands: ["sm_cancelvote"] },
+  ]),
 ];
+
+/** A quick action for AMX Mod X (CS 1.6 only). */
+function amx(list: (Omit<QuickAction, "commands" | "plugins"> & { commands: string[] })[]): QuickAction[] {
+  return list.map((a) => ({ ...a, plugins: ["amxmodx"], commands: { cs16: a.commands } }));
+}
+/** A quick action for SourceMod (CS:S and CS2). */
+function sm(list: (Omit<QuickAction, "commands" | "plugins"> & { commands: string[] })[]): QuickAction[] {
+  return list.map((a) => ({ ...a, plugins: ["sourcemod"], commands: { css: a.commands, cs2: a.commands } }));
+}
+
 
 // ---------------------------------------------------------------------------
 // Player moderation templates per game and admin plugin.
-// Placeholders: {userid} {name} {ip} {steamid} {minutes} {reason}
+// Placeholders: {userid} {name} {ip} {steamid} {minutes} {reason} {damage} {seconds} {message} {newname}
 // ---------------------------------------------------------------------------
 
 type ActionTemplates = Partial<Record<PlayerAction, string[]>>;
@@ -476,6 +809,11 @@ const PLUGIN_TEMPLATES: Record<Exclude<AdminPlugin, "none">, ActionTemplates> = 
     banip: ['amx_banip #{userid} {minutes} "{reason}"'],
     gag: ["amx_gag #{userid}"],
     ungag: ["amx_ungag #{userid}"],
+    slay: ["amx_slay #{userid}"],
+    slap: ["amx_slap #{userid} {damage}"],
+    psay: ['amx_psay #{userid} "{message}"'],
+    votekick: ["amx_votekick #{userid}"],
+    voteban: ["amx_voteban #{userid}"],
   },
   sourcemod: {
     kick: ['sm_kick #{userid} "{reason}"'],
@@ -485,6 +823,18 @@ const PLUGIN_TEMPLATES: Record<Exclude<AdminPlugin, "none">, ActionTemplates> = 
     unmute: ["sm_unmute #{userid}"],
     gag: ["sm_gag #{userid}"],
     ungag: ["sm_ungag #{userid}"],
+    silence: ["sm_silence #{userid}"],
+    unsilence: ["sm_unsilence #{userid}"],
+    slay: ["sm_slay #{userid}"],
+    slap: ["sm_slap #{userid} {damage}"],
+    burn: ["sm_burn #{userid} {seconds}"],
+    beacon: ["sm_beacon #{userid}"],
+    rename: ['sm_rename #{userid} "{newname}"'],
+    psay: ['sm_psay #{userid} "{message}"'],
+    votekick: ['sm_votekick #{userid} "{reason}"'],
+    voteban: ['sm_voteban #{userid} "{reason}"'],
+    voteslay: ["sm_voteslay #{userid}"],
+    voteburn: ["sm_voteburn #{userid}"],
   },
   cssharp: {
     kick: ['css_kick #{userid} "{reason}"'],
@@ -510,8 +860,7 @@ export function playerActionTemplates(
 }
 
 export function supportedPlayerActions(game: GameId, plugin: AdminPlugin): PlayerAction[] {
-  const all: PlayerAction[] = ["kick", "ban", "banip", "mute", "unmute", "gag", "ungag"];
-  return all.filter((a) => playerActionTemplates(game, plugin, a) !== undefined);
+  return PLAYER_ACTIONS.filter((a) => playerActionTemplates(game, plugin, a) !== undefined);
 }
 
 /** Whether a quick action is offered for a server's game and admin plugin. */

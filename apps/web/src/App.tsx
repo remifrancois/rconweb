@@ -1,28 +1,31 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { useLiveEvents } from "@/lib/live";
-import { AppLayout } from "@/components/app-layout";
-import { LoginPage } from "@/pages/login";
-import { DashboardPage } from "@/pages/dashboard";
-import { ServerPage } from "@/pages/server";
-import { BroadcastPage } from "@/pages/broadcast";
-import { AuditPage } from "@/pages/audit";
-import { UsersPage } from "@/pages/users";
-import { RoadmapPage } from "@/pages/roadmap";
-import { PresetsPage } from "@/pages/presets";
-import { MessagesPage } from "@/pages/messages";
-import { SchedulesPage } from "@/pages/schedules";
-import { ChatLogPage } from "@/pages/chat-log";
-import { MatchesPage } from "@/pages/matches";
-import { SettingsPage } from "@/pages/settings";
-import { TournamentsPage } from "@/pages/tournaments";
-import { TournamentPage } from "@/pages/tournament";
-import { LanEventPage, LanListPage } from "@/pages/lan";
-import { WallPage } from "@/pages/wall";
-import { RankPage } from "@/pages/rank";
-import { AgentsPage } from "@/pages/agents";
+import { AppLayout } from "@/components/layout/app-layout";
+import { LoginPage } from "@/features/auth";
+// Dashboard stays eager (landing route); the servers feature has no index so the server page chunk is not pulled into the entry chunk.
+import { DashboardPage } from "@/features/servers/dashboard-page";
+const ServerPage = lazy(() => import("@/features/servers/server-page").then((m) => ({ default: m.ServerPage })));
+const BroadcastPage = lazy(() => import("@/features/broadcast").then((m) => ({ default: m.BroadcastPage })));
+const AuditPage = lazy(() => import("@/features/audit").then((m) => ({ default: m.AuditPage })));
+const UsersPage = lazy(() => import("@/features/users").then((m) => ({ default: m.UsersPage })));
+const RoadmapPage = lazy(() => import("@/features/roadmap").then((m) => ({ default: m.RoadmapPage })));
+const PresetsPage = lazy(() => import("@/features/presets").then((m) => ({ default: m.PresetsPage })));
+const MessagesPage = lazy(() => import("@/features/messages").then((m) => ({ default: m.MessagesPage })));
+const SchedulesPage = lazy(() => import("@/features/schedules").then((m) => ({ default: m.SchedulesPage })));
+const ChatLogPage = lazy(() => import("@/features/chat").then((m) => ({ default: m.ChatLogPage })));
+const MatchesPage = lazy(() => import("@/features/matches").then((m) => ({ default: m.MatchesPage })));
+const SettingsPage = lazy(() => import("@/features/settings").then((m) => ({ default: m.SettingsPage })));
+const TournamentsPage = lazy(() => import("@/features/tournaments").then((m) => ({ default: m.TournamentsPage })));
+const TournamentPage = lazy(() => import("@/features/tournaments").then((m) => ({ default: m.TournamentPage })));
+const LanEventPage = lazy(() => import("@/features/lan").then((m) => ({ default: m.LanEventPage })));
+const LanListPage = lazy(() => import("@/features/lan").then((m) => ({ default: m.LanListPage })));
+const WallPage = lazy(() => import("@/features/lan").then((m) => ({ default: m.WallPage })));
+const RankPage = lazy(() => import("@/features/rank").then((m) => ({ default: m.RankPage })));
+const AgentsPage = lazy(() => import("@/features/agents").then((m) => ({ default: m.AgentsPage })));
 
 export function App() {
   const { data, isLoading, error } = useAuth();
@@ -46,6 +49,13 @@ export function App() {
   if (!data?.user) return <LoginPage setup={!!data?.setupRequired} demo={data?.demo} />;
 
   return (
+    <Suspense
+      fallback={
+        <div className="flex h-svh items-center justify-center text-muted-foreground">
+          <Loader2 className="size-5 animate-spin" />
+        </div>
+      }
+    >
     <Routes>
       <Route path="wall/:id" element={<WallPage />} />
       <Route element={<AppLayout />}>
@@ -70,5 +80,6 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }

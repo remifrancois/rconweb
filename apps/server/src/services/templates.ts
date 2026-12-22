@@ -25,6 +25,23 @@ export function sanitizeText(value: string, max = 200): string {
 function validateParam(param: ActionParam, raw: unknown): string {
   const value = raw === undefined || raw === null || raw === "" ? param.default : raw;
   switch (param.type) {
+    case "maps":
+    case "ints": {
+      const items = String(value ?? "").split(/[\s,]+/).filter(Boolean);
+      const re = param.type === "maps" ? /^[A-Za-z0-9_\-.]{1,64}$/ : /^-?\d{1,6}$/;
+      if (!items.length || items.length > 10 || !items.every((i) => re.test(i))) throw new TemplateError(`Invalid ${param.label}`);
+      return items.join(" ");
+    }
+    case "path": {
+      const s = String(value ?? "");
+      if (!/^[A-Za-z0-9_\-./]{1,128}$/.test(s) || s.includes("..") || s.startsWith("/")) throw new TemplateError(`Invalid ${param.label}`);
+      return s;
+    }
+    case "authid": {
+      const s = String(value ?? "").trim();
+      if (!/^(STEAM_\d:\d:\d{1,12}|\[U:\d:\d{1,12}\]|\d{17}|\d{1,3}(\.\d{1,3}){3})$/.test(s)) throw new TemplateError(`${param.label} must be a SteamID or an IPv4 address`);
+      return s;
+    }
     case "map": {
       const s = String(value ?? "");
       if (!/^[A-Za-z0-9_\-./]{1,96}$/.test(s) || s.includes("..")) throw new TemplateError(`Invalid ${param.label}`);
@@ -72,8 +89,18 @@ export function renderQuickAction(actionId: string, game: GameId, params: Record
   const templates = action.commands[game];
   if (!templates || !actionAvailable(action, game, plugin)) throw new TemplateError(`${action.label} is not available for this game`);
   const values: Record<string, string> = {};
-  for (const p of action.params ?? []) values[p.name] = validateParam(p, params[p.name]);
-  const once = templates.map((t) => fill(t, values));
+  const skipped: string[] = [];
+  for (const p of action.params ?? []) {
+    const raw = params[p.name];
+    if (action.optional?.includes(p.name) && (raw === undefined || raw === null || String(raw).trim() === "") && p.default === undefined) {
+      skipped.push(p.name);
+      continue;
+    }
+    values[p.name] = validateParam(p, raw);
+  }
+  // An empty optional param disappears from the command together with its quotes.
+  const strip = (t: string) => skipped.reduce((acc, n) => acc.replace(new RegExp(`\\s*"?\\{${n}\\}"?`), ""), t);
+  const once = templates.map((t) => fill(strip(t), values));
   const times = action.repeat ? Number(values[action.repeat] ?? 1) : 1;
   return Array.from({ length: times }, () => once).flat();
 }
@@ -92,6 +119,26 @@ export function renderPlayerAction(game: GameId, plugin: AdminPlugin, input: Pla
       throw new TemplateError("Duration must be 0 (permanent) to 525600 minutes");
     }
     values.minutes = String(input.minutes);
+  }
+  if (needs("damage")) {
+    const d = input.damage ?? 0;
+    if (!Number.isInteger(d) || d < 0 || d > 100) throw new TemplateError("Damage must be 0 to 100");
+    values.damage = String(d);
+  }
+  if (needs("seconds")) {
+    const sec = input.seconds ?? 10;
+    if (!Number.isInteger(sec) || sec < 1 || sec > 120) throw new TemplateError("Time must be 1 to 120 seconds");
+    values.seconds = String(sec);
+  }
+  if (needs("message")) {
+    const m = sanitizeText(input.message ?? "", 190);
+    if (!m) throw new TemplateError("This action needs a message");
+    values.message = m;
+  }
+  if (needs("newname")) {
+    const n = sanitizeText(input.newName ?? "", 32);
+    if (!n) throw new TemplateError("This action needs the new name");
+    values.newname = n;
   }
   if (needs("userid")) {
     if (!Number.isInteger(input.userId) || input.userId! < 0) throw new TemplateError("This action needs the player's user id (from RCON status)");
