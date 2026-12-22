@@ -113,5 +113,8 @@ Each game is a module (`packages/shared/src/games/<id>.ts`) with its protocol, s
 | Unreal Tournament 99 / 2004 | GameSpy v1 query (port +1 / +10) | Status, map, players (administration in WebAdmin) |
 | Warcraft III, Fortnite | none | Tournaments with manual results (Warcraft III map veto) |
 
+### Scan servers
+Admin page that finds game servers and adds them in one click: "This machine" (127.0.0.1, ports 27000-27200, 27950-27970, UT query 7778-7798/7878-7898, Minecraft 25565-25570), "Local network" (a /24 of this machine's private networks) or a custom private CIDR (/24 or smaller) / IP list. It sends only the public status queries (A2S, Quake getstatus, GameSpy, Minecraft Server List Ping), identifies the game module (Steam app id / folder, Quake Live vs Quake III, UT99 vs UT2004), and marks servers already in the panel. Public addresses are refused; one scan at a time, 6 per minute, audit-logged.
+
 Only tested against the fake servers in `apps/server/test` and `pnpm demo`.
 

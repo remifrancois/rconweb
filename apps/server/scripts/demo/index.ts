@@ -96,7 +96,7 @@ players : 3 humans, 1 bots (24 max)
     },
     onCommand: (c) => cssCvars(c) ?? (c in { status: 1, "sm plugins list": 1, listid: 1, "meta list": 1, "meta version": 1, sm_who: 1 } ? undefined : ""),
   });
-  const cssA2s = await fakeUdpServer({ port: PORTS.css, infoFormat: "source" });
+  const cssA2s = await fakeUdpServer({ port: PORTS.css, infoFormat: "source", folder: "cstrike", appId: 240, gameName: "Counter-Strike: Source" });
   const cs16 = await fakeUdpServer({
     password: RCON,
     port: PORTS.cs16,

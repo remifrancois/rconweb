@@ -188,7 +188,14 @@ export async function fakeMinecraftServer(o: FakeMinecraftOptions = {}): Promise
     const dec = new PacketDecoder();
     let authed = false;
     sock.on("data", (d) => {
-      for (const p of dec.push(d)) {
+      let packets: ReturnType<PacketDecoder["push"]>;
+      try {
+        packets = dec.push(d);
+      } catch {
+        sock.destroy(); // not RCON (e.g. a status ping on the wrong port): drop it like a real server
+        return;
+      }
+      for (const p of packets) {
         if (p.type === 3) {
           authed = p.body === o.password;
           sock.write(encodePacket(authed ? p.id : -1, 2, ""));

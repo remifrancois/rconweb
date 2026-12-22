@@ -27,6 +27,7 @@ const LanListPage = lazy(() => import("@/features/lan").then((m) => ({ default: 
 const NowPlayingPage = lazy(() => import("@/features/lan").then((m) => ({ default: m.NowPlayingPage })));
 const WallPage = lazy(() => import("@/features/lan").then((m) => ({ default: m.WallPage })));
 const RankPage = lazy(() => import("@/features/rank").then((m) => ({ default: m.RankPage })));
+const ScanPage = lazy(() => import("@/features/scan").then((m) => ({ default: m.ScanPage })));
 const AgentsPage = lazy(() => import("@/features/agents").then((m) => ({ default: m.AgentsPage })));
 
 export function App() {
@@ -79,6 +80,7 @@ export function App() {
         <Route path="lan" element={<LanListPage />} />
         <Route path="lan/:id" element={<LanEventPage />} />
         <Route path="rank" element={<RankPage />} />
+        <Route path="scan" element={<ScanPage />} />
         <Route path="agents" element={<AgentsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
