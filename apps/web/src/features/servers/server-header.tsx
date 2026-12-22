@@ -2,7 +2,7 @@ import { useNavigate } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, Pencil, Play, RefreshCw, Trash2 } from "lucide-react";
-import { PLUGIN_LABELS, steamJoinUrl } from "@rcon/shared";
+import { GAMES, PLUGIN_LABELS, joinUrl } from "@rcon/shared";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,6 +35,8 @@ export function ServerHeader({ server }: { server: ServerView }) {
   const live = useLive(id);
   const { t } = useT();
   const info = server.status?.info;
+  const module = GAMES[server.game];
+  const join = joinUrl(server.game, server.host, server.port);
 
   const refresh = useMutation({
     mutationFn: () => api.refresh(id),
@@ -71,14 +73,16 @@ export function ServerHeader({ server }: { server: ServerView }) {
         </div>
         {info ? (
           <div className="flex items-center gap-8">
-            <div className="flex items-center gap-3">
-              <MapImage game={server.game} map={info.map} className="size-14 shrink-0 rounded-md border" />
-              <div>
-              <div className="text-xs text-muted-foreground">{t("servers.map")}</div>
-              <div className="font-medium">{prettyMap(info.map)}</div>
-              <div className="font-mono text-[11px] text-muted-foreground">{info.map}</div>
+            {module.caps.maps && info.map && (
+              <div className="flex items-center gap-3">
+                <MapImage game={server.game} map={info.map} className="size-14 shrink-0 rounded-md border" />
+                <div>
+                  <div className="text-xs text-muted-foreground">{t("servers.map")}</div>
+                  <div className="font-medium">{prettyMap(info.map)}</div>
+                  <div className="font-mono text-[11px] text-muted-foreground">{info.map}</div>
+                </div>
               </div>
-            </div>
+            )}
             <div className="w-32">
               <PlayerBar players={info.players} max={info.maxPlayers} bots={info.bots} />
             </div>
@@ -91,16 +95,18 @@ export function ServerHeader({ server }: { server: ServerView }) {
           <span className="text-sm text-muted-foreground">{server.status?.error ?? t("servers.offline")}</span>
         )}
         <div className="flex items-center gap-1.5">
-          <LogsToggle serverId={server.id} enabled={!!live.data?.logsEnabled} lastLogAt={live.data?.lastLogAt ?? null} disabled={!server.hasPassword} />
+          {module.caps.logs && <LogsToggle serverId={server.id} enabled={!!live.data?.logsEnabled} lastLogAt={live.data?.lastLogAt ?? null} disabled={!server.hasPassword} />}
           <Button variant="outline" size="sm" onClick={() => refresh.mutate()} disabled={refresh.isPending}>
             {refresh.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
             {t("common.refresh")}
           </Button>
-          <Button variant="outline" size="sm" asChild>
-            <a href={steamJoinUrl(server.host, server.port)}>
-              <Play /> {t("servers.join")}
-            </a>
-          </Button>
+          {join && (
+            <Button variant="outline" size="sm" asChild>
+              <a href={join}>
+                <Play /> {t("servers.join")}
+              </a>
+            </Button>
+          )}
           {isAdmin && (
             <>
               <ServerFormDialog

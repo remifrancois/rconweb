@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bot, Gamepad2, Loader2, Map as MapIcon, Play, Puzzle, Settings2, Swords } from "lucide-react";
-import { ADMIN_PLUGIN_CATEGORIES, GAMES, actionAvailable, type ActionCategory, type AdminPlugin, type CommandResult, type GameId, type QuickAction } from "@rcon/shared";
+import { Bot, Gamepad2, Loader2, Map as MapIcon, Play, Puzzle, Settings2, Swords, Users } from "lucide-react";
+import { ADMIN_PLUGIN_CATEGORIES, GAMES, actionAvailable, paramOptions, type ActionCategory, type AdminPlugin, type CommandResult, type GameId, type QuickAction } from "@rcon/shared";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,6 +30,7 @@ const CATEGORIES: { id: ActionCategory; label: TKey; icon: typeof Bot }[] = [
   { id: "mode", label: "actions.cat.mode", icon: Gamepad2 },
   { id: "map", label: "actions.cat.map", icon: MapIcon },
   { id: "server", label: "actions.cat.server", icon: Settings2 },
+  { id: "players", label: "actions.cat.players", icon: Users },
   { id: "plugins", label: "actions.cat.plugins", icon: Puzzle },
 ];
 
@@ -41,7 +42,7 @@ export function ActionsPanel({ serverId, game, plugin }: { serverId: number; gam
 
   return (
     <div className="grid gap-6">
-      <QuickSettings serverId={serverId} game={game} />
+      {GAMES[game].caps.quickSettings && <QuickSettings serverId={serverId} game={game} />}
       {CATEGORIES.map((cat) => {
         const list = actions.filter((a) => a.category === cat.id);
         if (!list.length) return null;
@@ -117,7 +118,7 @@ export function ActionCard({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {p.options!.map((o) => (
+                  {paramOptions(p, game).map((o) => (
                     <SelectItem key={o.value || "__empty"} value={o.value || "__empty"}>
                       {optionLabel(tx, action.id, p.name, o)}
                     </SelectItem>
@@ -138,11 +139,13 @@ export function ActionCard({
             )}
           </div>
         ))}
-        <datalist id={`maps-${game}`}>
-          {GAMES[game].maps.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
+        {GAMES[game].caps.maps && (
+          <datalist id={`maps-${game}`}>
+            {GAMES[game].maps.map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
+        )}
         <Button size="sm" variant={action.danger ? "destructive" : "secondary"} disabled={!allowed || run.isPending} onClick={trigger}>
           {run.isPending ? <Loader2 className="animate-spin" /> : <Play />}
           {t("actions.run")}

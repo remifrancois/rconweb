@@ -2,7 +2,7 @@ import { MapImage } from "@/components/map-image";
 import { prettyMap } from "@/lib/maps";
 import { Link } from "react-router";
 import { Plus, Server, Users, Wifi, WifiOff, Bot, Play } from "lucide-react";
-import { steamJoinUrl } from "@rcon/shared";
+import { GAMES, joinUrl } from "@rcon/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -102,13 +102,15 @@ function Stat({ icon: Icon, label, value }: { icon: typeof Server; label: string
 function ServerCard({ server: s }: { server: ServerView }) {
   const info = s.status?.info;
   const { t } = useT();
+  const hasMaps = GAMES[s.game].caps.maps;
+  const join = joinUrl(s.game, s.host, s.port);
   return (
     <Card className="group relative gap-3 overflow-hidden pt-0 transition-colors hover:border-primary/60">
       <div className="relative h-28 border-b">
         <MapImage game={s.game} map={info?.map} className="size-full" />
         <div className="absolute inset-0 bg-gradient-to-t from-card via-card/10 to-transparent" />
-        <div className="absolute bottom-2 left-4 text-lg leading-none font-semibold tracking-tight drop-shadow">{info ? prettyMap(info.map) : "—"}</div>
-        {info && <div className="absolute right-4 bottom-2 font-mono text-[11px] text-muted-foreground">{info.map}</div>}
+        <div className="absolute bottom-2 left-4 text-lg leading-none font-semibold tracking-tight drop-shadow">{info ? (hasMaps && info.map ? prettyMap(info.map) : info.game || GAMES[s.game].name) : "—"}</div>
+        {info && hasMaps && <div className="absolute right-4 bottom-2 font-mono text-[11px] text-muted-foreground">{info.map}</div>}
       </div>
       <CardHeader className="gap-1">
         <div className="flex items-center justify-between gap-2">
@@ -139,18 +141,20 @@ function ServerCard({ server: s }: { server: ServerView }) {
             {s.status ? (s.status.error ?? t("servers.offline")) : t("servers.waitingFirstQuery")}
           </div>
         )}
-        <div className="relative z-10 flex justify-end">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="xs" asChild>
-                <a href={steamJoinUrl(s.host, s.port)}>
-                  <Play /> {t("servers.join")}
-                </a>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{t("servers.joinTooltip")}</TooltipContent>
-          </Tooltip>
-        </div>
+        {join && (
+          <div className="relative z-10 flex justify-end">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="xs" asChild>
+                  <a href={join}>
+                    <Play /> {t("servers.join")}
+                  </a>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t("servers.joinTooltip")}</TooltipContent>
+            </Tooltip>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

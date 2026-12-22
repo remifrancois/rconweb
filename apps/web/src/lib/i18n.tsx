@@ -16,6 +16,23 @@ export const LANGS: Lang[] = ["en", "fr"];
 const STORAGE_KEY = "rcon.lang";
 
 const en = {
+  protocol: {
+    "source-tcp": "RCON · Source TCP",
+    "goldsrc-udp": "RCON · GoldSrc UDP",
+    "q3-udp": "RCON · Quake III UDP",
+    "minecraft-tcp": "RCON · Minecraft TCP",
+    "gamespy-query": "Status query only · GameSpy UDP",
+    none: "Status query only",
+  },
+  family: {
+    goldsrc: "GoldSrc",
+    source: "Source",
+    source2: "Source 2",
+    quake: "Quake (id Tech 3)",
+    minecraft: "Minecraft",
+    unreal: "Unreal Engine",
+    manual: "Manual (tournaments only)",
+  },
   app: {
     unreachable: "Cannot reach the RCON Admin server: {error}",
   },
@@ -203,10 +220,19 @@ const en = {
     players: "Players",
     bots: "Bots",
     emptyTitle: "No servers yet",
-    emptyText: "Add a CS 1.6, CSS or CS2 server with its RCON password.",
+    emptyText: "Add a game server (Counter-Strike, TF2, Minecraft, Quake III…) with its RCON password.",
     addFirst: "Add your first server",
   },
   servers: {
+    rconPasswordMinecraft: "rcon.password from server.properties",
+    noRconGame: "This game has no RCON the panel can use: you get status, map and players only.",
+    hint: {
+      qlRcon: "Quake Live RCON uses ZeroMQ (zmq_rcon_enable) and is not supported here. The panel shows status and players only; manage the server another way.",
+      q3Rcon: "Quake III RCON: set rconpassword on the server. Commands travel over UDP in clear text, keep them on a LAN or VPN.",
+      utQuery: "Status uses the GameSpy query port: game port + {port} offset. Unreal Tournament 99 uses the game port + 1, UT2004 the game port + 10 (query port now: {port}).",
+      utWebadmin: "Unreal Tournament has no RCON. Administer it through its WebAdmin (the ServerAdmin web page of the game server).",
+      minecraftRcon: "Enable RCON in server.properties: enable-rcon=true, rcon.port (default 25575) and rcon.password. The port above is the game port (25565), used for the status.",
+    },
     add: "Add server",
     offline: "Offline",
     waitingFirstQuery: "Waiting for first query…",
@@ -268,6 +294,7 @@ const en = {
     ended: "Ended",
   },
   overview: {
+    version: "Version",
     never: "never",
     secondsAgo: "{n}s ago",
     minutesAgo: "{n} min ago",
@@ -409,6 +436,23 @@ const en = {
     reasonPlaceholder: "Removed by admin",
   },
   qa: {
+    "q3-gametype": {"label": "Game type", "description": "Set g_gametype. Applies on the next map load.", "params": {"type": "Game type"}, "options": {"type_0": "Free for all", "type_1": "Tournament (1v1)", "type_3": "Team deathmatch", "type_4": "Capture the flag"}},
+    "q3-limits": {"label": "Time and frag limits", "description": "Set timelimit (minutes) and fraglimit. 0 means no limit.", "params": {"time": "Time limit", "frags": "Frag limit"}},
+    "mc-list": {"label": "List players", "description": "Show who is online."},
+    "mc-time": {"label": "Set time", "description": "Set the time of day in the world.", "params": {"time": "Time"}, "options": {"time_day": "day", "time_noon": "noon", "time_night": "night", "time_midnight": "midnight"}},
+    "mc-weather": {"label": "Set weather", "description": "Clear the sky, or make it rain or storm.", "params": {"weather": "Weather"}, "options": {"weather_clear": "clear", "weather_rain": "rain", "weather_thunder": "thunder"}},
+    "mc-difficulty": {"label": "Difficulty", "description": "Change the world difficulty.", "params": {"level": "Difficulty"}, "options": {"level_peaceful": "peaceful", "level_easy": "easy", "level_normal": "normal", "level_hard": "hard"}},
+    "mc-gamemode": {"label": "Game mode of a player", "description": "Switch one player to survival, creative, adventure or spectator.", "params": {"mode": "Mode", "player": "Player"}, "options": {"mode_survival": "survival", "mode_creative": "creative", "mode_adventure": "adventure", "mode_spectator": "spectator"}},
+    "mc-save": {"label": "Save world", "description": "save-all: write the world to disk now."},
+    "mc-whitelist-add": {"label": "Whitelist: add", "description": "Allow a player to join when the whitelist is on.", "params": {"player": "Player"}},
+    "mc-whitelist-remove": {"label": "Whitelist: remove", "description": "Take a player off the whitelist.", "params": {"player": "Player"}},
+    "mc-whitelist-list": {"label": "Whitelist: show", "description": "List the whitelisted players."},
+    "mc-whitelist-switch": {"label": "Whitelist: on or off", "description": "Turn the whitelist on or off.", "params": {"state": "State"}, "options": {"state_on": "on", "state_off": "off"}},
+    "mc-op": {"label": "Operator: give", "description": "Make a player a server operator.", "params": {"player": "Player"}},
+    "mc-deop": {"label": "Operator: remove", "description": "Remove operator rights from a player.", "params": {"player": "Player"}},
+    "mc-pardon": {"label": "Pardon a player", "description": "Lift the ban of a player.", "params": {"player": "Player"}},
+    "mc-ban-ip": {"label": "Ban an IP address", "description": "ban-ip: block an IPv4 address.", "params": {"ip": "IP address"}},
+    "mc-pardon-ip": {"label": "Pardon an IP address", "description": "pardon-ip: unblock an IPv4 address.", "params": {"ip": "IP address"}},
     "amx-who": {"label": "Who is on", "description": "amx_who: players with their admin flags."},
     "amx-pause": {"label": "Pause / unpause", "description": "amx_pause: toggles the game pause."},
     "amx-addban": {"label": "Add ban", "description": "amx_addban: bans a SteamID or IP that is not connected.", "params": {"target": "SteamID or IP", "minutes": "Minutes (0 = permanent)", "reason": "Reason"}},
@@ -532,6 +576,7 @@ const en = {
   },
   actions: {
     cat: {
+      players: "Players",
       match: "Match",
       bots: "Bots",
       mode: "Game mode",
@@ -566,6 +611,7 @@ const en = {
     hostCollection: "Host collection",
   },
   bans: {
+    playerOrIp: "Player / IP",
     unbanned: "Unbanned {value}",
     intro: "Server ban lists",
     pluginNote: "Plugin bans stored in a database (SourceBans, SimpleAdmin) don't show here, but unban still goes through the plugin.",
@@ -822,6 +868,8 @@ const en = {
     },
   },
   tournaments: {
+    manualGame: "This game has no server the panel can start: results are entered by hand. Brackets, series and vetoes (when the game has maps) work as usual.",
+    noMaps: "This game has no maps: no map pool and no veto.",
     format: {
       singleElim: "Single elimination",
       doubleElim: "Double elimination",
@@ -906,6 +954,8 @@ const en = {
     saveTeams: "Save teams",
   },
   tmatch: {
+    game: "Game",
+    manualOnly: "{game} games are played outside the panel. Enter the result of each game by hand below.",
     status: {
       pending: "pending",
       ready: "ready",
@@ -994,6 +1044,7 @@ const en = {
     fullScreen: "Full screen",
   },
   agents: {
+    csOnly: "The server manager installs Counter-Strike games only (SteamCMD). Other games are not supported by the server manager: add them as servers and run them yourself.",
     done: {
       install: "installation started (SteamCMD)",
       update: "update started (SteamCMD)",
@@ -1072,6 +1123,23 @@ type Messages = { [K in keyof typeof en]: DeepString<(typeof en)[K]> };
 type DeepString<T> = T extends string ? string : { [K in keyof T]: DeepString<T[K]> };
 
 const fr: Messages = {
+  protocol: {
+    "source-tcp": "RCON · Source TCP",
+    "goldsrc-udp": "RCON · GoldSrc UDP",
+    "q3-udp": "RCON · Quake III UDP",
+    "minecraft-tcp": "RCON · Minecraft TCP",
+    "gamespy-query": "Requête d'état uniquement · GameSpy UDP",
+    none: "Requête d'état uniquement",
+  },
+  family: {
+    goldsrc: "GoldSrc",
+    source: "Source",
+    source2: "Source 2",
+    quake: "Quake (id Tech 3)",
+    minecraft: "Minecraft",
+    unreal: "Unreal Engine",
+    manual: "Manuel (tournois uniquement)",
+  },
   app: {
     unreachable: "Impossible de joindre le serveur RCON Admin : {error}",
   },
@@ -1260,10 +1328,19 @@ const fr: Messages = {
     players: "Joueurs",
     bots: "Bots",
     emptyTitle: "Aucun serveur pour l'instant",
-    emptyText: "Ajoutez un serveur CS 1.6, CSS ou CS2 avec son mot de passe RCON.",
+    emptyText: "Ajoutez un serveur de jeu (Counter-Strike, TF2, Minecraft, Quake III…) avec son mot de passe RCON.",
     addFirst: "Ajouter votre premier serveur",
   },
   servers: {
+    rconPasswordMinecraft: "rcon.password de server.properties",
+    noRconGame: "Ce jeu n'a pas de RCON utilisable par le panneau : vous avez l'état, la map et les joueurs uniquement.",
+    hint: {
+      qlRcon: "Le RCON de Quake Live passe par ZeroMQ (zmq_rcon_enable) et n'est pas géré ici. Le panneau affiche l'état et les joueurs uniquement ; administrez le serveur autrement.",
+      q3Rcon: "RCON Quake III : définissez rconpassword sur le serveur. Les commandes transitent en UDP et en clair, gardez-les sur un LAN ou un VPN.",
+      utQuery: "L'état utilise le port de requête GameSpy : port de jeu + décalage. Unreal Tournament 99 utilise le port de jeu + 1, UT2004 le port de jeu + 10 (port de requête actuel : {port}).",
+      utWebadmin: "Unreal Tournament n'a pas de RCON. Administrez-le via son WebAdmin (la page web ServerAdmin du serveur de jeu).",
+      minecraftRcon: "Activez le RCON dans server.properties : enable-rcon=true, rcon.port (25575 par défaut) et rcon.password. Le port ci-dessus est le port de jeu (25565), utilisé pour l'état.",
+    },
     add: "Ajouter un serveur",
     offline: "Hors ligne",
     waitingFirstQuery: "En attente de la première interrogation…",
@@ -1325,6 +1402,7 @@ const fr: Messages = {
     ended: "Terminé",
   },
   overview: {
+    version: "Version",
     never: "jamais",
     secondsAgo: "il y a {n} s",
     minutesAgo: "il y a {n} min",
@@ -1466,6 +1544,23 @@ const fr: Messages = {
     reasonPlaceholder: "Retiré par un admin",
   },
   qa: {
+    "q3-gametype": {"label": "Type de jeu", "description": "Définit g_gametype. S'applique au prochain chargement de map.", "params": {"type": "Type de jeu"}, "options": {"type_0": "Chacun pour soi", "type_1": "Tournoi (1v1)", "type_3": "Deathmatch par équipes", "type_4": "Capture du drapeau"}},
+    "q3-limits": {"label": "Limites de temps et de frags", "description": "Définit timelimit (minutes) et fraglimit. 0 = pas de limite.", "params": {"time": "Limite de temps", "frags": "Limite de frags"}},
+    "mc-list": {"label": "Lister les joueurs", "description": "Affiche qui est en ligne."},
+    "mc-time": {"label": "Régler l'heure", "description": "Règle l'heure du jour dans le monde.", "params": {"time": "Heure"}, "options": {"time_day": "jour", "time_noon": "midi", "time_night": "nuit", "time_midnight": "minuit"}},
+    "mc-weather": {"label": "Régler la météo", "description": "Dégage le ciel, ou fait pleuvoir ou orage.", "params": {"weather": "Météo"}, "options": {"weather_clear": "dégagé", "weather_rain": "pluie", "weather_thunder": "orage"}},
+    "mc-difficulty": {"label": "Difficulté", "description": "Change la difficulté du monde.", "params": {"level": "Difficulté"}, "options": {"level_peaceful": "pacifique", "level_easy": "facile", "level_normal": "normal", "level_hard": "difficile"}},
+    "mc-gamemode": {"label": "Mode de jeu d'un joueur", "description": "Passe un joueur en survie, créatif, aventure ou spectateur.", "params": {"mode": "Mode", "player": "Joueur"}, "options": {"mode_survival": "survie", "mode_creative": "créatif", "mode_adventure": "aventure", "mode_spectator": "spectateur"}},
+    "mc-save": {"label": "Sauvegarder le monde", "description": "save-all : écrit le monde sur le disque maintenant."},
+    "mc-whitelist-add": {"label": "Liste blanche : ajouter", "description": "Autorise un joueur à rejoindre quand la liste blanche est active.", "params": {"player": "Joueur"}},
+    "mc-whitelist-remove": {"label": "Liste blanche : retirer", "description": "Retire un joueur de la liste blanche.", "params": {"player": "Joueur"}},
+    "mc-whitelist-list": {"label": "Liste blanche : afficher", "description": "Liste les joueurs de la liste blanche."},
+    "mc-whitelist-switch": {"label": "Liste blanche : activer ou non", "description": "Active ou désactive la liste blanche.", "params": {"state": "État"}, "options": {"state_on": "activée", "state_off": "désactivée"}},
+    "mc-op": {"label": "Opérateur : donner", "description": "Fait d'un joueur un opérateur du serveur.", "params": {"player": "Joueur"}},
+    "mc-deop": {"label": "Opérateur : retirer", "description": "Retire les droits d'opérateur à un joueur.", "params": {"player": "Joueur"}},
+    "mc-pardon": {"label": "Gracier un joueur", "description": "Lève le bannissement d'un joueur.", "params": {"player": "Joueur"}},
+    "mc-ban-ip": {"label": "Bannir une adresse IP", "description": "ban-ip : bloque une adresse IPv4.", "params": {"ip": "Adresse IP"}},
+    "mc-pardon-ip": {"label": "Gracier une adresse IP", "description": "pardon-ip : débloque une adresse IPv4.", "params": {"ip": "Adresse IP"}},
     "amx-who": {"label": "Qui est connecté", "description": "amx_who : les joueurs et leurs droits admin."},
     "amx-pause": {"label": "Pause / reprise", "description": "amx_pause : met le jeu en pause ou le relance."},
     "amx-addban": {"label": "Ajouter un ban", "description": "amx_addban : bannit un SteamID ou une IP non connectés.", "params": {"target": "SteamID ou IP", "minutes": "Minutes (0 = définitif)", "reason": "Raison"}},
@@ -1589,6 +1684,7 @@ const fr: Messages = {
   },
   actions: {
     cat: {
+      players: "Joueurs",
       match: "Match",
       bots: "Bots",
       mode: "Mode de jeu",
@@ -1623,6 +1719,7 @@ const fr: Messages = {
     hostCollection: "Héberger la collection",
   },
   bans: {
+    playerOrIp: "Joueur / IP",
     unbanned: "{value} débanni",
     intro: "Listes de bannissement du serveur",
     pluginNote: "Les bans des plugins stockés en base de données (SourceBans, SimpleAdmin) n'apparaissent pas ici, mais le débannissement passe quand même par le plugin.",
@@ -1879,6 +1976,8 @@ const fr: Messages = {
     },
   },
   tournaments: {
+    manualGame: "Ce jeu n'a pas de serveur que le panneau puisse lancer : les résultats se saisissent à la main. Tableaux, séries et vetos (si le jeu a des maps) fonctionnent comme d'habitude.",
+    noMaps: "Ce jeu n'a pas de maps : pas de pool de maps ni de veto.",
     format: {
       singleElim: "Élimination simple",
       doubleElim: "Élimination double",
@@ -1963,6 +2062,8 @@ const fr: Messages = {
     saveTeams: "Enregistrer les équipes",
   },
   tmatch: {
+    game: "Partie",
+    manualOnly: "Les parties de {game} se jouent hors du panneau. Saisissez le résultat de chaque partie à la main ci-dessous.",
     status: {
       pending: "en attente",
       ready: "prêt",
@@ -2051,6 +2152,7 @@ const fr: Messages = {
     fullScreen: "Plein écran",
   },
   agents: {
+    csOnly: "Le gestionnaire de serveurs n'installe que les jeux Counter-Strike (SteamCMD). Les autres jeux ne sont pas gérés par le gestionnaire : ajoutez-les comme serveurs et lancez-les vous-même.",
     done: {
       install: "installation lancée (SteamCMD)",
       update: "mise à jour lancée (SteamCMD)",

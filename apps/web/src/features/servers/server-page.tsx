@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router";
-import { KeyRound, ShieldAlert } from "lucide-react";
+import { Info, KeyRound, ShieldAlert } from "lucide-react";
 import { GAMES } from "@rcon/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,19 +39,27 @@ export function ServerPage() {
 
   const info = server.status?.info;
   const game = GAMES[server.game];
+  const caps = game.caps;
 
-  const hasAdminTab = (server.adminPlugin === "amxmodx" && server.game === "cs16") || server.adminPlugin === "sourcemod";
+  const hasAdminTab = caps.rcon && ((server.adminPlugin === "amxmodx" && server.game === "cs16") || server.adminPlugin === "sourcemod");
+  const notes = game.hints.filter((h): h is "ql-rcon" | "ut-webadmin" => h === "ql-rcon" || h === "ut-webadmin");
 
   return (
     <div className="mx-auto grid max-w-7xl gap-5">
       <ServerHeader server={server} />
 
-      {!server.hasPassword && (
+      {caps.rcon && !server.hasPassword && (
         <Alert>
           <KeyRound />
           <AlertDescription>{t("servers.noPassword")}</AlertDescription>
         </Alert>
       )}
+      {notes.map((h) => (
+        <Alert key={h}>
+          <Info />
+          <AlertDescription>{t(h === "ql-rcon" ? "servers.hint.qlRcon" : "servers.hint.utWebadmin")}</AlertDescription>
+        </Alert>
+      ))}
       {server.game === "cs16" && (
         <Alert>
           <ShieldAlert />
@@ -64,20 +72,22 @@ export function ServerPage() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex-wrap">
           <TabsTrigger value="overview">{t("serverTabs.overview")}</TabsTrigger>
-          <TabsTrigger value="console">{t("serverTabs.console")}</TabsTrigger>
-          <TabsTrigger value="match">
-            {t("serverTabs.match")}
-            {match.data && match.data.phase !== "ended" && <span className="ml-1 size-1.5 rounded-full bg-emerald-500" />}
-          </TabsTrigger>
-          <TabsTrigger value="chat">{t("serverTabs.chat")}</TabsTrigger>
-          <TabsTrigger value="players">{t("serverTabs.players")}</TabsTrigger>
-          <TabsTrigger value="actions">{t("serverTabs.actions")}</TabsTrigger>
-          <TabsTrigger value="maps">{t("serverTabs.maps")}</TabsTrigger>
-          <TabsTrigger value="bans">{t("serverTabs.bans")}</TabsTrigger>
+          {caps.console && <TabsTrigger value="console">{t("serverTabs.console")}</TabsTrigger>}
+          {caps.match && (
+            <TabsTrigger value="match">
+              {t("serverTabs.match")}
+              {match.data && match.data.phase !== "ended" && <span className="ml-1 size-1.5 rounded-full bg-emerald-500" />}
+            </TabsTrigger>
+          )}
+          {caps.logs && <TabsTrigger value="chat">{t("serverTabs.chat")}</TabsTrigger>}
+          {caps.players && <TabsTrigger value="players">{t("serverTabs.players")}</TabsTrigger>}
+          {caps.quickActions && <TabsTrigger value="actions">{t("serverTabs.actions")}</TabsTrigger>}
+          {caps.changeMap && <TabsTrigger value="maps">{t("serverTabs.maps")}</TabsTrigger>}
+          {caps.ban && <TabsTrigger value="bans">{t("serverTabs.bans")}</TabsTrigger>}
           {hasAdminTab && <TabsTrigger value="admin">{t("admin.tab", { plugin: server.adminPlugin === "amxmodx" ? "AMX" : "SourceMod" })}</TabsTrigger>}
-          {server.adminPlugin !== "none" && <TabsTrigger value="metamod">{t("plg.metaTab")}</TabsTrigger>}
+          {caps.rcon && server.adminPlugin !== "none" && <TabsTrigger value="metamod">{t("plg.metaTab")}</TabsTrigger>}
           {server.adminPlugin === "amxmodx" && server.game === "cs16" && <TabsTrigger value="amxx">{t("plg.amxTab")}</TabsTrigger>}
-          <TabsTrigger value="rank">{t("serverTabs.rank")}</TabsTrigger>
+          {caps.rank && <TabsTrigger value="rank">{t("serverTabs.rank")}</TabsTrigger>}
         </TabsList>
         <TabsContent value="overview" className="mt-3">
           <OverviewPanel server={server} onOpenTab={setTab} />
@@ -118,7 +128,7 @@ export function ServerPage() {
           <MapsPanel serverId={server.id} serverName={server.name} game={server.game} currentMap={info?.map} />
         </TabsContent>
       </Tabs>
-      <p className="text-center text-xs text-muted-foreground">{game.name} · RCON {game.rconProtocol === "goldsrc-udp" ? "GoldSrc UDP" : "Source TCP"}</p>
+      <p className="text-center text-xs text-muted-foreground">{game.name} · {t(`protocol.${game.protocol}`)}</p>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { Bot, MoreHorizontal } from "lucide-react";
-import { countryFlag, type Player, type PlayerAction } from "@rcon/shared";
+import { GAMES, countryFlag, type Player, type PlayerAction } from "@rcon/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -38,7 +38,7 @@ export function PlayerRow({ p, server, onAction }: { p: Player; server: ServerVi
           )}
         </span>
       </TableCell>
-      <TableCell className="font-mono text-xs">{p.steamId ?? "—"}</TableCell>
+      {GAMES[server.game].join === "steam" && <TableCell className="font-mono text-xs">{p.steamId ?? "—"}</TableCell>}
       <TableCell className="font-mono text-xs">{p.ip ?? "—"}</TableCell>
       <TableCell className="text-right tabular-nums">{p.score ?? "—"}</TableCell>
       <TableCell className="text-right tabular-nums">{p.ping ?? "—"}</TableCell>

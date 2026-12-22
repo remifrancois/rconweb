@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, RefreshCw } from "lucide-react";
-import { type Player, type PlayerAction } from "@rcon/shared";
+import { GAMES, type Player, type PlayerAction } from "@rcon/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,8 @@ export function PlayersPanel({ server }: { server: ServerView }) {
   const { t, tp } = useT();
 
   const list = players.data?.players ?? [];
+  const steam = GAMES[server.game].join === "steam";
+  const cols = steam ? 8 : 7;
   const humans = list.filter((p) => !p.bot);
   const bots = list.filter((p) => p.bot);
 
@@ -61,7 +63,7 @@ export function PlayersPanel({ server }: { server: ServerView }) {
             <TableRow>
               <TableHead className="w-14">#</TableHead>
               <TableHead>{t("players.name")}</TableHead>
-              <TableHead>SteamID</TableHead>
+              {steam && <TableHead>SteamID</TableHead>}
               <TableHead>IP</TableHead>
               <TableHead className="text-right">{t("players.score")}</TableHead>
               <TableHead className="text-right">{t("servers.ping")}</TableHead>
@@ -72,13 +74,13 @@ export function PlayersPanel({ server }: { server: ServerView }) {
           <TableBody>
             {players.isLoading ? (
               <TableRow>
-                <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+                <TableCell colSpan={cols} className="py-8 text-center text-muted-foreground">
                   <Loader2 className="mx-auto size-4 animate-spin" />
                 </TableCell>
               </TableRow>
             ) : list.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+                <TableCell colSpan={cols} className="py-8 text-center text-muted-foreground">
                   {t("players.empty")}
                 </TableCell>
               </TableRow>
