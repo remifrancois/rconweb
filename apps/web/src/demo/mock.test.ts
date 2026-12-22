@@ -58,6 +58,11 @@ describe("static demo mock API", () => {
     expect(await mockRequest("GET", "/api/lan/1/screen")).toBeTruthy();
   });
 
+  it("returns the captured scan without contacting anything", async () => {
+    const r = await mockRequest("POST", "/api/scan", { mode: "local" });
+    expect(r.hits.length).toBeGreaterThan(5);
+  });
+
   it("answers unknown reads with a 404", async () => {
     await expect(mockRequest("GET", "/api/nope")).rejects.toMatchObject({ status: 404 });
   });

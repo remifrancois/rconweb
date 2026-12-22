@@ -114,6 +114,9 @@ function write(method: string, path: string, body: Json): Json {
   }
   if (path === "/api/auth/login" || path === "/api/auth/setup") throw new MockError("Sign-in is disabled in the demo. Use “Enter demo mode”.", 403);
 
+  // Scan page: the result captured from the local demo (fake servers on 127.0.0.1).
+  if (path === "/api/scan") return snap["scan"] ?? { hosts: 1, probes: 0, durationMs: 0, hits: [] };
+
   if (!warned) {
     warned = true;
     toast.info("Demo only: changes stay in your browser and are lost on reload. No real server is contacted.");
