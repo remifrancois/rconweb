@@ -1,5 +1,8 @@
 import type { GameId } from "./types.js";
 
+/** Games the server manager can install and run through SteamCMD (Counter-Strike only). */
+export type AgentGameId = Extract<GameId, "cs16" | "css" | "cs2">;
+
 /**
  * Server manager agent API (HTTPS + mutual TLS). The agent runs on a game host and manages
  * dedicated server installs (SteamCMD) and processes. The panel is its only client.
@@ -9,7 +12,7 @@ export interface AgentInstanceConfig {
   /** Slug, unique on the agent: [a-z0-9-]{1,32}. Also the install folder name under the agent's instances root. */
   id: string;
   name: string;
-  game: GameId;
+  game: AgentGameId;
   port: number;
   map: string;
   maxPlayers: number;
@@ -70,4 +73,4 @@ export const AGENT_PANEL_CN = "rcon-panel";
 export const agentCn = (agentId: string) => `rcon-agent:${agentId}`;
 
 /** Steam app ids for SteamCMD. CS 1.6 also needs `+app_set_config 90 mod cstrike`. */
-export const STEAM_APP_IDS: Record<GameId, number> = { cs16: 90, css: 232330, cs2: 730 };
+export const STEAM_APP_IDS: Record<AgentGameId, number> = { cs16: 90, css: 232330, cs2: 730 };

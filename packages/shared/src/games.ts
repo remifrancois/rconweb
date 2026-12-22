@@ -1,117 +1,11 @@
 import { PLAYER_ACTIONS, type AdminPlugin, type GameId, type PlayerAction } from "./types.js";
+import { GAME_MODULES, type GameModule, type PlayerActionTemplates } from "./games/index.js";
 
-export type Engine = "goldsrc" | "source" | "source2";
+/** @deprecated Use GameModule. Kept so older imports keep working. */
+export type GameProfile = GameModule;
 
-export interface GameProfile {
-  id: GameId;
-  name: string;
-  short: string;
-  engine: Engine;
-  /** How the RCON link works: GoldSrc uses UDP challenge RCON, Source/Source 2 use TCP Source RCON. */
-  rconProtocol: "goldsrc-udp" | "source-tcp";
-  defaultPort: number;
-  /** Steam app id, used to build steam:// join links. */
-  appId: number;
-  plugins: AdminPlugin[];
-  maps: string[];
-  commands: string[];
-}
-
-export const GAMES: Record<GameId, GameProfile> = {
-  cs16: {
-    id: "cs16",
-    name: "Counter-Strike 1.6",
-    short: "CS 1.6",
-    engine: "goldsrc",
-    rconProtocol: "goldsrc-udp",
-    defaultPort: 27015,
-    appId: 10,
-    plugins: ["none", "amxmodx"],
-    maps: [
-      "de_dust2", "de_inferno", "de_nuke", "de_train", "de_aztec", "de_cbble", "de_prodigy",
-      "de_dust", "de_cpl_mill", "de_tuscan", "de_season", "cs_office",
-      "cs_italy", "cs_assault", "cs_militia", "cs_estate", "cs_siege", "aim_map", "fy_iceworld",
-    ],
-    commands: [
-      "status", "users", "maps *", "changelevel", "restart", "sv_restart", "sv_restartround",
-      "mp_timelimit", "mp_maxrounds", "mp_winlimit", "mp_roundtime", "mp_freezetime", "mp_buytime",
-      "mp_c4timer", "mp_startmoney", "mp_friendlyfire", "mp_autoteambalance", "mp_limitteams",
-      "mp_footsteps", "mp_flashlight", "mp_forcecamera", "mp_forcechasecam", "mp_tkpunish",
-      "mp_autokick", "sv_gravity", "sv_cheats", "sv_password", "sv_alltalk", "sv_maxspeed",
-      "hostname", "say", "kick", "banid", "removeid", "listid", "writeid", "addip", "removeip",
-      "listip", "writeip", "exec", "log", "pausable", "pause", "sv_contact",
-      "bot_add", "bot_add_ct", "bot_add_t", "bot_kick", "bot_quota", "bot_difficulty",
-      "bot_join_after_player", "bot_knives_only", "bot_pistols_only", "bot_all_weapons",
-      "amx_kick", "amx_ban", "amx_banip", "amx_unban", "amx_map", "amx_slay", "amx_slap",
-      "amx_who", "amx_cvar", "amx_say", "amx_psay", "amx_gag", "amx_ungag", "amx_plugins",
-      "meta list", "meta version", "quit",
-    ],
-  },
-  css: {
-    id: "css",
-    name: "Counter-Strike: Source",
-    short: "CSS",
-    engine: "source",
-    rconProtocol: "source-tcp",
-    defaultPort: 27015,
-    appId: 240,
-    plugins: ["none", "sourcemod"],
-    maps: [
-      "de_dust2", "de_inferno", "de_nuke", "de_train", "de_aztec", "de_cbble", "de_piranesi",
-      "de_prodigy", "de_chateau", "de_port", "de_tides", "de_dust", "cs_office", "cs_italy",
-      "cs_assault", "cs_compound", "cs_havana", "cs_militia",
-    ],
-    commands: [
-      "status", "users", "maps *", "changelevel", "mp_restartgame", "mp_timelimit", "mp_maxrounds",
-      "mp_winlimit", "mp_roundtime", "mp_freezetime", "mp_buytime", "mp_c4timer", "mp_startmoney",
-      "mp_friendlyfire", "mp_autoteambalance", "mp_limitteams", "mp_forcecamera", "mp_allowspectators",
-      "sv_gravity", "sv_cheats", "sv_password", "sv_alltalk", "sv_pausable", "sv_lan", "hostname",
-      "say", "kick", "kickid", "banid", "removeid", "listid", "writeid", "addip", "removeip",
-      "listip", "writeip", "exec", "log", "pause", "unpause",
-      "bot_add", "bot_add_ct", "bot_add_t", "bot_kick", "bot_kill", "bot_quota", "bot_quota_mode",
-      "bot_difficulty", "bot_join_after_player", "bot_knives_only", "bot_pistols_only", "bot_stop",
-      "sm_kick", "sm_ban", "sm_unban", "sm_banip", "sm_addban", "sm_map", "sm_slay", "sm_slap",
-      "sm_who", "sm_cvar", "sm_say", "sm_csay", "sm_psay", "sm_mute", "sm_unmute", "sm_gag",
-      "sm_ungag", "sm_silence", "sm_unsilence", "sm plugins list", "meta list", "meta version",
-      "quit",
-    ],
-  },
-  cs2: {
-    id: "cs2",
-    name: "Counter-Strike 2",
-    short: "CS2",
-    engine: "source2",
-    rconProtocol: "source-tcp",
-    defaultPort: 27015,
-    appId: 730,
-    plugins: ["none", "cssharp", "sourcemod"],
-    maps: [
-      "de_dust2", "de_mirage", "de_inferno", "de_nuke", "de_ancient", "de_anubis", "de_vertigo",
-      "de_overpass", "de_train", "de_italy", "cs_office", "cs_italy", "ar_baggage", "ar_shoots",
-    ],
-    commands: [
-      "status", "status_json", "users", "maps *", "changelevel", "map", "ds_workshop_changelevel",
-      "host_workshop_map", "host_workshop_collection", "host_workshop_map_count", "mapgroup",
-      "mp_restartgame", "mp_warmup_start", "mp_warmup_end", "mp_warmuptime", "mp_warmup_pausetimer",
-      "mp_pause_match", "mp_unpause_match", "mp_timeout_ct", "mp_timeout_t", "mp_maxrounds",
-      "mp_overtime_enable", "mp_overtime_maxrounds", "mp_roundtime", "mp_roundtime_defuse",
-      "mp_freezetime", "mp_buytime", "mp_buy_anywhere", "mp_c4timer", "mp_startmoney", "mp_maxmoney",
-      "mp_friendlyfire", "mp_autoteambalance", "mp_limitteams", "mp_halftime", "mp_match_can_clinch",
-      "mp_teamname_1", "mp_teamname_2", "mp_swapteams", "mp_scrambleteams", "mp_backup_restore_load_file",
-      "mp_backup_round_file", "mp_respawn_on_death_ct", "mp_respawn_on_death_t", "game_type",
-      "game_mode", "game_alias", "sv_cheats", "sv_password", "sv_alltalk", "sv_infinite_ammo",
-      "sv_grenade_trajectory_prac_pipreview", "sv_showimpacts", "sv_hibernate_when_empty", "hostname",
-      "say", "kickid", "kick", "banid", "listid", "writeid", "exec", "tv_enable", "tv_record",
-      "tv_stoprecord", "tv_delay", "bot_add", "bot_add_ct", "bot_add_t", "bot_kick", "bot_kill",
-      "bot_quota", "bot_quota_mode", "bot_difficulty", "bot_stop", "bot_freeze", "bot_place",
-      "bot_dont_shoot", "css_plugins list", "css_kick", "css_ban", "css_unban", "css_mute",
-      "css_unmute", "css_gag", "css_ungag", "css_silence", "css_map", "css_wsmap", "css_slay",
-      "css_say", "css_who", "meta list", "meta version", "quit",
-    ],
-  },
-};
-
-export const GAME_IDS = Object.keys(GAMES) as GameId[];
+/** Every game module by id (see games/index.ts). */
+export const GAMES: Record<GameId, GameModule> = GAME_MODULES;
 
 export const PLUGIN_LABELS: Record<AdminPlugin, string> = {
   none: "Vanilla (no admin plugin)",
@@ -129,9 +23,10 @@ export const PLUGIN_LABELS: Record<AdminPlugin, string> = {
 
 /**
  * map: one map name · maps: up to 10 map names (space or comma separated) · path: a file path such as
- * a sound (letters, digits, _ - . /) · authid: a SteamID or an IPv4 address · ints: up to 10 numbers.
+ * a sound (letters, digits, _ - . /) · authid: a SteamID or an IPv4 address · ints: up to 10 numbers ·
+ * player: a Minecraft-style player name (letters, digits, _ and .) · ip: an IPv4 address.
  */
-export type ParamType = "map" | "maps" | "path" | "int" | "ints" | "text" | "select" | "workshop" | "token" | "authid";
+export type ParamType = "map" | "maps" | "path" | "int" | "ints" | "text" | "select" | "workshop" | "token" | "authid" | "player" | "ip";
 
 export interface ActionParam {
   name: string;
@@ -141,10 +36,12 @@ export interface ActionParam {
   max?: number;
   default?: string | number;
   options?: { value: string; label: string }[];
+  /** Replaces `options` for specific games (e.g. group targets that only exist in some games). */
+  optionsByGame?: Partial<Record<GameId, { value: string; label: string }[]>>;
   placeholder?: string;
 }
 
-export type ActionCategory = "map" | "match" | "bots" | "mode" | "server" | "plugins" | "admin" | "targets" | "chat" | "votes";
+export type ActionCategory = "map" | "match" | "bots" | "mode" | "server" | "players" | "plugins" | "admin" | "targets" | "chat" | "votes";
 
 /** Categories shown on the "Admin plugin" tab (AMX Mod X / SourceMod) instead of Quick actions. */
 export const ADMIN_PLUGIN_CATEGORIES: ActionCategory[] = ["admin", "targets", "chat", "votes"];
@@ -166,7 +63,18 @@ export interface QuickAction {
   optional?: string[];
 }
 
-const ALL = (cmds: string[]): Record<GameId, string[]> => ({ cs16: cmds, css: cmds, cs2: cmds });
+/** Same commands on the three Counter-Strike games. */
+const ALL = (cmds: string[]): Partial<Record<GameId, string[]>> => ({ cs16: cmds, css: cmds, cs2: cmds });
+/** Same commands on every Source TCP game (CS:S, CS2, TF2, L4D2, Garry's Mod). */
+const SRC = (cmds: string[]): Partial<Record<GameId, string[]>> => ({ css: cmds, cs2: cmds, tf2: cmds, l4d2: cmds, gmod: cmds });
+/** Counter-Strike plus every other Source game. */
+const GEN = (cmds: string[]): Partial<Record<GameId, string[]>> => ({ ...ALL(cmds), ...SRC(cmds) });
+/** Games where SourceMod can run. */
+const SM_GAMES: GameId[] = ["css", "cs2", "tf2", "l4d2", "gmod"];
+
+/** The options of a select parameter for a game. */
+export const paramOptions = (param: ActionParam, game: GameId): { value: string; label: string }[] =>
+  param.optionsByGame?.[game] ?? param.options ?? [];
 
 
 const MSG: ActionParam = { name: "message", label: "Message", type: "text", placeholder: "Round starts in 1 minute" };
@@ -178,20 +86,21 @@ const AMX_COLOR: ActionParam = {
   options: ["white", "red", "green", "blue", "yellow", "magenta", "cyan"].map((v) => ({ value: v, label: v })),
 };
 /** SourceMod group targets that make sense from the server console (no @me / @aim). */
+const SM_GENERIC_TARGETS = [
+  { value: "@all", label: "Everyone" },
+  { value: "@alive", label: "Alive" },
+  { value: "@dead", label: "Dead" },
+  { value: "@humans", label: "Humans" },
+  { value: "@bots", label: "Bots" },
+];
+const withTeamTargets = (game: GameId) => [SM_GENERIC_TARGETS[0]!, ...GAME_MODULES[game].groupTargets, ...SM_GENERIC_TARGETS.slice(1)];
 const SM_TARGET: ActionParam = {
   name: "target",
   label: "Target",
   type: "select",
   default: "@all",
-  options: [
-    { value: "@all", label: "Everyone" },
-    { value: "@ct", label: "CT" },
-    { value: "@t", label: "T" },
-    { value: "@alive", label: "Alive" },
-    { value: "@dead", label: "Dead" },
-    { value: "@humans", label: "Humans" },
-    { value: "@bots", label: "Bots" },
-  ],
+  options: SM_GENERIC_TARGETS,
+  optionsByGame: Object.fromEntries(SM_GAMES.map((g) => [g, withTeamTargets(g)])),
 };
 
 const TEAM_OPTIONS = [
@@ -207,7 +116,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     description: "Load another map now.",
     category: "map",
     params: [{ name: "map", label: "Map", type: "map" }],
-    commands: ALL(["changelevel {map}"]),
+    commands: { ...GEN(["changelevel {map}"]), q3a: ["map {map}"] },
   },
   {
     id: "workshop-map",
@@ -235,6 +144,8 @@ export const QUICK_ACTIONS: QuickAction[] = [
       cs16: ["sv_restart {seconds}"],
       css: ["mp_restartgame {seconds}"],
       cs2: ["mp_restartgame {seconds}"],
+      tf2: ["mp_restartgame {seconds}"],
+      q3a: ["map_restart"],
     },
   },
   {
@@ -278,7 +189,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     description: "Send a chat message from the console.",
     category: "server",
     params: [{ name: "message", label: "Message", type: "text" }],
-    commands: ALL(['say "{message}"']),
+    commands: { ...GEN(['say "{message}"']), q3a: ['say "{message}"'], minecraft: ["say {message}"] },
   },
   {
     id: "bot-add",
@@ -369,7 +280,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     description: "Set the join password. Leave empty to remove it.",
     category: "server",
     params: [{ name: "password", label: "Password", type: "text" }],
-    commands: ALL(['sv_password "{password}"']),
+    commands: { ...GEN(['sv_password "{password}"']), q3a: ['g_password "{password}"'] },
   },
   {
     id: "exec",
@@ -377,7 +288,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     description: "Run a .cfg file from the server cfg folder.",
     category: "server",
     params: [{ name: "file", label: "File", type: "map", placeholder: "server.cfg" }],
-    commands: ALL(["exec {file}"]),
+    commands: { ...GEN(["exec {file}"]), q3a: ["exec {file}"] },
   },
   // ------------------------------------------------------------------ plugin command sets
   {
@@ -386,7 +297,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     description: "List Metamod plugins and their status.",
     category: "plugins",
     plugins: ["amxmodx", "sourcemod", "cssharp"],
-    commands: ALL(["meta list"]),
+    commands: GEN(["meta list"]),
   },
   {
     id: "meta-version",
@@ -394,7 +305,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     description: "Show the Metamod build.",
     category: "plugins",
     plugins: ["amxmodx", "sourcemod", "cssharp"],
-    commands: ALL(["meta version"]),
+    commands: GEN(["meta version"]),
   },
   {
     id: "amxx-plugins",
@@ -426,7 +337,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     description: "List SourceMod plugins.",
     category: "plugins",
     plugins: ["sourcemod"],
-    commands: { css: ["sm plugins list"], cs2: ["sm plugins list"] },
+    commands: SRC(["sm plugins list"]),
   },
   {
     id: "sm-reload",
@@ -435,7 +346,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     category: "plugins",
     plugins: ["sourcemod"],
     params: [{ name: "plugin", label: "Plugin", type: "token", placeholder: "basecommands" }],
-    commands: { css: ["sm plugins reload {plugin}"], cs2: ["sm plugins reload {plugin}"] },
+    commands: SRC(["sm plugins reload {plugin}"]),
   },
   {
     id: "sm-refresh",
@@ -443,7 +354,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     description: "Load new plugins and unload removed ones.",
     category: "plugins",
     plugins: ["sourcemod"],
-    commands: { css: ["sm plugins refresh"], cs2: ["sm plugins refresh"] },
+    commands: SRC(["sm plugins refresh"]),
   },
   {
     id: "sm-reload-admins",
@@ -451,7 +362,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     description: "Reload SourceMod admins and overrides.",
     category: "plugins",
     plugins: ["sourcemod"],
-    commands: { css: ["sm_reloadadmins"], cs2: ["sm_reloadadmins"] },
+    commands: SRC(["sm_reloadadmins"]),
   },
   {
     id: "css-plugins",
@@ -476,9 +387,147 @@ export const QUICK_ACTIONS: QuickAction[] = [
     description: "Stop the dedicated server process. It will not come back unless a supervisor restarts it.",
     category: "server",
     danger: true,
-    commands: ALL(["quit"]),
+    commands: { ...GEN(["quit"]), q3a: ["quit"] },
   },
   // ------------------------------------------------------------------ AMX Mod X (CS 1.6)
+  // ------------------------------------------------------------------ Quake III Arena
+  {
+    id: "q3-gametype",
+    label: "Game type",
+    description: "Set g_gametype. Applies on the next map load.",
+    category: "mode",
+    params: [
+      {
+        name: "type",
+        label: "Game type",
+        type: "select",
+        default: "0",
+        options: [
+          { value: "0", label: "Free for all" },
+          { value: "1", label: "Tournament (1v1)" },
+          { value: "3", label: "Team deathmatch" },
+          { value: "4", label: "Capture the flag" },
+        ],
+      },
+    ],
+    commands: { q3a: ["g_gametype {type}"] },
+  },
+  {
+    id: "q3-limits",
+    label: "Time and frag limits",
+    description: "Set timelimit (minutes) and fraglimit. 0 means no limit.",
+    category: "match",
+    params: [
+      { name: "time", label: "Time limit", type: "int", min: 0, max: 999, default: 20 },
+      { name: "frags", label: "Frag limit", type: "int", min: 0, max: 999, default: 25 },
+    ],
+    commands: { q3a: ["timelimit {time}", "fraglimit {frags}"] },
+  },
+  // ------------------------------------------------------------------ Minecraft
+  { id: "mc-list", label: "List players", description: "Show who is online.", category: "players", commands: { minecraft: ["list"] } },
+  {
+    id: "mc-time",
+    label: "Set time",
+    description: "Set the time of day in the world.",
+    category: "server",
+    params: [{ name: "time", label: "Time", type: "select", default: "day", options: ["day", "noon", "night", "midnight"].map((v) => ({ value: v, label: v })) }],
+    commands: { minecraft: ["time set {time}"] },
+  },
+  {
+    id: "mc-weather",
+    label: "Set weather",
+    description: "Clear the sky, or make it rain or storm.",
+    category: "server",
+    params: [{ name: "weather", label: "Weather", type: "select", default: "clear", options: ["clear", "rain", "thunder"].map((v) => ({ value: v, label: v })) }],
+    commands: { minecraft: ["weather {weather}"] },
+  },
+  {
+    id: "mc-difficulty",
+    label: "Difficulty",
+    description: "Change the world difficulty.",
+    category: "server",
+    params: [{ name: "level", label: "Difficulty", type: "select", default: "normal", options: ["peaceful", "easy", "normal", "hard"].map((v) => ({ value: v, label: v })) }],
+    commands: { minecraft: ["difficulty {level}"] },
+  },
+  {
+    id: "mc-gamemode",
+    label: "Game mode of a player",
+    description: "Switch one player to survival, creative, adventure or spectator.",
+    category: "mode",
+    params: [
+      { name: "mode", label: "Mode", type: "select", default: "survival", options: ["survival", "creative", "adventure", "spectator"].map((v) => ({ value: v, label: v })) },
+      { name: "player", label: "Player", type: "player", placeholder: "Steve" },
+    ],
+    commands: { minecraft: ["gamemode {mode} {player}"] },
+  },
+  { id: "mc-save", label: "Save world", description: "save-all: write the world to disk now.", category: "server", commands: { minecraft: ["save-all"] } },
+  {
+    id: "mc-whitelist-add",
+    label: "Whitelist: add",
+    description: "Allow a player to join when the whitelist is on.",
+    category: "players",
+    params: [{ name: "player", label: "Player", type: "player", placeholder: "Steve" }],
+    commands: { minecraft: ["whitelist add {player}"] },
+  },
+  {
+    id: "mc-whitelist-remove",
+    label: "Whitelist: remove",
+    description: "Take a player off the whitelist.",
+    category: "players",
+    params: [{ name: "player", label: "Player", type: "player", placeholder: "Steve" }],
+    commands: { minecraft: ["whitelist remove {player}"] },
+  },
+  { id: "mc-whitelist-list", label: "Whitelist: show", description: "List the whitelisted players.", category: "players", commands: { minecraft: ["whitelist list"] } },
+  {
+    id: "mc-whitelist-switch",
+    label: "Whitelist: on or off",
+    description: "Turn the whitelist on or off.",
+    category: "players",
+    params: [{ name: "state", label: "State", type: "select", default: "on", options: ["on", "off"].map((v) => ({ value: v, label: v })) }],
+    commands: { minecraft: ["whitelist {state}"] },
+  },
+  {
+    id: "mc-op",
+    label: "Operator: give",
+    description: "Make a player a server operator.",
+    category: "players",
+    danger: true,
+    params: [{ name: "player", label: "Player", type: "player", placeholder: "Steve" }],
+    commands: { minecraft: ["op {player}"] },
+  },
+  {
+    id: "mc-deop",
+    label: "Operator: remove",
+    description: "Remove operator rights from a player.",
+    category: "players",
+    params: [{ name: "player", label: "Player", type: "player", placeholder: "Steve" }],
+    commands: { minecraft: ["deop {player}"] },
+  },
+  {
+    id: "mc-pardon",
+    label: "Pardon a player",
+    description: "Lift the ban of a player.",
+    category: "players",
+    params: [{ name: "player", label: "Player", type: "player", placeholder: "Steve" }],
+    commands: { minecraft: ["pardon {player}"] },
+  },
+  {
+    id: "mc-ban-ip",
+    label: "Ban an IP address",
+    description: "ban-ip: block an IPv4 address.",
+    category: "players",
+    danger: true,
+    params: [{ name: "ip", label: "IP address", type: "ip", placeholder: "203.0.113.7" }],
+    commands: { minecraft: ["ban-ip {ip}"] },
+  },
+  {
+    id: "mc-pardon-ip",
+    label: "Pardon an IP address",
+    description: "pardon-ip: unblock an IPv4 address.",
+    category: "players",
+    params: [{ name: "ip", label: "IP address", type: "ip", placeholder: "203.0.113.7" }],
+    commands: { minecraft: ["pardon-ip {ip}"] },
+  },
   ...amx([
     { id: "amx-who", label: "Who is on", description: "amx_who: players with their admin flags.", category: "admin", commands: ["amx_who"] },
     { id: "amx-pause", label: "Pause / unpause", description: "amx_pause: toggles the game pause.", category: "admin", commands: ["amx_pause"] },
@@ -772,9 +821,9 @@ export const QUICK_ACTIONS: QuickAction[] = [
 function amx(list: (Omit<QuickAction, "commands" | "plugins"> & { commands: string[] })[]): QuickAction[] {
   return list.map((a) => ({ ...a, plugins: ["amxmodx"], commands: { cs16: a.commands } }));
 }
-/** A quick action for SourceMod (CS:S and CS2). */
+/** A quick action for SourceMod (every Source game; team targets come from the game module). */
 function sm(list: (Omit<QuickAction, "commands" | "plugins"> & { commands: string[] })[]): QuickAction[] {
-  return list.map((a) => ({ ...a, plugins: ["sourcemod"], commands: { css: a.commands, cs2: a.commands } }));
+  return list.map((a) => ({ ...a, plugins: ["sourcemod"], commands: SRC(a.commands) }));
 }
 
 
@@ -783,24 +832,7 @@ function sm(list: (Omit<QuickAction, "commands" | "plugins"> & { commands: strin
 // Placeholders: {userid} {name} {ip} {steamid} {minutes} {reason} {damage} {seconds} {message} {newname}
 // ---------------------------------------------------------------------------
 
-type ActionTemplates = Partial<Record<PlayerAction, string[]>>;
-
-const VANILLA: Record<GameId, ActionTemplates> = {
-  cs16: {
-    kick: ['kick #{userid} "{reason}"'],
-    ban: ["banid {minutes} #{userid} kick", "writeid"],
-    banip: ["addip {minutes} {ip}", "writeip"],
-  },
-  css: {
-    kick: ['kickid {userid} "{reason}"'],
-    ban: ["banid {minutes} {userid} kick", "writeid"],
-    banip: ["addip {minutes} {ip}", "writeip"],
-  },
-  cs2: {
-    kick: ['kickid {userid} "{reason}"'],
-    ban: ["banid {minutes} {userid}", "kickid {userid}", "writeid"],
-  },
-};
+type ActionTemplates = PlayerActionTemplates;
 
 const PLUGIN_TEMPLATES: Record<Exclude<AdminPlugin, "none">, ActionTemplates> = {
   amxmodx: {
@@ -856,7 +888,7 @@ export function playerActionTemplates(
     const fromPlugin = PLUGIN_TEMPLATES[plugin][action];
     if (fromPlugin) return fromPlugin;
   }
-  return VANILLA[game][action];
+  return GAME_MODULES[game].moderation[action];
 }
 
 export function supportedPlayerActions(game: GameId, plugin: AdminPlugin): PlayerAction[] {
@@ -868,6 +900,7 @@ export function actionAvailable(action: QuickAction, game: GameId, plugin: Admin
   return !!action.commands[game] && (!action.plugins || action.plugins.includes(plugin));
 }
 
+/** steam://connect link. Only Steam games have a join link, see joinUrl() in games/index.ts. */
 export function steamJoinUrl(host: string, port: number): string {
   return `steam://connect/${host}:${port}`;
 }
