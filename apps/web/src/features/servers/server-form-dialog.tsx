@@ -14,6 +14,8 @@ import { useT } from "@/lib/i18n";
 
 interface Props {
   server?: ServerConfig;
+  /** Prefill for a new server (e.g. from the Scan page). */
+  initial?: Partial<ServerInput>;
   trigger: ReactNode;
   onSaved?: (s: ServerConfig) => void;
 }
@@ -38,7 +40,7 @@ const empty = (): ServerInput => ({
   notes: "",
 });
 
-export function ServerFormDialog({ server, trigger, onSaved }: Props) {
+export function ServerFormDialog({ server, initial, trigger, onSaved }: Props) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<ServerInput>(empty);
   const qc = useQueryClient();
@@ -59,9 +61,9 @@ export function ServerFormDialog({ server, trigger, onSaved }: Props) {
             group: server.group,
             notes: server.notes,
           }
-        : empty(),
+        : { ...empty(), ...initial },
     );
-  }, [open, server]);
+  }, [open, server, initial]);
 
   const save = useMutation({
     mutationFn: (input: ServerInput) => (server ? api.updateServer(server.id, input) : api.createServer(input)),

@@ -34,6 +34,9 @@ import type {
   PluginRow,
   Webhook,
   WebhookEvent,
+  ScanNetwork,
+  ScanRequest,
+  ScanResponse,
 } from "@rcon/shared";
 
 export class ApiError extends Error {
@@ -219,6 +222,9 @@ export const api = {
     request<{ ok: boolean; command: string; output: string; error?: string }>("POST", `/api/servers/${serverId}/plugins/${kind}`, a),
 
   audit: (limit = 200) => request<AuditEntry[]>("GET", `/api/audit?limit=${limit}`),
+
+  scanNetworks: () => request<ScanNetwork[]>("GET", "/api/scan/networks"),
+  scan: (r: ScanRequest) => request<ScanResponse>("POST", "/api/scan", r),
 
   users: () => request<User[]>("GET", "/api/users"),
   createUser: (username: string, password: string, role: Role) => request<User>("POST", "/api/users", { username, password, role }),
