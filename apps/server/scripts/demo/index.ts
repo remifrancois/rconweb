@@ -20,6 +20,7 @@ import { loadKey, SecretBox } from "../../src/lib/crypto.js";
 import { openDb } from "../../src/lib/db.js";
 import { fakeSourceServer, fakeUdpServer } from "../../test/fakes.js";
 import { fakeCvars } from "../../test/fake-cvars.js";
+import { fakeGameSpyServer, fakeMinecraftServer, fakeQ3Server } from "../../test/fakes-games.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const serverDir = path.resolve(here, "../..");
@@ -29,7 +30,7 @@ const HOST = "127.0.0.1";
 const PANEL = 8742;
 const LOGS = 8743;
 const AGENT = 8744;
-const PORTS = { lan1: 27115, lan2: 27116, css: 27117, cs16: 27118 };
+const PORTS = { lan1: 27115, lan2: 27116, css: 27117, cs16: 27118, q3: 27960, mcStatus: 25565, mcRcon: 25575, ut99: 7778, ut2004: 7787 };
 const RCON = "demo-rcon";
 const SPEED = process.env.FAKE_SPEED ?? "0.4";
 
@@ -146,6 +147,55 @@ players :  2 active (32 max)
   });
   closers.push(() => css.close(), () => cssA2s.close(), () => cs16.close());
 
+  // Other games: Quake III (UDP), Minecraft (RCON + status) and Unreal Tournament (GameSpy query).
+  const q3 = await fakeQ3Server({
+    port: PORTS.q3,
+    password: RCON,
+    hostname: "^1Arena ^7Quake III",
+    map: "q3dm17",
+    maxClients: 16,
+    players: [
+      { name: "^2Xaero", score: 14, ping: 22 },
+      { name: "Sarge", score: 3, ping: 0, bot: true },
+      { name: "^4Crash", score: 9, ping: 41 },
+      { name: "Hunter", score: 6, ping: 35 },
+    ],
+  });
+  const minecraft = await fakeMinecraftServer({
+    rconPort: PORTS.mcRcon,
+    statusPort: PORTS.mcStatus,
+    password: RCON,
+    motd: "Survival LAN · world 'Overworld'",
+    version: "1.21.4",
+    max: 20,
+    players: ["Steve", "Alex", "Herobrine_fan", "Notch"],
+  });
+  const ut99 = await fakeGameSpyServer({
+    port: PORTS.ut99,
+    hostname: "Unreal Tournament 99 · Deck16",
+    mapname: "DM-Deck16",
+    gametype: "DeathMatchPlus",
+    maxplayers: 16,
+    players: [
+      { name: "Xan", frags: 17, ping: 31 },
+      { name: "Gina", frags: 12, ping: 58 },
+      { name: "Malcolm", frags: 9, ping: 44 },
+    ],
+  });
+  const ut2004 = await fakeGameSpyServer({
+    port: PORTS.ut2004,
+    hostname: "UT2004 · Rankin",
+    mapname: "DM-Rankin",
+    gametype: "xDeathMatch",
+    maxplayers: 12,
+    packets: 2,
+    players: [
+      { name: "Reaper", frags: 21, ping: 28 },
+      { name: "Brock", frags: 18, ping: 67 },
+    ],
+  });
+  closers.push(() => q3.close(), () => minecraft.close(), () => ut99.close(), () => ut2004.close());
+
   // ------------------------------------------------------------------ panel
   const db = openDb(DATA);
   const { app } = await buildApp({
@@ -199,6 +249,15 @@ players :  2 active (32 max)
   const ids: number[] = [];
   for (const s of servers) ids.push((await api<{ id: number }>("POST", "/api/servers", { ...s, host: HOST, rconPassword: RCON })).id);
   const [lan1, lan2] = ids as [number, number, number, number];
+  // Servers of other games (kept out of `ids`: the CS schedules and LAN event below must not target them).
+  const others = [
+    { name: "Arena · Quake III", game: "q3a", port: PORTS.q3, adminPlugin: "none", group: "Other games", rconPassword: RCON },
+    { name: "Duel · Quake Live (query only)", game: "ql", port: PORTS.q3, adminPlugin: "none", group: "Other games" },
+    { name: "Survival · Minecraft", game: "minecraft", port: PORTS.mcStatus, rconPort: PORTS.mcRcon, adminPlugin: "none", group: "Other games", rconPassword: RCON },
+    { name: "Classic · UT99", game: "ut99", port: PORTS.ut99 - 1, adminPlugin: "none", group: "Other games" },
+    { name: "Mods · UT2004", game: "ut2004", port: PORTS.ut2004 - 10, adminPlugin: "none", group: "Other games" },
+  ];
+  for (const s of others) await api("POST", "/api/servers", { ...s, host: HOST });
   for (const id of [lan1, lan2]) await api("POST", `/api/servers/${id}/logs`, { enabled: true });
 
   await api("POST", "/api/messages", { text: "Welcome to the Demo LAN! Type !rank to see your stats", intervalMin: 5, serverIds: [lan1, lan2] });
@@ -257,6 +316,31 @@ players :  2 active (32 max)
     lanEventId: lan.id,
   });
 
+  // Warcraft III: no server, results typed in by hand. One map vetoed, the first semifinal decided.
+  const wc3Teams = ["Grubby", "Moon", "Happy", "Lyn"].map((name, i) => ({ id: `t${i + 1}`, name, seed: i + 1, players: [{ name }] }));
+  const wc3Pool = ["Echo Isles", "Last Refuge", "Concealed Hill", "Northern Isles", "Terenas Stand", "Twisted Meadows", "Turtle Rock", "Amazonia"];
+  const wc3 = await api<TournamentRecord>("POST", "/api/tournaments", {
+    name: "Warcraft III Cup",
+    game: "wc3",
+    format: "single-elim",
+    teams: wc3Teams,
+    options: { bestOf: 3, mapPool: wc3Pool, thirdPlace: false },
+    settings: { presetId: "", knife: false, serverIds: [], password: "", record: false, autoAdvance: false, playersPerTeam: 1 },
+    lanEventId: null,
+  });
+  await api("POST", `/api/tournaments/${wc3.id}/start`, {});
+  await api("POST", `/api/tournaments/${wc3.id}/matches/W1-1/map-result`, { map: "Echo Isles", score1: 1, score2: 0 });
+  await api("POST", `/api/tournaments/${wc3.id}/matches/W1-2/veto/start`, {});
+  await api("POST", "/api/tournaments", {
+    name: "Fortnite Duos (draft)",
+    game: "fortnite",
+    format: "round-robin",
+    teams: ["Bugha", "Mongraal", "Zayt", "Benjyfishy"].map((name, i) => ({ id: `t${i + 1}`, name, seed: i + 1, players: [] })),
+    options: { bestOf: 1, mapPool: [] },
+    settings: { presetId: "", knife: false, serverIds: [], password: "", record: false, autoAdvance: false, playersPerTeam: 1 },
+    lanEventId: null,
+  });
+
   // ------------------------------------------------------------------ fake game host agent
   process.env.RCON_AGENT_FAKE_LAUNCH = path.join(here, "fake-game.mjs");
   process.env.RCON_AGENT_FAKE_STEAMCMD = path.join(here, "fake-steamcmd.mjs");
@@ -298,6 +382,11 @@ players :  2 active (32 max)
      players, bans, plugin commands.
    • Server manager: agent "demo-host" with a CS2 server being installed
      and started (fake SteamCMD), plus a CSS server ready to install.
+   • Other games: Quake III (RCON, kick by slot, map change), Quake Live
+     (query only), Minecraft (RCON: list, kick, ban, whitelist…), UT99 and
+     UT2004 (GameSpy query, status and players only).
+   • Tournaments "Warcraft III Cup" and "Fortnite Duos": manual results,
+     map veto for WC3 only. No server needed.
    • LAN event "Demo LAN 2026" → Wall view, check-in, bulk actions.
    • Rank fills up as the matches are played. Metrics:
      curl -H "Authorization: Bearer demo-metrics-token" http://${HOST}:${PANEL}/metrics

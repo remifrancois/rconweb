@@ -627,7 +627,7 @@ describe("tournaments for manual games", () => {
 
     const result = (match: { id: string; slots: { teamId: string }[] }, w: 0 | 1) =>
       req("POST", `/api/tournaments/${t.id}/matches/${match.id}/result`, {
-        maps: [1, 2].map((n) => ({ map: `Game ${n}`, score1: w === 0 ? 10 : 3, score2: w === 0 ? 3 : 10, winnerId: match.slots[w].teamId })),
+        maps: [1, 2].map((n) => ({ map: `Game ${n}`, score1: w === 0 ? 10 : 3, score2: w === 0 ? 3 : 10, winnerId: match.slots[w]!.teamId })),
       });
     for (const [i, m] of semis.entries()) expect((await result(m, i === 0 ? 0 : 1)).statusCode).toBe(200);
     const after = (await req("GET", `/api/tournaments/${t.id}`)).json();
