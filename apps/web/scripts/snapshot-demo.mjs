@@ -57,6 +57,10 @@ for (const a of snap["/api/agents"] ?? []) {
     await get(`/api/agents/${aid}/instances/${i.id}/files?dir=cfg`, `/api/agents/${aid}/instances/${i.id}/files`);
   }
 }
+// Never publish this machine's real interfaces: the static demo shows a made-up LAN.
+snap["/api/scan/networks"] = [{ name: "en0", address: "192.168.1.23", cidr: "192.168.1.0/24" }];
+const scan = await call("POST", "/api/scan", { mode: "local" });
+if (scan) snap["scan"] = scan;
 fs.mkdirSync(path.dirname(out), { recursive: true });
 // Nothing machine-specific in a file that gets published.
 const json = JSON.stringify(snap)
