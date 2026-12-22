@@ -29,6 +29,7 @@ export function ServerNavGroups() {
                   asChild
                   isActive={location.pathname === `/servers/${s.id}`}
                   tooltip={s.name}
+                  className={cn(s.status?.info && "pr-14")}
                 >
                   <Link to={`/servers/${s.id}`}>
                     <CircleDot

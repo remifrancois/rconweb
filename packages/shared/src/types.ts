@@ -429,7 +429,16 @@ export interface AgentRecord {
   createdAt: string;
 }
 
-export type WebhookEvent = "match-start" | "match-end" | "series-end" | "tournament-end" | "ban" | "server-down" | "server-up";
+export type WebhookEvent =
+  | "match-start"
+  | "match-end"
+  | "series-end"
+  | "tournament-end"
+  | "ban"
+  | "server-down"
+  | "server-up"
+  | "lan.schedule"
+  | "lan.matchcall";
 
 export interface Webhook {
   id: number;
