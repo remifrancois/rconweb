@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Bot, Gamepad2, Loader2, Map as MapIcon, Play, Puzzle, Settings2, Swords } from "lucide-react";
-import { GAMES, actionAvailable, type ActionCategory, type AdminPlugin, type GameId, type QuickAction } from "@rcon/shared";
+import { ADMIN_PLUGIN_CATEGORIES, GAMES, actionAvailable, type ActionCategory, type AdminPlugin, type CommandResult, type GameId, type QuickAction } from "@rcon/shared";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,7 +35,8 @@ const CATEGORIES: { id: ActionCategory; label: TKey; icon: typeof Bot }[] = [
 
 export function ActionsPanel({ serverId, game, plugin }: { serverId: number; game: GameId; plugin: AdminPlugin }) {
   const { data: meta } = useMeta();
-  const actions = (meta?.quickActions ?? []).filter((a) => actionAvailable(a, game, plugin));
+  // AMX Mod X / SourceMod admin commands live on their own tab.
+  const actions = (meta?.quickActions ?? []).filter((a) => actionAvailable(a, game, plugin) && !ADMIN_PLUGIN_CATEGORIES.includes(a.category));
   const { t } = useT();
 
   return (
@@ -61,7 +62,18 @@ export function ActionsPanel({ serverId, game, plugin }: { serverId: number; gam
   );
 }
 
-function ActionCard({ action, serverId, game }: { action: QuickAction; serverId: number; game: GameId }) {
+export function ActionCard({
+  action,
+  serverId,
+  game,
+  onResult,
+}: {
+  action: QuickAction;
+  serverId: number;
+  game: GameId;
+  /** Called with the RCON results, e.g. to show the command output. */
+  onResult?: (label: string, results: CommandResult[]) => void;
+}) {
   const isAdmin = useCan("admin");
   const canOperate = useCan("operator");
   const [values, setValues] = useState<Record<string, string>>(() =>
@@ -75,10 +87,11 @@ function ActionCard({ action, serverId, game }: { action: QuickAction; serverId:
   const run = useMutation({
     mutationFn: () => {
       const params: Record<string, unknown> = {};
-      for (const p of action.params ?? []) params[p.name] = p.type === "int" ? Number(values[p.name]) : values[p.name];
+      for (const p of action.params ?? []) params[p.name] = p.type === "int" && values[p.name] !== "" ? Number(values[p.name]) : values[p.name];
       return api.action(serverId, action.id, params);
     },
     onSuccess: (r) => {
+      onResult?.(label, r.results);
       if (r.ok) toast.success(label, { description: r.results.map((x) => x.command).join(" · ") });
       else toast.error(r.results.find((x) => !x.ok)?.error ?? t("common.failed"));
     },

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { QUICK_ACTIONS, type ServerConfig } from "@rcon/shared";
+import { PLAYER_ACTIONS, QUICK_ACTIONS, type PlayerAction, type ServerConfig } from "@rcon/shared";
 import { renderPlayerAction, renderQuickAction } from "../services/templates.js";
 import { sayCommand } from "../services/scheduler.js";
 import { oneLine } from "./shared.js";
@@ -33,13 +33,17 @@ export function registerRconRoutes(app: FastifyInstance, ctx: AppContext): void 
     const s = loadServer(req);
     const body = z
       .object({
-        action: z.enum(["kick", "ban", "banip", "mute", "unmute", "gag", "ungag"]),
+        action: z.enum(PLAYER_ACTIONS as [PlayerAction, ...PlayerAction[]]),
         userId: z.number().int().nonnegative().optional(),
         name: z.string().max(128).optional(),
         ip: z.string().max(64).optional(),
         steamId: z.string().max(64).optional(),
         reason: z.string().max(200).optional(),
         minutes: z.number().int().nonnegative().optional(),
+        damage: z.number().int().min(0).max(100).optional(),
+        seconds: z.number().int().min(1).max(120).optional(),
+        message: z.string().max(200).optional(),
+        newName: z.string().max(64).optional(),
       })
       .parse(req.body);
     const commands = renderPlayerAction(s.game, s.adminPlugin, body);

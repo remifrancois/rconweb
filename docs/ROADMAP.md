@@ -63,6 +63,11 @@ Moved to phase 3: plugin command sets (Metamod, SourceMod, AMX Mod X, CounterStr
 
 ### Plugin command sets
 - Metamod (`meta list`, `meta version`), AMX Mod X (`amxx plugins`, `amxx modules`, `amx_reloadadmins`), SourceMod (`sm plugins list/refresh/reload`, `sm_reloadadmins`), CounterStrikeSharp (`css_plugins list/restart`)
+- Admin tab (AMX Mod X on CS 1.6, SourceMod on CS:S / CS2), with the command output shown:
+  - AMX Mod X: `amx_who`, `amx_pause`, `amx_addban`, `amx_unban`, `amx_leave`, `amx_cvar`, `amx_cfg`, `amx_pausecfg`, `amxx version/modules/plugins/cvars/cmds`, `amx_say`, `amx_chat`, `amx_tsay`, `amx_csay`, `amx_votemap`, `amx_vote`, `amx_cancelvote`
+  - SourceMod: `sm_who`, `sm_help`, `sm_map`, `sm_execcfg`, `sm_cvar`, `sm_resetcvar`, `sm_addban`, `sm_banip`, `sm_unban`, group actions on `@all/@ct/@t/@alive/@dead/@humans/@bots` (beacon, slay, burn, slap, mute, gag, silence and their undo), `sm_play`, `sm_say`, `sm_chat`, `sm_csay`, `sm_hsay`, `sm_msay`, `sm_tsay`, `sm_vote`, `sm_votemap`, `sm_votegravity`, `sm_voteff`, `sm_votealltalk`, `sm_cancelvote`
+  - Player menu: slay, slap (damage), private message, vote kick/ban (both plugins); burn, beacon, rename, silence/unsilence, vote slay/burn (SourceMod)
+  - In-game only (listed for reference, not sent over RCON): AMX menus (`amxmodmenu`…), chat stats (`/hp`, `/statsme`, `/top15`…), `sm_admin`, `sm_revote`
 
 ## Phase 4: Integrations and packaging (v1.0, available)
 - Discord and JSON webhooks: match live, match end, series result, tournament winner, bans, server down (after 2 failed polls) / back up

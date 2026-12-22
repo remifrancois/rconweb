@@ -17,6 +17,7 @@ import { BansPanel } from "@/features/servers/tabs/bans-panel";
 import { OverviewPanel } from "@/features/servers/tabs/overview-panel";
 import { RankPanel } from "@/features/rank/rank-panel";
 import { PluginsPanel } from "@/features/servers/tabs/plugins-panel";
+import { AdminPluginPanel } from "@/features/servers/tabs/admin/admin-plugin-panel";
 import { useServer } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 
@@ -38,6 +39,8 @@ export function ServerPage() {
 
   const info = server.status?.info;
   const game = GAMES[server.game];
+
+  const hasAdminTab = (server.adminPlugin === "amxmodx" && server.game === "cs16") || server.adminPlugin === "sourcemod";
 
   return (
     <div className="mx-auto grid max-w-7xl gap-5">
@@ -71,6 +74,7 @@ export function ServerPage() {
           <TabsTrigger value="actions">{t("serverTabs.actions")}</TabsTrigger>
           <TabsTrigger value="maps">{t("serverTabs.maps")}</TabsTrigger>
           <TabsTrigger value="bans">{t("serverTabs.bans")}</TabsTrigger>
+          {hasAdminTab && <TabsTrigger value="admin">{t("admin.tab", { plugin: server.adminPlugin === "amxmodx" ? "AMX" : "SourceMod" })}</TabsTrigger>}
           {server.adminPlugin !== "none" && <TabsTrigger value="metamod">{t("plg.metaTab")}</TabsTrigger>}
           {server.adminPlugin === "amxmodx" && server.game === "cs16" && <TabsTrigger value="amxx">{t("plg.amxTab")}</TabsTrigger>}
           <TabsTrigger value="rank">{t("serverTabs.rank")}</TabsTrigger>
@@ -105,6 +109,11 @@ export function ServerPage() {
         <TabsContent value="actions" className="mt-3">
           <ActionsPanel serverId={server.id} game={server.game} plugin={server.adminPlugin} />
         </TabsContent>
+        {hasAdminTab && (
+          <TabsContent value="admin" className="mt-3">
+            <AdminPluginPanel serverId={server.id} game={server.game} plugin={server.adminPlugin} />
+          </TabsContent>
+        )}
         <TabsContent value="maps" className="mt-3">
           <MapsPanel serverId={server.id} serverName={server.name} game={server.game} currentMap={info?.map} />
         </TabsContent>

@@ -40,7 +40,7 @@ createRoot(document.getElementById("root")!).render(
                 <App />
               </BrowserRouter>
             )}
-            <Toaster richColors position="bottom-right" />
+            <Toaster position="bottom-right" />
           </TooltipProvider>
         </QueryClientProvider>
       </ThemeProvider>
