@@ -31,8 +31,16 @@ export async function fakeSourceServer(o: FakeSourceOptions): Promise<{ port: nu
       if (!o.trickle) return sock.write(buf);
       for (const b of buf) sock.write(Buffer.from([b]));
     };
+    sock.on("error", () => undefined);
     sock.on("data", (d) => {
-      for (const p of dec.push(d)) {
+      let packets: ReturnType<PacketDecoder["push"]>;
+      try {
+        packets = dec.push(d);
+      } catch {
+        sock.destroy(); // not RCON: drop it like a real server would
+        return;
+      }
+      for (const p of packets) {
         if (p.type === SERVERDATA_AUTH) {
           write(encodePacket(p.id, SERVERDATA_RESPONSE_VALUE, ""));
           const ok = p.body === o.password;
@@ -84,6 +92,10 @@ export async function fakeUdpServer(o: {
   password?: string;
   responses?: Record<string, string>;
   infoFormat?: "source" | "goldsrc";
+  /** Source-format A2S_INFO identity (defaults: CS2). */
+  folder?: string;
+  appId?: number;
+  gameName?: string;
   /** Split the rcon reply into several GoldSrc split packets. */
   splitRcon?: boolean;
   port?: number;
@@ -162,9 +174,9 @@ export async function fakeUdpServer(o: {
           Buffer.from([0x49, 17]),
           cstr("LAN Party #1"),
           cstr("de_mirage"),
-          cstr("csgo"),
-          cstr("Counter-Strike 2"),
-          Buffer.from([0xda, 0x02]),
+          cstr(o.folder ?? "csgo"),
+          cstr(o.gameName ?? "Counter-Strike 2"),
+          Buffer.from([(o.appId ?? 730) & 0xff, (o.appId ?? 730) >> 8]),
           Buffer.from([3, 10, 1, 0x64, 0x6c, 0, 1]),
           cstr("1.40.1.2"),
           edf,
