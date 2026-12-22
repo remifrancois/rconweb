@@ -44,3 +44,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t rcon-admin .
+      # Smoke test: the container starts, answers on the loopback-published port, and asks for setup.
+      - run: docker run -d --name rcon -p 127.0.0.1:8742:8742 rcon-admin
+      - run: |
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8742/api/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8742/api/auth/state | grep -q '"setupRequired":true'
+          curl -fsS http://127.0.0.1:8742/ | grep -q '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'origin: http://127.0.0.1:8742' -d '{}' http://127.0.0.1:8742/api/auth/demo)" = 404
+      - if: always()
+        run: docker logs rcon || true
