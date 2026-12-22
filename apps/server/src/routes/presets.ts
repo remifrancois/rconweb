@@ -1,11 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { BUILTIN_PRESETS, GAME_IDS, type GameId } from "@rcon/shared";
+import { BUILTIN_PRESETS, GAMES, GAME_IDS, type GameId } from "@rcon/shared";
 import { resolvePreset } from "../services/match.js";
 import { idParam, handleMatchError, user } from "./shared.js";
 import type { AppContext } from "./context.js";
 
-const gameEnum = z.enum(GAME_IDS as [GameId, ...GameId[]]);
+const gameEnum = z.enum(GAME_IDS.filter((g) => GAMES[g].caps.presets) as [GameId, ...GameId[]]);
 
 export function registerPresetRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { guard, audit, runScript } = ctx;

@@ -1,12 +1,18 @@
 import {
+  GAMES,
   QUICK_ACTIONS,
   actionAvailable,
+  paramOptions,
   playerActionTemplates,
   type ActionParam,
   type AdminPlugin,
   type GameId,
   type PlayerActionInput,
 } from "@rcon/shared";
+
+/** Minecraft / Geyser style names: no spaces, no quotes, no separators. */
+const PLAYER_NAME_RE = /^[A-Za-z0-9_.]{1,32}$/;
+const IPV4_RE = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 
 export class TemplateError extends Error {
   readonly statusCode = 400;
@@ -22,7 +28,7 @@ export function sanitizeText(value: string, max = 200): string {
     .slice(0, max);
 }
 
-function validateParam(param: ActionParam, raw: unknown): string {
+function validateParam(param: ActionParam, raw: unknown, game: GameId): string {
   const value = raw === undefined || raw === null || raw === "" ? param.default : raw;
   switch (param.type) {
     case "maps":
@@ -65,9 +71,19 @@ function validateParam(param: ActionParam, raw: unknown): string {
       }
       return String(n);
     }
+    case "player": {
+      const s = String(value ?? "").trim();
+      if (!PLAYER_NAME_RE.test(s)) throw new TemplateError(`${param.label} must be a player name (letters, digits, _ and .)`);
+      return s;
+    }
+    case "ip": {
+      const s = String(value ?? "").trim();
+      if (!IPV4_RE.test(s)) throw new TemplateError(`${param.label} must be an IPv4 address`);
+      return s;
+    }
     case "select": {
       const s = String(value ?? "");
-      if (!param.options?.some((o) => o.value === s)) throw new TemplateError(`Invalid ${param.label}`);
+      if (!paramOptions(param, game).some((o) => o.value === s)) throw new TemplateError(`Invalid ${param.label}`);
       return s;
     }
     case "text":
@@ -87,7 +103,7 @@ export function renderQuickAction(actionId: string, game: GameId, params: Record
   const action = QUICK_ACTIONS.find((a) => a.id === actionId);
   if (!action) throw new TemplateError("Unknown action");
   const templates = action.commands[game];
-  if (!templates || !actionAvailable(action, game, plugin)) throw new TemplateError(`${action.label} is not available for this game`);
+  if (!GAMES[game].caps.quickActions || !templates || !actionAvailable(action, game, plugin)) throw new TemplateError(`${action.label} is not available for this game`);
   const values: Record<string, string> = {};
   const skipped: string[] = [];
   for (const p of action.params ?? []) {
@@ -96,7 +112,7 @@ export function renderQuickAction(actionId: string, game: GameId, params: Record
       skipped.push(p.name);
       continue;
     }
-    values[p.name] = validateParam(p, raw);
+    values[p.name] = validateParam(p, raw, game);
   }
   // An empty optional param disappears from the command together with its quotes.
   const strip = (t: string) => skipped.reduce((acc, n) => acc.replace(new RegExp(`\\s*"?\\{${n}\\}"?`), ""), t);
@@ -109,6 +125,7 @@ export function renderPlayerAction(game: GameId, plugin: AdminPlugin, input: Pla
   const templates = playerActionTemplates(game, plugin, input.action);
   if (!templates) throw new TemplateError(`"${input.action}" is not supported for this game and admin plugin`);
   const needs = (k: string) => templates.some((t) => t.includes(`{${k}}`));
+  if (!GAMES[game].caps.rcon) throw new TemplateError(`${GAMES[game].name} has no RCON: player actions are not available`);
 
   const values: Record<string, string> = {
     reason: sanitizeText(input.reason || "Removed by admin", 100),
@@ -151,6 +168,11 @@ export function renderPlayerAction(game: GameId, plugin: AdminPlugin, input: Pla
   if (needs("steamid")) {
     if (!input.steamId || !/^(STEAM_\d:\d:\d+|\[U:\d:\d+\]|\d{17})$/.test(input.steamId)) throw new TemplateError("This action needs a SteamID");
     values.steamid = input.steamId;
+  }
+  if (needs("mcname")) {
+    const n = (input.name ?? "").trim();
+    if (!PLAYER_NAME_RE.test(n)) throw new TemplateError("This action needs a valid player name (letters, digits, _ and .)");
+    values.mcname = n;
   }
   if (needs("name")) {
     const n = sanitizeText(input.name ?? "", 64);
