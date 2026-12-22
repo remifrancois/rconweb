@@ -176,7 +176,7 @@ export function parseMcList(output: string): McPlayers {
   if (!m) return { online: 0, max: 0, names: [] };
   const names = (m[3] ?? "")
     .split(/[,\n]/)
-    .map((n) => n.replace(/^\[[^\]]*\]\s*/, "").trim())
+    .map((n) => n.trim().replace(/^\[[^\]]*\]\s*/, ""))
     .filter(Boolean);
   return { online: Number(m[1]), max: Number(m[2]), names };
 }

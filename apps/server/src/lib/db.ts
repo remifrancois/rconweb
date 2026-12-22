@@ -243,9 +243,9 @@ export function openMemoryDb(): DB {
   return db;
 }
 
-function migrate(db: DB): void {
+export function migrate(db: DB, upTo = MIGRATIONS.length): void {
   const row = db.prepare("PRAGMA user_version").get() as { user_version: number };
-  for (let v = row.user_version; v < MIGRATIONS.length; v++) {
+  for (let v = row.user_version; v < upTo; v++) {
     db.exec("BEGIN");
     try {
       db.exec(MIGRATIONS[v]!);
