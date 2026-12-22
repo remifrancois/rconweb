@@ -5,7 +5,9 @@ frontend:
   phases:
     preBuild:
       commands:
-        - npm install -g pnpm@10
+        # Node 24 like CI and the Docker image (package.json engines: >=22.13, engine-strict).
+        - nvm install 24 && nvm use 24
+        - corepack enable && corepack prepare pnpm@10.0.0 --activate
         - pnpm install --frozen-lockfile --filter @rcon/web...
     build:
       commands:
