@@ -53,6 +53,8 @@ a{color:#fff}
 .seat.taken{background:#fff;color:#000}
 .seat.taken b{color:#444}
 .rounds{display:flex;gap:.75rem;overflow-x:auto;padding-bottom:.5rem}
+table{border-collapse:collapse}
+td{padding:.2rem .8rem;border-bottom:1px solid #222}
 .rounds>div{display:grid;gap:.5rem;align-content:start;min-width:13rem}
 @media (max-width:40rem){main{padding:.8rem}.tl li{flex-direction:column;gap:0}}
 `;
@@ -100,7 +102,8 @@ function schedule(d) {
 function seating(d) {
   var s = d.seating, by = {};
   s.seats.forEach(function (x) { by[x.seat] = x; });
-  var g = h("div", { class: "seats", style: "grid-template-columns:repeat(" + s.cols + ",minmax(3.2rem,1fr))" });
+  var g = h("div", { class: "seats" });
+  g.style.gridTemplateColumns = "repeat(" + s.cols + ",minmax(3.2rem,1fr))";
   for (var r = 0; r < s.rows; r++) for (var c = 1; c <= s.cols; c++) {
     var id = String.fromCharCode(65 + r) + c, p = by[id];
     g.appendChild(h("div", { class: "seat" + (p ? " taken" : ""), title: p ? p.name + (p.team ? " (" + p.team + ")" : "") : id }, h("b", null, id), p ? p.name : ""));

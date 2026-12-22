@@ -21,7 +21,7 @@ const NONE = "none";
 const EMPTY: CallInput = { tournamentId: null, matchId: null, team1: "", team2: "", text: "", serverId: null, seats: null, allServers: false, ttlMin: 10 };
 
 export function CallsTab({ eventId, tournaments, servers, closed }: { eventId: number; tournaments: TournamentRecord[]; servers: ServerView[]; closed: boolean }) {
-  const { t, tx, formatDateTime } = useT();
+  const { t, tp, tx, formatDateTime } = useT();
   const canCall = useCan("operator") && !closed;
   const refresh = useRefresh(eventId);
   const [d, setD] = useState<CallInput>(EMPTY);
@@ -29,7 +29,7 @@ export function CallsTab({ eventId, tournaments, servers, closed }: { eventId: n
   const send = useMutation({
     mutationFn: () => lanApi.call(eventId, d),
     onSuccess: (c) => {
-      toast.success(t("lanx.calls.sent", { n: c.said.length }));
+      toast.success(tp("lanx.calls.sent", c.said.length));
       setD(EMPTY);
       refresh("lan-calls", "lan-screen");
     },
