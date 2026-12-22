@@ -316,6 +316,39 @@ players :  2 active (32 max)
     lanEventId: lan.id,
   });
 
+  // LAN event management: settings and rules, schedule with reminders, news, registrations, a match call.
+  const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
+  await api("PUT", `/api/lan/${lan.id}/settings`, {
+    rules: "# House rules\n\n- Be on time for **your match call**\n- No cheats, no ghosting, no coaching during rounds\n- Tech pause: type `!tech` and call an admin\n\nFull rulebook: [example.com/rules](https://example.com/rules)",
+    seatRows: 4,
+    seatCols: 6,
+    teamMin: 5,
+    teamMax: 6,
+    autoPublishMin: 0,
+  });
+  for (const item of [
+    { at: at(-120), title: "Doors open", kind: "doors" },
+    { at: at(-60), title: "Check-in closes", kind: "checkin-close" },
+    { at: at(-20), title: "Demo Cup semifinals", kind: "round", tournamentId: cup.id },
+    { at: at(25), title: "Pizza break", kind: "break", announceMin: 10 },
+    { at: at(60), title: "Demo Cup final", kind: "final", tournamentId: cup.id, announceMin: 10 },
+    { at: at(150), title: "Prize-giving", kind: "prizegiving", announceMin: 15 },
+  ]) {
+    await api("POST", `/api/lan/${lan.id}/schedule`, item);
+  }
+  await api("POST", `/api/lan/${lan.id}/announcements`, { title: "Welcome!", body: "Wi-Fi: **DemoLAN**. Pizza at the break, drinks at the bar.", pinned: true });
+  await api("POST", `/api/lan/${lan.id}/announcements`, { title: "Semifinals live", body: "Vitality vs Spirit on LAN-1, NaVi vs Falcons on LAN-2." });
+  const reg = await api<{ id: number }>("POST", `/api/lan/${lan.id}/registrations`, {
+    team: "MOUZ",
+    players: ["torzsi", "Jimpphat", "xertioN", "Spinx", "Brollan"].map((name, i) => ({ name, steamId: `STEAM_0:1:${1000 + i}` })),
+  });
+  await api("POST", `/api/lan/registrations/${reg.id}/status`, { status: "accepted" });
+  await api("POST", `/api/lan/${lan.id}/registrations`, {
+    team: "G2",
+    players: ["huNter-", "malbsMd", "HeavyGod"].map((name, i) => ({ name, steamId: `STEAM_0:0:${2000 + i}` })),
+  });
+  await api("POST", `/api/lan/${lan.id}/calls`, { team1: "Vitality", team2: "Spirit", serverId: lan1, seats: "rows A and D", ttlMin: 120 });
+
   // Warcraft III: no server, results typed in by hand. One map vetoed, the first semifinal decided.
   const wc3Teams = ["Grubby", "Moon", "Happy", "Lyn"].map((name, i) => ({ id: `t${i + 1}`, name, seed: i + 1, players: [{ name }] }));
   const wc3Pool = ["Echo Isles", "Last Refuge", "Concealed Hill", "Northern Isles", "Terenas Stand", "Twisted Meadows", "Turtle Rock", "Amazonia"];
