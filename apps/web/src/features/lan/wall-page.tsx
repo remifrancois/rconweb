@@ -25,7 +25,7 @@ export function WallPage() {
   if (!w) return <div className="flex h-svh items-center justify-center text-muted-foreground">{t("common.loading")}</div>;
 
   return (
-    <div className="min-h-svh bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.12),transparent_60%)] p-8">
+    <div className="min-h-svh bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.06),transparent_60%)] p-8">
       <header className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-5xl font-bold tracking-tight">{w.event.name}</h1>
