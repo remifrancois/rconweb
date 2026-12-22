@@ -10,6 +10,8 @@ import { api } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
+import { mapCatalog, cleanMapName } from "@/lib/maps";
+import { MapImage } from "@/components/map-image";
 
 export function MapsPanel({ serverId, game, currentMap }: { serverId: number; game: GameId; currentMap?: string }) {
   const canOperate = useCan("operator");
@@ -37,7 +39,7 @@ export function MapsPanel({ serverId, game, currentMap }: { serverId: number; ga
   });
 
   const maps = useMemo(() => {
-    const all = serverMaps ?? GAMES[game].maps;
+    const all = serverMaps ?? [...GAMES[game].maps, ...mapCatalog(game)];
     const f = filter.toLowerCase();
     return [...new Set(all)].filter((m) => m.toLowerCase().includes(f));
   }, [serverMaps, game, filter]);
@@ -57,7 +59,7 @@ export function MapsPanel({ serverId, game, currentMap }: { serverId: number; ga
       <p className="text-xs text-muted-foreground">
         {serverMaps ? t("maps.fromServer") : t("maps.stock")} {t("maps.clickToChange")}
       </p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {maps.map((m) => (
           <button
             key={m}
@@ -65,13 +67,15 @@ export function MapsPanel({ serverId, game, currentMap }: { serverId: number; ga
             disabled={!canOperate || change.isPending}
             onClick={() => change.mutate({ actionId: "changelevel", params: { map: m } })}
             className={cn(
-              "group relative flex h-16 items-end overflow-hidden rounded-lg border bg-gradient-to-br from-muted to-background p-2 text-left text-sm font-medium transition hover:border-primary disabled:opacity-50",
-              m === currentMap && "border-primary ring-1 ring-primary",
+              "group relative aspect-[4/3] overflow-hidden rounded-lg border bg-card text-left text-sm font-medium transition hover:border-primary disabled:opacity-50",
+              cleanMapName(m) === cleanMapName(currentMap ?? "") && "border-primary ring-2 ring-primary",
             )}
           >
-            <span className="absolute top-1.5 right-2 text-[10px] font-normal uppercase text-muted-foreground">{m.split("_")[0]}</span>
-            <span className="truncate">{m.split("_").slice(1).join("_") || m}</span>
-            {m === currentMap && <span className="absolute top-1.5 left-2 text-[10px] text-primary">{t("maps.current")}</span>}
+            <MapImage game={game} map={m} className="absolute inset-0" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+            <span className="absolute top-1.5 right-2 rounded bg-black/60 px-1 text-[10px] font-normal text-white/80 uppercase">{m.split("_")[0]}</span>
+            <span className="absolute inset-x-2 bottom-1.5 truncate text-white drop-shadow">{m.split("_").slice(1).join("_") || m}</span>
+            {cleanMapName(m) === cleanMapName(currentMap ?? "") && <span className="absolute top-1.5 left-2 rounded bg-white px-1 text-[10px] text-black">{t("maps.current")}</span>}
           </button>
         ))}
       </div>

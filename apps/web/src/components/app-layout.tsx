@@ -41,7 +41,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { api } from "@/lib/api";
+import { api, STATIC_DEMO } from "@/lib/api";
 import { useAuth, useCan, useServers } from "@/lib/hooks";
 import { useLiveConnected } from "@/lib/live";
 import { cn } from "@/lib/utils";
@@ -56,7 +56,7 @@ export function AppLayout() {
   const { data: servers } = useServers();
   const isAdmin = useCan("admin");
   const canOperate = useCan("operator");
-  const live = useLiveConnected();
+  const live = useLiveConnected() || STATIC_DEMO;
   const qc = useQueryClient();
   const location = useLocation();
   const { t } = useT();

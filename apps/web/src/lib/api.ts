@@ -45,7 +45,19 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+export const STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === "1";
+
+export async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+  if (STATIC_DEMO) {
+    // Code-split: the snapshot is only bundled in the static demo build.
+    const { mockRequest, MockError } = await import("../demo/mock");
+    try {
+      return (await mockRequest(method, url, body)) as T;
+    } catch (e) {
+      if (e instanceof MockError) throw new ApiError(e.message, e.status);
+      throw e;
+    }
+  }
   const res = await fetch(url, {
     method,
     credentials: "same-origin",

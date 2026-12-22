@@ -1,3 +1,5 @@
+import { MapImage } from "@/components/map-image";
+import { prettyMap } from "@/lib/maps";
 import { Link } from "react-router";
 import { Plus, Server, Users, Wifi, WifiOff, Bot, Play } from "lucide-react";
 import { steamJoinUrl } from "@rcon/shared";
@@ -101,7 +103,13 @@ function ServerCard({ server: s }: { server: ServerView }) {
   const info = s.status?.info;
   const { t } = useT();
   return (
-    <Card className="group relative gap-3 transition-colors hover:border-primary/50">
+    <Card className="group relative gap-3 overflow-hidden pt-0 transition-colors hover:border-primary/60">
+      <div className="relative h-28 border-b">
+        <MapImage game={s.game} map={info?.map} className="size-full" />
+        <div className="absolute inset-0 bg-gradient-to-t from-card via-card/10 to-transparent" />
+        <div className="absolute bottom-2 left-4 text-lg leading-none font-semibold tracking-tight drop-shadow">{info ? prettyMap(info.map) : "—"}</div>
+        {info && <div className="absolute right-4 bottom-2 font-mono text-[11px] text-muted-foreground">{info.map}</div>}
+      </div>
       <CardHeader className="gap-1">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="flex min-w-0 items-center gap-2 text-base">
@@ -120,8 +128,7 @@ function ServerCard({ server: s }: { server: ServerView }) {
       <CardContent className="grid gap-3">
         {info ? (
           <>
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-medium">{info.map}</span>
+            <div className="flex items-center justify-end text-sm">
               <PingText ping={s.status?.ping} />
             </div>
             <PlayerBar players={info.players} max={info.maxPlayers} bots={info.bots} />
