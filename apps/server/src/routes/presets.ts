@@ -3,6 +3,7 @@ import { z } from "zod";
 import { BUILTIN_PRESETS, GAMES, GAME_IDS, type GameId } from "@rcon/shared";
 import { resolvePreset } from "../services/match.js";
 import { idParam, handleMatchError, user } from "./shared.js";
+import { requireCap } from "./capabilities.js";
 import type { AppContext } from "./context.js";
 
 const gameEnum = z.enum(GAME_IDS.filter((g) => GAMES[g].caps.presets) as [GameId, ...GameId[]]);
@@ -42,6 +43,7 @@ export function registerPresetRoutes(app: FastifyInstance, ctx: AppContext): voi
 
   app.post("/api/servers/:id/preset", guard.operator, async (req, reply) => {
     const server = ctx.loadServer(req);
+    requireCap(server, "presets", "Presets");
     const { presetId } = z.object({ presetId: z.string().max(40) }).parse(req.body);
     try {
       return await runScript(req, server, `preset:${presetId}`, resolvePreset(ctx.presets, presetId, server));

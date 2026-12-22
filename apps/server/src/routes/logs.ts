@@ -1,11 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { requireCap } from "./capabilities.js";
 import type { AppContext } from "./context.js";
 
 export function registerLogRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { guard, runScript } = ctx;
   app.post("/api/servers/:id/logs", guard.operator, async (req, reply) => {
     const server = ctx.loadServer(req);
+    requireCap(server, "logs", "Live logs");
     const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body);
     if (!ctx.receiver) return reply.code(400).send({ error: "The log receiver is disabled (LOG_PORT=0)" });
     let res;
