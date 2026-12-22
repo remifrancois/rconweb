@@ -12,12 +12,23 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { mapCatalog, cleanMapName } from "@/lib/maps";
 import { MapImage } from "@/components/map-image";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
-export function MapsPanel({ serverId, game, currentMap }: { serverId: number; game: GameId; currentMap?: string }) {
+export function MapsPanel({ serverId, serverName, game, currentMap }: { serverId: number; serverName: string; game: GameId; currentMap?: string }) {
   const canOperate = useCan("operator");
   const [filter, setFilter] = useState("");
   const [serverMaps, setServerMaps] = useState<string[] | null>(null);
   const [workshop, setWorkshop] = useState("");
+  const [pending, setPending] = useState<string | null>(null);
   const { t, tp } = useT();
 
   const load = useMutation({
@@ -65,7 +76,7 @@ export function MapsPanel({ serverId, game, currentMap }: { serverId: number; ga
             key={m}
             type="button"
             disabled={!canOperate || change.isPending}
-            onClick={() => change.mutate({ actionId: "changelevel", params: { map: m } })}
+            onClick={() => setPending(m)}
             className={cn(
               "group relative aspect-[4/3] overflow-hidden rounded-lg border bg-card text-left text-sm font-medium transition hover:border-primary disabled:opacity-50",
               cleanMapName(m) === cleanMapName(currentMap ?? "") && "border-primary ring-2 ring-primary",
@@ -97,6 +108,30 @@ export function MapsPanel({ serverId, game, currentMap }: { serverId: number; ga
           </CardContent>
         </Card>
       )}
+      <AlertDialog open={pending !== null} onOpenChange={(o) => !o && setPending(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("maps.confirmTitle", { map: pending ?? "" })}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pending && cleanMapName(pending) === cleanMapName(currentMap ?? "")
+                ? t("maps.confirmCurrent", { map: pending })
+                : t("maps.confirmDescription", { server: serverName, map: pending ?? "" })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {pending && <MapImage game={game} map={pending} className="aspect-video w-full rounded-md border" />}
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (pending) change.mutate({ actionId: "changelevel", params: { map: pending } });
+                setPending(null);
+              }}
+            >
+              {t("maps.confirmAction")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
