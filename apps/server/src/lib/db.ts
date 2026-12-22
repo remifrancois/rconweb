@@ -174,6 +174,130 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (steam_id, server_id, weapon)
   );
   `,
+  // Game modules: the game column accepts every id of the registry (validated by the API), so new modules need no migration.
+  `
+  CREATE TABLE servers_new (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    game TEXT NOT NULL,
+    host TEXT NOT NULL,
+    port INTEGER NOT NULL,
+    rcon_port INTEGER,
+    rcon_password_enc TEXT,
+    admin_plugin TEXT NOT NULL DEFAULT 'none',
+    grp TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    log_enabled INTEGER NOT NULL DEFAULT 0,
+    log_secret TEXT,
+    rank_chat INTEGER NOT NULL DEFAULT 1
+  );
+  INSERT INTO servers_new (id, name, game, host, port, rcon_port, rcon_password_enc, admin_plugin, grp, notes, created_at, log_enabled, log_secret, rank_chat)
+    SELECT id, name, game, host, port, rcon_port, rcon_password_enc, admin_plugin, grp, notes, created_at, log_enabled, log_secret, rank_chat FROM servers;
+  DROP TABLE servers;
+  ALTER TABLE servers_new RENAME TO servers;
+
+  CREATE TABLE presets_new (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    game TEXT NOT NULL,
+    body TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  INSERT INTO presets_new (id, name, description, game, body, updated_at) SELECT id, name, description, game, body, updated_at FROM presets;
+  DROP TABLE presets;
+  ALTER TABLE presets_new RENAME TO presets;
+
+  CREATE TABLE tournaments_new (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    game TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft',
+    format TEXT NOT NULL,
+    teams TEXT NOT NULL DEFAULT '[]',
+    options TEXT NOT NULL,
+    settings TEXT NOT NULL,
+    data TEXT,
+    lan_event_id INTEGER REFERENCES lan_events(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  INSERT INTO tournaments_new (id, name, game, status, format, teams, options, settings, data, lan_event_id, created_at, updated_at)
+    SELECT id, name, game, status, format, teams, options, settings, data, lan_event_id, created_at, updated_at FROM tournaments;
+  DROP TABLE tournaments;
+  ALTER TABLE tournaments_new RENAME TO tournaments;
+  `,
+  `
+  CREATE TABLE lan_settings (
+    event_id INTEGER PRIMARY KEY REFERENCES lan_events(id) ON DELETE CASCADE,
+    rules TEXT NOT NULL DEFAULT '',
+    seat_rows INTEGER NOT NULL DEFAULT 6,
+    seat_cols INTEGER NOT NULL DEFAULT 10,
+    team_min INTEGER NOT NULL DEFAULT 1,
+    team_max INTEGER NOT NULL DEFAULT 10,
+    closed_at TEXT,
+    archive TEXT,
+    auto_publish_min INTEGER NOT NULL DEFAULT 0,
+    last_published_at TEXT,
+    baseline TEXT,
+    baseline_at TEXT
+  );
+  CREATE TABLE lan_schedule (
+    id INTEGER PRIMARY KEY,
+    event_id INTEGER NOT NULL REFERENCES lan_events(id) ON DELETE CASCADE,
+    at TEXT NOT NULL,
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    tournament_id INTEGER,
+    match_id TEXT,
+    announce_min INTEGER,
+    announced_at TEXT
+  );
+  CREATE INDEX lan_schedule_event ON lan_schedule(event_id, at);
+  CREATE TABLE lan_calls (
+    id INTEGER PRIMARY KEY,
+    event_id INTEGER NOT NULL REFERENCES lan_events(id) ON DELETE CASCADE,
+    team1 TEXT NOT NULL DEFAULT '',
+    team2 TEXT NOT NULL DEFAULT '',
+    text TEXT NOT NULL DEFAULT '',
+    server_id INTEGER,
+    seats TEXT NOT NULL DEFAULT '',
+    tournament_id INTEGER,
+    match_id TEXT,
+    all_servers INTEGER NOT NULL DEFAULT 0,
+    ttl_min INTEGER NOT NULL DEFAULT 10,
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL DEFAULT '',
+    ack_at TEXT
+  );
+  CREATE INDEX lan_calls_event ON lan_calls(event_id, id);
+  CREATE TABLE lan_registrations (
+    id INTEGER PRIMARY KEY,
+    event_id INTEGER NOT NULL REFERENCES lan_events(id) ON DELETE CASCADE,
+    team TEXT NOT NULL,
+    tag TEXT NOT NULL DEFAULT '',
+    contact TEXT NOT NULL DEFAULT '',
+    tournament_id INTEGER,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','rejected','waitlist')),
+    note TEXT NOT NULL DEFAULT '',
+    players TEXT NOT NULL DEFAULT '[]',
+    player_ids TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL,
+    decided_at TEXT
+  );
+  CREATE INDEX lan_registrations_event ON lan_registrations(event_id);
+  CREATE TABLE lan_announcements (
+    id INTEGER PRIMARY KEY,
+    event_id INTEGER NOT NULL REFERENCES lan_events(id) ON DELETE CASCADE,
+    title TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL,
+    pinned INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX lan_announcements_event ON lan_announcements(event_id, id);
+  `,
 ];
 
 export function openDb(dataDir: string): DB {
@@ -189,9 +313,9 @@ export function openMemoryDb(): DB {
   return db;
 }
 
-function migrate(db: DB): void {
+export function migrate(db: DB, upTo = MIGRATIONS.length): void {
   const row = db.prepare("PRAGMA user_version").get() as { user_version: number };
-  for (let v = row.user_version; v < MIGRATIONS.length; v++) {
+  for (let v = row.user_version; v < upTo; v++) {
     db.exec("BEGIN");
     try {
       db.exec(MIGRATIONS[v]!);

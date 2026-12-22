@@ -1,16 +1,27 @@
-import { GAMES, GAME_IDS, type BestOf, type GameId, type TournamentFormat } from "@rcon/shared";
+import { GAMES, TOURNAMENT_GAME_IDS, gamesByFamily, type BestOf, type GameId, type TournamentFormat } from "@rcon/shared";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { type TournamentInput } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { FORMAT_LABEL, type SetDraft, type SetOption } from "@/features/tournaments/tournament-form-utils";
 
 export function TournamentFormatFields({ f, setF, opt, locked }: { f: TournamentInput; setF: SetDraft; opt: SetOption; locked: boolean }) {
-  const { t: tr } = useT();
+  const { t: tr, tx } = useT();
+  const caps = GAMES[f.game].caps;
   const poolChoices = [...new Set([...GAMES[f.game].maps, ...f.options.mapPool])];
+  /** A new game brings its own map pool and drops the Counter-Strike-only options. */
+  const changeGame = (g: GameId) => {
+    const m = GAMES[g];
+    setF({
+      ...f,
+      game: g,
+      options: { ...f.options, mapPool: m.caps.maps ? m.maps.slice(0, Math.max(7, f.options.bestOf * 2 + 1)) : [] },
+      settings: m.caps.tournamentLaunch ? { ...f.settings, knife: g === "cs2" && f.settings.knife } : { ...f.settings, knife: false, record: false, autoAdvance: false, serverIds: [], password: "" },
+    });
+  };
   return (
     <>
       <div className="grid grid-cols-[1fr_12rem] gap-3">
@@ -20,15 +31,20 @@ export function TournamentFormatFields({ f, setF, opt, locked }: { f: Tournament
         </div>
         <div className="grid gap-2">
           <Label>{tr("servers.game")}</Label>
-          <Select value={f.game} disabled={locked} onValueChange={(v) => setF({ ...f, game: v as GameId, settings: { ...f.settings, knife: v === "cs2" && f.settings.knife } })}>
+          <Select value={f.game} disabled={locked} onValueChange={(v) => changeGame(v as GameId)}>
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {GAME_IDS.map((g) => (
-                <SelectItem key={g} value={g}>
-                  {GAMES[g].name}
-                </SelectItem>
+              {gamesByFamily(TOURNAMENT_GAME_IDS).map((fam) => (
+                <SelectGroup key={fam.family}>
+                  <SelectLabel>{tx(`family.${fam.family}`, fam.label)}</SelectLabel>
+                  {fam.games.map((g) => (
+                    <SelectItem key={g.id} value={g.id}>
+                      {g.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               ))}
             </SelectContent>
           </Select>
@@ -106,6 +122,8 @@ export function TournamentFormatFields({ f, setF, opt, locked }: { f: Tournament
         </label>
       )}
 
+      {!caps.tournamentLaunch && <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">{tr("tournaments.manualGame")}</p>}
+      {caps.maps ? (
       <div className="grid gap-2">
         <Label>{tr("tournaments.mapPool", { n: f.options.mapPool.length })}</Label>
         <div className="flex flex-wrap gap-1.5">
@@ -121,6 +139,9 @@ export function TournamentFormatFields({ f, setF, opt, locked }: { f: Tournament
         </div>
         <p className="text-xs text-muted-foreground">{tr("tournaments.mapPoolHelp")}</p>
       </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">{tr("tournaments.noMaps")}</p>
+      )}
     </>
   );
 }

@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { GAMES } from "@rcon/shared";
 import { api, type ServerView } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 
@@ -25,13 +26,20 @@ export function BansPanel({ server }: { server: ServerView }) {
     <div className="grid gap-3">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          {t("bans.intro")} (<span className="font-mono">listid</span>
-          {server.game !== "cs2" && (
+          {t("bans.intro")} (
+          {GAMES[server.game].protocol === "minecraft-tcp" ? (
+            <span className="font-mono">banlist</span>
+          ) : (
             <>
-              , <span className="font-mono">listip</span>
+              <span className="font-mono">listid</span>
+              {server.game !== "cs2" && (
+                <>
+                  , <span className="font-mono">listip</span>
+                </>
+              )}
             </>
           )}
-          ). {t("bans.pluginNote")}
+          ). {GAMES[server.game].protocol !== "minecraft-tcp" && t("bans.pluginNote")}
         </p>
         <Button variant="outline" size="sm" onClick={() => void bans.refetch()} disabled={bans.isFetching}>
           <RefreshCw className={bans.isFetching ? "animate-spin" : ""} /> {t("common.refresh")}
@@ -47,7 +55,7 @@ export function BansPanel({ server }: { server: ServerView }) {
           <TableHeader>
             <TableRow>
               <TableHead className="w-20">{t("overview.type")}</TableHead>
-              <TableHead>SteamID / IP</TableHead>
+              <TableHead>{GAMES[server.game].join === "steam" ? "SteamID / IP" : t("bans.playerOrIp")}</TableHead>
               <TableHead>{t("bans.remaining")}</TableHead>
               <TableHead className="w-24" />
             </TableRow>

@@ -81,6 +81,8 @@ export class LogReceiver {
         return ["log on", `sv_logsecret ${secret}`, `logaddress_del ${a}:${p}`, `logaddress_add ${a}:${p}`];
       case "cs2":
         return ["log on", "logaddress_delall_http", `logaddress_add_http "http://${a}:${p}/log/${server.id}/${secret}"`];
+      default:
+        return []; // Only the Counter-Strike games have log automation.
     }
   }
 
@@ -94,6 +96,8 @@ export class LogReceiver {
         return [`logaddress_del ${a}:${p}`, "sv_logsecret 0"];
       case "cs2":
         return ["logaddress_delall_http"];
+      default:
+        return [];
     }
   }
 

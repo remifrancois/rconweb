@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Save } from "lucide-react";
-import { type TournamentMatch, type TournamentRecord } from "@rcon/shared";
+import { GAMES, type TournamentMatch, type TournamentRecord } from "@rcon/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,13 +26,20 @@ export function ResultView({ t, m, teamName, score, setScore, refresh }: {
     <section className="grid gap-2">
       <h3 className="text-sm font-medium">{tr("tmatch.resultTitle")}</h3>
       <p className="text-xs text-muted-foreground">
-        {t.settings.autoAdvance ? tr("tmatch.resultHelp") : tr("tmatch.resultHelpNoAuto")}
+        {!GAMES[t.game].caps.tournamentLaunch ? tr("tmatch.resultHelpManual") : t.settings.autoAdvance ? tr("tmatch.resultHelp") : tr("tmatch.resultHelpNoAuto")}
       </p>
       <div className="flex flex-wrap items-end gap-2">
-        <div className="grid gap-1.5">
-          <Label className="text-xs">{tr("servers.map")}</Label>
-          <Input className="w-36" value={score.map} onChange={(e) => setScore({ ...score, map: e.target.value })} />
-        </div>
+        {GAMES[t.game].caps.maps ? (
+          <div className="grid gap-1.5">
+            <Label className="text-xs">{tr("servers.map")}</Label>
+            <Input className="w-36" value={score.map} onChange={(e) => setScore({ ...score, map: e.target.value })} />
+          </div>
+        ) : (
+          <div className="grid gap-1.5">
+            <Label className="text-xs">{tr("tmatch.game")}</Label>
+            <Input className="w-28" value={score.map} onChange={(e) => setScore({ ...score, map: e.target.value })} />
+          </div>
+        )}
         <div className="grid gap-1.5">
           <Label className="text-xs">{teamName(s1.teamId)}</Label>
           <Input className="w-20" type="number" min={0} value={score.score1} onChange={(e) => setScore({ ...score, score1: Number(e.target.value) })} />

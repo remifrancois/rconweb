@@ -75,6 +75,20 @@ const PHASES: Phase[] = [
       "roadmap.p4.i4",
     ],
   },
+  {
+    n: 5,
+    title: "lanx.roadmap.title",
+    summary: "lanx.roadmap.summary",
+    done: true,
+    items: ["lanx.roadmap.i1", "lanx.roadmap.i2", "lanx.roadmap.i3", "lanx.roadmap.i4", "lanx.roadmap.i5", "lanx.roadmap.i6", "lanx.roadmap.i7"],
+  },
+  {
+    n: 6,
+    title: "roadmap.p6.title",
+    summary: "roadmap.p6.summary",
+    done: true,
+    items: ["roadmap.p6.i1", "roadmap.p6.i2", "roadmap.p6.i3", "roadmap.p6.i4", "roadmap.p6.i5", "roadmap.p6.i6"],
+  },
 ];
 
 export function RoadmapPage() {

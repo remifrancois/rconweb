@@ -1,19 +1,13 @@
-import type { GameId, ServerStatus } from "@rcon/shared";
+import { GAMES, type GameId, type ServerStatus } from "@rcon/shared";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 
-const GAME_STYLE: Record<GameId, { label: string; className: string }> = {
-  cs16: { label: "CS 1.6", className: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400" },
-  css: { label: "CSS", className: "border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400" },
-  cs2: { label: "CS2", className: "border-orange-500/40 bg-orange-500/10 text-orange-600 dark:text-orange-400" },
-};
-
+/** Monochrome badge with the game's short name, taken from its module. */
 export function GameBadge({ game }: { game: GameId }) {
-  const s = GAME_STYLE[game];
   return (
-    <Badge variant="outline" className={cn("font-mono", s.className)}>
-      {s.label}
+    <Badge variant="outline" className="font-mono" title={GAMES[game].name}>
+      {GAMES[game].short}
     </Badge>
   );
 }

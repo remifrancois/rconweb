@@ -167,7 +167,7 @@ function PresetDialog({ preset, initial, trigger }: { preset?: PresetRecord; ini
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {GAME_IDS.map((g) => (
+                  {GAME_IDS.filter((g) => GAMES[g].caps.presets).map((g) => (
                     <SelectItem key={g} value={g}>
                       {GAMES[g].name}
                     </SelectItem>

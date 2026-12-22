@@ -24,6 +24,7 @@ const TournamentsPage = lazy(() => import("@/features/tournaments").then((m) => 
 const TournamentPage = lazy(() => import("@/features/tournaments").then((m) => ({ default: m.TournamentPage })));
 const LanEventPage = lazy(() => import("@/features/lan").then((m) => ({ default: m.LanEventPage })));
 const LanListPage = lazy(() => import("@/features/lan").then((m) => ({ default: m.LanListPage })));
+const NowPlayingPage = lazy(() => import("@/features/lan").then((m) => ({ default: m.NowPlayingPage })));
 const WallPage = lazy(() => import("@/features/lan").then((m) => ({ default: m.WallPage })));
 const RankPage = lazy(() => import("@/features/rank").then((m) => ({ default: m.RankPage })));
 const AgentsPage = lazy(() => import("@/features/agents").then((m) => ({ default: m.AgentsPage })));
@@ -59,6 +60,7 @@ export function App() {
     >
     <Routes>
       <Route path="wall/:id" element={<WallPage />} />
+      <Route path="live/:id" element={<NowPlayingPage />} />
       <Route element={<AppLayout />}>
         <Route index element={<DashboardPage />} />
         <Route path="servers/:id" element={<ServerPage />} />

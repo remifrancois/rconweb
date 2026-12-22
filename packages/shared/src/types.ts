@@ -1,6 +1,13 @@
 import type { Tournament, TournamentFormat, TournamentOptions, TournamentTeam } from "./tournament/types.js";
 
-export type GameId = "cs16" | "css" | "cs2";
+/** Every game the panel knows (see games/index.ts). Only games with the `server` capability can be added as servers. */
+export type GameId =
+  | "cs16" | "css" | "cs2"
+  | "tf2" | "l4d2" | "gmod"
+  | "q3a" | "ql"
+  | "minecraft"
+  | "ut99" | "ut2004"
+  | "wc3" | "fortnite";
 
 /** Admin plugin installed on the server. Decides which kick/ban/mute commands are used. */
 export type AdminPlugin = "none" | "amxmodx" | "sourcemod" | "cssharp";
@@ -61,6 +68,8 @@ export interface A2SInfo {
 }
 
 export interface A2SPlayer {
+  /** Set by the query protocols that report it (Quake, GameSpy). */
+  ping?: number;
   name: string;
   score: number;
   duration: number;
@@ -92,7 +101,8 @@ export interface Player {
 }
 
 export interface PlayersResult {
-  source: "rcon" | "a2s";
+  /** "query" = the game's public status query (no RCON password). */
+  source: "rcon" | "a2s" | "query";
   players: Player[];
   rconError?: string;
 }
@@ -419,7 +429,16 @@ export interface AgentRecord {
   createdAt: string;
 }
 
-export type WebhookEvent = "match-start" | "match-end" | "series-end" | "tournament-end" | "ban" | "server-down" | "server-up";
+export type WebhookEvent =
+  | "match-start"
+  | "match-end"
+  | "series-end"
+  | "tournament-end"
+  | "ban"
+  | "server-down"
+  | "server-up"
+  | "lan.schedule"
+  | "lan.matchcall";
 
 export interface Webhook {
   id: number;

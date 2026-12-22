@@ -48,7 +48,26 @@ Moved to phase 3: plugin command sets (Metamod, SourceMod, AMX Mod X, CounterStr
 
 ### LAN events
 - Event with venue, dates, servers; player list with check-in and CSV import; bulk say / command / restart / preset / logs on
-- Wall view (`/wall/:id`): clock, check-in count, every server's live score, brackets of linked tournaments, full screen
+- Wall view (`/wall/:id`): clock, check-in count, every server's live score, brackets of linked tournaments, full screen; now also the highlighted match calls, the schedule (now / next / later), news and a read-only room plan
+- See "LAN event management" below for the schedule, match calls, seating, registrations, rules, results and public page
+
+### LAN event management (phase 5, available)
+| Feature | Notes |
+|---|---|
+| Schedule | Timeline items (doors, check-in close, tournament round linked to a tournament and match, break, final, prize-giving, custom). Optional "announce N minutes before": an in-game `say` on the event's servers and the `lan.schedule` webhook. Fired by the scheduler tick (every 20 s), claimed in the database before sending, so each reminder fires once and survives restarts. A reminder missed by more than 2 minutes (panel down) is dropped. Changing the time or the reminder re-arms it |
+| Match calls | "Team A vs Team B -> server X, seats C1-C5" from a tournament match or free text. In-game `say` on that server (or all event servers), highlighted on the wall until acknowledged or the delay (1-120 min) ends, `lan.matchcall` webhook, history on the event page. Seats come from the players' seats unless typed |
+| Seating | Rows x columns room plan per event (up to 26 x 40, seats "A1"..), click or drag to seat players or fill a row with a team, swaps, atomic validation (grid bounds, duplicates), team shown by grey level and tag, read-only plan on the wall |
+| Registrations | Teams with a roster of names and SteamIDs in any format (`STEAM_0:x:y`, `[U:1:n]`, 64-bit). Checks: size min/max (event, or the linked tournament's players per team up to the event maximum), invalid or missing SteamID, duplicates in a team or across teams, already in the event, duplicate team name. Statuses pending / accepted / rejected / waitlist. Accept creates the LAN players (check-in list), leaving "accepted" removes them. CSV import `team,player,steamid[,tag,contact]` |
+| Rules and news | Per-event rules and announcements (pin) in a small Markdown subset: headings, lists, bold, italic, http(s)/mailto links with `rel="noopener noreferrer"`. No raw HTML: it is parsed into a tree and rendered as elements |
+| Now playing | `/live/:id` (viewer role, full screen, read-only): live matches of the event servers with scores, the next scheduled items, latest match calls and news |
+| Results archive | Podium per tournament (champion, finalist, third place; top 3 of the standings for round robin and Swiss), MVP rules below, demo names, "Close event" freezes the archive and locks the event until reopened |
+| Public page | "Publish" writes a static site to `<data dir>/public/<event>/` (and a .zip download). See [LAN-PUBLIC-SITE.md](LAN-PUBLIC-SITE.md). Optional auto-publish every N minutes |
+
+MVP rules (`apps/server/src/services/lan/results.ts`): rank data has no time series, so the panel stores a baseline of the event servers' per-player counters when the event starts (first scheduler tick after the start time, or "Capture rank baseline"). MVP = most skill points gained since the baseline among the event's players (matched by SteamID; everyone seen on the event servers if no player has a SteamID), with at least 10 rounds. Best K/D and best headshot rate need at least 10 kills. Per tournament, only players listed in that tournament's teams compete. Without a baseline the numbers are lifetime stats of the event servers (shown as such). Demos: a tournament with recording on (CS2, CS:S) names each demo `t<id>_<match>_m<n>_<map>`; the file stays on the game server and the panel lists names only.
+
+Roles: viewers read everything; operators edit the schedule, announcements, calls, seating, registrations and capture the baseline; admins change event settings (rules, room size, team size, auto-publish), close or reopen the event and publish.
+
+Webhook events added: `lan.schedule`, `lan.matchcall` (enable them in Settings, Notifications).
 
 ### Server manager agent (`apps/agent`)
 - mTLS (panel CA, CN-pinned both ways), loopback by default
@@ -80,3 +99,19 @@ Moved to phase 3: plugin command sets (Metamod, SourceMod, AMX Mod X, CounterStr
 - Agent: re-adopt game servers still running after an agent restart; scheduled updates
 - Public read-only tournament page (opt-in, separate from the admin panel)
 - Demo upload/browser
+
+## Phase 6: Game modules (available)
+Each game is a module (`packages/shared/src/games/<id>.ts`) with its protocol, status query, default ports, capabilities, maps, console commands and moderation templates. The UI and the API only offer what a module can do.
+
+| Game | Protocol | What works |
+| --- | --- | --- |
+| Counter-Strike 1.6 / Source / 2 | GoldSrc UDP / Source TCP RCON, A2S | Everything (logs, matches, rank, presets, quick settings, server manager) |
+| Team Fortress 2, Left 4 Dead 2, Garry's Mod | Source TCP RCON, A2S | Status, players, console, kick/ban, map change, say, SourceMod (per-game group targets) |
+| Quake III Arena | Q3 UDP RCON, getstatus | Status, players, console, kick by slot, map change, map_restart, say |
+| Quake Live | getstatus | Status and players (RCON needs ZeroMQ, not supported) |
+| Minecraft Java | Minecraft RCON (TCP), Server List Ping | Status, players, console, kick/ban/pardon/ban-ip, whitelist, op/deop, time, weather, difficulty, gamemode, save-all |
+| Unreal Tournament 99 / 2004 | GameSpy v1 query (port +1 / +10) | Status, map, players (administration in WebAdmin) |
+| Warcraft III, Fortnite | none | Tournaments with manual results (Warcraft III map veto) |
+
+Only tested against the fake servers in `apps/server/test` and `pnpm demo`.
+
