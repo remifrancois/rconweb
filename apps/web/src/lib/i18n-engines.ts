@@ -7,9 +7,9 @@ export const engineHintsEn = {
   // moh
   moh: "Set rconpassword in the server config; RCON uses the game port and sends the password in clear text. Open UDP port 12300 (net_gamespy_port) to see scores without RCON. Bans need OpenMoHAA and are always permanent.",
   // bf1942
-  bf1942: "",
+  bf1942: "Battlefield 1942: put admin.enableRemoteConsole <user> <password> 4711 in the server's settings, then use the same user name and password here (31 characters each at most). They travel almost in clear text, keep the port on a LAN or VPN. Status uses UDP {port} (game.gameSpyPort), or the port 1000 below for a LAN server.",
   // bf2
-  bf2: "",
+  bf2: "Battlefield 2: set port and password in admin/default.cfg (or ModManager's settings). Commands travel in clear text, keep the port on a LAN or VPN. Status uses UDP {port} (sv.gameSpyPort). Live chat needs ModManager. Only maps in the server's map list can be loaded.",
   // frostbite
   frostbite: "The port above is the game port. The admin port is a separate TCP port (usually 47200 for Battlefield 3 and 4, 48888 for Bad Company 2): open it for the panel only. The password is admin.password in Admin/Startup.txt (vars.adminPassword in AdminScripts/startup.txt on Bad Company 2). It is sent hashed, but the rest of the connection is not encrypted.",
   // battleye
@@ -32,9 +32,9 @@ export const engineHintsFr: Record<keyof typeof engineHintsEn, string> = {
   // moh
   moh: "Définissez rconpassword dans la config du serveur ; RCON utilise le port de jeu et envoie le mot de passe en clair. Ouvrez le port UDP 12300 (net_gamespy_port) pour voir les scores sans RCON. Les bannissements demandent OpenMoHAA et sont toujours permanents.",
   // bf1942
-  bf1942: "",
+  bf1942: "Battlefield 1942 : mettez admin.enableRemoteConsole <utilisateur> <mot de passe> 4711 dans la configuration du serveur, puis les mêmes identifiants ici (31 caractères maximum chacun). Ils transitent presque en clair, gardez le port sur un LAN ou un VPN. L'état passe par UDP {port} (game.gameSpyPort), ou 1000 plus bas pour un serveur LAN.",
   // bf2
-  bf2: "",
+  bf2: "Battlefield 2 : définissez port et password dans admin/default.cfg (ou la configuration de ModManager). Les commandes transitent en clair, gardez le port sur un LAN ou un VPN. L'état passe par UDP {port} (sv.gameSpyPort). Le chat en direct demande ModManager. Seules les cartes de la liste du serveur peuvent être chargées.",
   // frostbite
   frostbite: "Le port ci-dessus est le port de jeu. Le port d'administration est un port TCP séparé (en général 47200 pour Battlefield 3 et 4, 48888 pour Bad Company 2) : ouvrez-le seulement pour le panneau. Le mot de passe est admin.password dans Admin/Startup.txt (vars.adminPassword dans AdminScripts/startup.txt pour Bad Company 2). Il est envoyé haché, mais le reste de la connexion n'est pas chiffré.",
   // battleye
