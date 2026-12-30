@@ -35,5 +35,6 @@ export const mohaa = defineGame({
     shutdown: ["quit"],
   },
   adminCommands: ["exec", "devmap", "spmap", "spdevmap", "compilescript", "sv_privatepassword", "exceptaddr", "exceptdel", "flushbans", "writeconfig"],
+  permanentBansOnly: true,
   hints: ["moh"],
 });

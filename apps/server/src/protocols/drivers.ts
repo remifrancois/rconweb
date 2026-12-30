@@ -28,7 +28,8 @@ const valve = {
 export const DRIVERS: Partial<Record<GameProtocol, ProtocolDriver>> = {
   "source-tcp": { ...valve, client: (t) => new SourceRconClient(t) },
   "goldsrc-udp": { ...valve, client: (t) => new GoldSrcRconClient(t) },
-  "q3-udp": { batch: true, client: (t) => new Q3RconClient(t), players: async (exec) => parseQ3Status(await exec("status")).players },
+  // One command per request: Quake III does not split RCON lines on ";".
+  "q3-udp": { batch: false, client: (t) => new Q3RconClient(t), players: async (exec) => parseQ3Status(await exec("status")).players },
   "minecraft-tcp": { batch: false, client: (t) => new MinecraftRconClient(t), players: async (exec) => parseMcList(await exec("list")).names.map(blankPlayer) },
   "quakeworld-udp": quakeworldDriver,
   "idtech4-udp": idtech4Driver,
