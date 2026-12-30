@@ -3,7 +3,7 @@
 # publish on loopback:  docker run -p 127.0.0.1:8742:8742 -v rcon-data:/data rcon-admin
 # (a bare "-p 8742:8742" exposes the panel on every interface of the host).
 
-FROM node:24-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -18,7 +18,7 @@ RUN pnpm --filter @rcon/web build && pnpm --filter @rcon/server build
 
 # Production dependencies only, at the exact versions of the lockfile (workspace packages are bundled
 # into dist by tsup).
-FROM node:24-bookworm-slim AS deps
+FROM node:26-bookworm-slim AS deps
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -28,7 +28,7 @@ COPY apps/web/package.json apps/web/
 COPY apps/agent/package.json apps/agent/
 RUN pnpm install --frozen-lockfile --prod --filter @rcon/server
 
-FROM node:24-bookworm-slim
+FROM node:26-bookworm-slim
 ENV NODE_ENV=production \
     RCON_IN_CONTAINER=1 \
     HOST=0.0.0.0 \
