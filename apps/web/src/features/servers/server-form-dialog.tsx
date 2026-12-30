@@ -2,13 +2,14 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { GAMES, PLUGIN_LABELS, gamesByFamily, queryPort, type AdminPlugin, type GameId, type ServerConfig, type ServerInput } from "@rcon/shared";
+import { GAMES, PLUGIN_LABELS, gamesByFamily, type AdminPlugin, type GameId, type ServerConfig, type ServerInput } from "@rcon/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ServerHints } from "@/features/servers/server-hints";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 
@@ -19,14 +20,6 @@ interface Props {
   trigger: ReactNode;
   onSaved?: (s: ServerConfig) => void;
 }
-
-const HINT_KEYS = {
-  "ql-rcon": "qlRcon",
-  "ut-query": "utQuery",
-  "ut-webadmin": "utWebadmin",
-  "minecraft-rcon": "minecraftRcon",
-  "q3-rcon": "q3Rcon",
-} as const;
 
 const empty = (): ServerInput => ({
   name: "",
@@ -194,13 +187,7 @@ export function ServerFormDialog({ server, initial, trigger, onSaved }: Props) {
           ) : (
             <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">{t("servers.noRconGame")}</p>
           )}
-          {module.hints.length > 0 && (
-            <ul className="grid gap-1 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
-              {module.hints.map((h) => (
-                <li key={h}>{t(`servers.hint.${HINT_KEYS[h]}`, { port: queryPort(form.game, form.port) })}</li>
-              ))}
-            </ul>
-          )}
+          <ServerHints game={form.game} port={form.port} />
 
           <div className="grid gap-2">
             <Label htmlFor="group">{t("servers.group")}</Label>

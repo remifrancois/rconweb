@@ -1,12 +1,15 @@
 import { MapImage } from "@/components/map-image";
 import { prettyMap } from "@/lib/maps";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Plus, Server, Users, Wifi, WifiOff, Bot, Play } from "lucide-react";
+import { Plus, Server, Users, Wifi, WifiOff, Bot, Play, Compass } from "lucide-react";
 import { GAMES, joinUrl } from "@rcon/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { IntroDialog } from "@/features/intro/intro-dialog";
+import { introSeen, markIntroSeen } from "@/features/intro/intro-seen";
 import { ServerFormDialog } from "@/features/servers/server-form-dialog";
 import { GameBadge, PingText, PlayerBar, StatusDot } from "@/components/shared/server-bits";
 import { useCan, useServers } from "@/lib/hooks";
@@ -17,6 +20,17 @@ export function DashboardPage() {
   const { data: servers, isLoading } = useServers();
   const isAdmin = useCan("admin");
   const { t } = useT();
+  const [introOpen, setIntroOpen] = useState(false);
+
+  // Shown by itself once, on a panel with nothing in it yet. The "Get started" button opens it again.
+  const firstRun = isAdmin && servers?.length === 0;
+  useEffect(() => {
+    if (firstRun && !introSeen()) setIntroOpen(true);
+  }, [firstRun]);
+  const onIntroChange = (open: boolean) => {
+    if (!open) markIntroSeen();
+    setIntroOpen(open);
+  };
 
   const online = servers?.filter((s) => s.status?.online) ?? [];
   const players = online.reduce((n, s) => n + (s.status?.info?.players ?? 0) - (s.status?.info?.bots ?? 0), 0);
@@ -30,13 +44,19 @@ export function DashboardPage() {
           <p className="text-sm text-muted-foreground">{t("dashboard.subtitle")}</p>
         </div>
         {isAdmin && (
-          <ServerFormDialog
-            trigger={
-              <Button>
-                <Plus /> {t("servers.add")}
-              </Button>
-            }
-          />
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setIntroOpen(true)}>
+              <Compass /> {t("intro.open")}
+            </Button>
+            <ServerFormDialog
+              trigger={
+                <Button>
+                  <Plus /> {t("servers.add")}
+                </Button>
+              }
+            />
+            <IntroDialog open={introOpen} onOpenChange={onIntroChange} />
+          </div>
         )}
       </div>
 

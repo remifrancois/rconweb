@@ -38,6 +38,8 @@ pnpm start            # http://127.0.0.1:8742
 
 Open http://127.0.0.1:8742. The first visit asks you to create the admin account.
 
+On an empty panel, a popup then asks what you want to do: start a LAN, start a tournament, or manage a server (pick the game, then enter its IP and RCON password). **Get started** on the dashboard opens it again.
+
 ### Development
 
 ```bash

@@ -18,9 +18,9 @@ const toLocal = (iso: string | null) => (iso ? new Date(iso).toISOString().slice
 
 const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null);
 
-export function LanDialog({ event, trigger, onSaved }: { event?: LanEvent; trigger: ReactNode; onSaved?: (e: LanEvent) => void }) {
+export function LanDialog({ event, trigger, defaultOpen = false, onSaved }: { event?: LanEvent; trigger: ReactNode; defaultOpen?: boolean; onSaved?: (e: LanEvent) => void }) {
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [d, setD] = useState<Draft>({ name: "", venue: "", startsAt: null, endsAt: null, notes: "", serverIds: [] });
   const { t } = useT();
   useEffect(() => {
