@@ -95,6 +95,7 @@ describe("console policy", () => {
     for (const line of ["say $net_serverRemoteConsolePassword", "say $net_clientRemoteConsolePassword"]) expect(restrictedCommand(line, "doom3"), line).not.toBeNull();
     expect(restrictedCommand("say $master_rcon_password", "qw")).not.toBeNull();
     expect(restrictedCommand("pb_sv_uconadd 1 * me x", "q3a")).not.toBeNull();
+    for (const line of ["rcon.password x", "find rcon.sslpwd"]) expect(restrictedCommand(line, "rust"), line).not.toBeNull();
     for (const line of ['ChangeAuthPassword "Admin" "x"', "QuitGame", 'CallVote "<x/>"']) expect(restrictedCommand(line, "tm2020"), line).not.toBeNull();
   });
 
@@ -109,7 +110,7 @@ describe("redaction", () => {
     for (const s of ["rcon_password hunter2", 'rcon_password "hunter2"', '"rcon_password" = "hunter2"', '"rcon_password" is:"hunter2"', "sv_setsteamaccount hunter2", 'exec x; sv_logsecret "hunter2"']) expect(redactSecrets(s), s).not.toContain("hunter2");
     expect(redactSecrets('logaddress_add_http "http://10.0.0.5:8743/log/3/123456789"')).toContain("/log/3/***");
     expect(redactSecrets("sv_password lan")).toBe("sv_password lan");
-    for (const s of ["admin.password hunter2", "pb_sv_httpkey hunter2", "pb_sv_uconadd 1 10.0.0.5 boss hunter2", "net_serverRemoteConsolePassword hunter2", 'master_rcon_password "hunter2"', 'vars.adminPassword "hunter2"', 'ChangeAuthPassword "SuperAdmin" "hunter2"', "changeauthpassword Admin hunter2"]) expect(redactSecrets(s), s).not.toContain("hunter2");
+    for (const s of ["admin.password hunter2", "rcon.password hunter2", 'rcon.password: "hunter2"', 'rcon.sslpwd: "hunter2"', "pb_sv_httpkey hunter2", "pb_sv_uconadd 1 10.0.0.5 boss hunter2", "net_serverRemoteConsolePassword hunter2", 'master_rcon_password "hunter2"', 'vars.adminPassword "hunter2"', 'ChangeAuthPassword "SuperAdmin" "hunter2"', "changeauthpassword Admin hunter2"]) expect(redactSecrets(s), s).not.toContain("hunter2");
     expect(redactSecrets('ChangeAuthPassword "SuperAdmin" "x"')).toContain("SuperAdmin");
     for (const s of ["vars.gamePassword hunter2", "qtv_password hunter2", 'SetServerPassword "hunter2"', 'SetServerPasswordForSpectator "hunter2"', "Name: LAN\nPassword: hunter2\nPasswordForSpectator: hunter2"]) {
       expect(redactPasswords(s), s).not.toContain("hunter2");

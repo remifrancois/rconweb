@@ -1,12 +1,12 @@
 import { hasPermission, runsGames, type Permission, type WsEvent } from "@rcon/shared";
 
 /** Settings that give control of a server or of its log stream. Nobody gets them back from the panel. */
-const SERVER_SECRETS = "rcon_password|rconpassword|sv_logsecret|sv_setsteamaccount|admin\\.password|vars\\.adminPassword|net_serverRemoteConsolePassword|net_clientRemoteConsolePassword|master_rcon_password|pb_sv_httpkey";
+const SERVER_SECRETS = "rcon_password|rconpassword|sv_logsecret|sv_setsteamaccount|admin\\.password|vars\\.adminPassword|net_serverRemoteConsolePassword|net_clientRemoteConsolePassword|master_rcon_password|pb_sv_httpkey|rcon\\.password|rcon\\.sslpwd|server\\.reportsserverendpointkey";
 /** Passwords players type to join: fine for the people running the games, not for viewers. */
 const JOIN_PASSWORDS = "sv_password|g_password|tv_password|tv_relaypassword|vars\\.gamePassword|SetServerPassword|SetServerPasswordForSpectator|SetRefereePassword|spectator_password|vip_password|qtv_password|g_privatePassword|sv_privatePassword";
 
-/** `name value`, `name "value"`, and the ways consoles print a setting: `"name" = "value"`, `"name" is:"value"`. */
-const setting = (names: string) => new RegExp(String.raw`\b(${names})("?[ \t]*(?:=|is:?)[ \t]*|"?[ \t]+)("[^"\n]*"?|[^\s;"]+)`, "gi");
+/** `name value`, `name "value"`, and the ways consoles print a setting: `"name" = "value"`, `"name" is:"value"`, `name: "value"`. */
+const setting = (names: string) => new RegExp(String.raw`\b(${names})("?[ \t]*(?:=|:|is:?)[ \t]*|"?[ \t]+)("[^"\n]*"?|[^\s;"]+)`, "gi");
 const SECRETS = setting(SERVER_SECRETS);
 const SECRETS_AND_JOIN = setting(`${SERVER_SECRETS}|${JOIN_PASSWORDS}`);
 /** TrackMania: the new admin password is the second value, and settings print as `Password: value`. */

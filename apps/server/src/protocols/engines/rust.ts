@@ -19,7 +19,7 @@
 import net from "node:net";
 import type { BanEntry, Player } from "@rcon/shared";
 import { queryInfo } from "../a2s.js";
-import { blankPlayer, MAX_OUTPUT, type ProtocolDriver, type RconClient, type ServerInfoResult, type StreamEvent } from "../types.js";
+import { blankPlayer, CommandError, MAX_OUTPUT, type ProtocolDriver, type RconClient, type ServerInfoResult, type StreamEvent } from "../types.js";
 import { type HeldSocket, openWebSocket } from "./rust-socket.js";
 
 const MARKER = "rcon.web";
@@ -206,7 +206,7 @@ export class RustRconClient implements RconClient {
       if (!ban) return this.send(command);
       const output = await this.send(banCommand(ban, Date.now()));
       // "Banned User for 30 minutes: ..." or, permanent, "Banned User: ...".
-      if (ban.minutes > 0 && /^Banned User:/m.test(output)) throw new Error(`This server ignored the ban time: the ban is permanent. "unban ${ban.id}" lifts it`);
+      if (ban.minutes > 0 && /^Banned User:/m.test(output)) throw new CommandError(`This server ignored the ban time: the ban is permanent. "unban ${ban.id}" lifts it`);
       return output;
     };
     const p = this.queue.then(run, run);
@@ -258,11 +258,11 @@ export class RustRconClient implements RconClient {
 }
 
 function checkCommand(command: string): void {
-  if (/[\u0000-\u001f\u007f]/.test(command)) throw new Error("Command may not contain newlines or control characters");
-  if (Buffer.byteLength(command, "utf8") > MAX_COMMAND_BYTES) throw new Error("Command too long");
+  if (/[\u0000-\u001f\u007f]/.test(command)) throw new CommandError("Command may not contain newlines or control characters");
+  if (Buffer.byteLength(command, "utf8") > MAX_COMMAND_BYTES) throw new CommandError("Command too long");
   // Rust trims more characters than JavaScript does. Plain names only, so the panel's own check of who may run a
   // command sees the name the server will see.
-  if (!/^[\x21-\x7e]+$/.test(command.trim().split(" ", 1)[0]!)) throw new Error("Unknown command");
+  if (!/^[\x21-\x7e]+$/.test(command.trim().split(" ", 1)[0]!)) throw new CommandError("Unknown command");
 }
 
 // ------------------------------------------------------------------ bans
@@ -281,7 +281,7 @@ interface PanelBan {
 export function parsePanelBan(line: string): PanelBan | null {
   if (!/^\s*panelban(\s|$)/i.test(line)) return null;
   const m = /^\s*panelban +(\d{17}) +(\d{1,7}) +"([^"]*)" +"([^"]*)"\s*$/i.exec(line);
-  if (!m) throw new Error('Usage: panelban <steamid> <minutes, 0 = permanent> "<name>" "<reason>"');
+  if (!m) throw new CommandError('Usage: panelban <steamid> <minutes, 0 = permanent> "<name>" "<reason>"');
   return { id: m[1]!, minutes: Number(m[2]), name: m[3]!, reason: m[4]! };
 }
 

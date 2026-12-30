@@ -9,6 +9,8 @@
  * escape character (so a quoted value can't contain a double quote), and anything unexpected is an error.
  */
 
+import { CommandError } from "../types.js";
+
 export type HllBody = string | Record<string, string | number | boolean>;
 
 export interface HllRequest {
@@ -53,14 +55,14 @@ export function splitLine(line: string): Word[] {
     const from = key === null ? start : i;
     if (line[from] === '"') {
       const end = line.indexOf('"', from + 1);
-      if (end < 0) throw new Error("Missing closing quote");
+      if (end < 0) throw new CommandError("Missing closing quote");
       i = end + 1;
-      if (i < line.length && line[i] !== " ") throw new Error("Expected a space after the closing quote");
+      if (i < line.length && line[i] !== " ") throw new CommandError("Expected a space after the closing quote");
       words.push({ key, text: line.slice(from + 1, end) });
       continue;
     }
     while (i < line.length && line[i] !== " " && line[i] !== '"') i++;
-    if (line[i] === '"') throw new Error("A quote may only start a value");
+    if (line[i] === '"') throw new CommandError("A quote may only start a value");
     words.push({ key, text: line.slice(from, i) });
   }
   return words;
@@ -140,7 +142,7 @@ const COMMANDS: Record<string, Fields> = {
 const BY_LOWER = new Map(Object.keys(COMMANDS).map((n) => [n.toLowerCase(), n]));
 
 function toInt(text: string, what: string): number {
-  if (!/^-?\d{1,9}$/.test(text)) throw new Error(`${what} must be a whole number`);
+  if (!/^-?\d{1,9}$/.test(text)) throw new CommandError(`${what} must be a whole number`);
   return Number(text);
 }
 
@@ -150,18 +152,18 @@ function fullCommand(name: string, words: Word[]): HllRequest {
   const body: Record<string, string | number | boolean> = {};
   for (const w of words) {
     const key = w.key === null ? undefined : byLower.get(w.key.toLowerCase());
-    if (!key) throw new Error(`Usage: ${usage(name)}`);
-    if (key in body) throw new Error(`${key} is given twice`);
+    if (!key) throw new CommandError(`Usage: ${usage(name)}`);
+    if (key in body) throw new CommandError(`${key} is given twice`);
     const type = fields[key]!;
     if (type === "int") body[key] = toInt(w.text, key);
     else if (type === "bool") {
-      if (!/^(true|false)$/i.test(w.text)) throw new Error(`${key} must be true or false`);
+      if (!/^(true|false)$/i.test(w.text)) throw new CommandError(`${key} must be true or false`);
       body[key] = w.text.toLowerCase() === "true";
     } else body[key] = w.text;
   }
   for (const [key, type] of Object.entries(fields)) {
     if (key in body) continue;
-    if (type !== "text?") throw new Error(`Missing ${key}. Usage: ${usage(name)}`);
+    if (type !== "text?") throw new CommandError(`Missing ${key}. Usage: ${usage(name)}`);
     body[key] = "";
   }
   return { name, body: Object.keys(fields).length ? body : "" };
@@ -183,11 +185,11 @@ interface Short {
 const info = (name: string): HllRequest => ({ name: "GetServerInformation", body: { Name: name, Value: "" } });
 
 const playerId = (s: string): string => {
-  if (!PLAYER_ID.test(s)) throw new Error("Invalid player id");
+  if (!PLAYER_ID.test(s)) throw new CommandError("Invalid player id");
   return s;
 };
 const mapId = (s: string): string => {
-  if (!MAP_ID.test(s)) throw new Error("Invalid map id");
+  if (!MAP_ID.test(s)) throw new CommandError("Invalid map id");
   return s;
 };
 
@@ -199,7 +201,7 @@ const MAX_BAN_HOURS = 1_000_000;
 function ban([id, time, reason]: string[]): HllRequest[] {
   const PlayerId = playerId(id!);
   const hours = toInt(time!, "The ban time (hours)");
-  if (hours < 0 || hours > MAX_BAN_HOURS) throw new Error("The ban time must be 0 (permanent) or a number of hours");
+  if (hours < 0 || hours > MAX_BAN_HOURS) throw new CommandError("The ban time must be 0 (permanent) or a number of hours");
   // Two different commands: a permanent ban is never sent as a ban of 0 hours, nor the other way round.
   return hours === 0
     ? [{ name: "PermanentBanPlayer", body: { PlayerId, Reason: reason!, AdminName: ADMIN } }]
@@ -237,8 +239,8 @@ const helpText = (): string =>
 
 /** Turns a console line into requests. Throws with a usage text when the line is wrong. */
 export function parseLine(line: string): HllPlan {
-  if (/[\u0000-\u001f\u007f]/.test(line)) throw new Error("Command may not contain newlines or control characters");
-  if (Buffer.byteLength(line, "utf8") > MAX_LINE_BYTES) throw new Error("Command too long");
+  if (/[\u0000-\u001f\u007f]/.test(line)) throw new CommandError("Command may not contain newlines or control characters");
+  if (Buffer.byteLength(line, "utf8") > MAX_LINE_BYTES) throw new CommandError("Command too long");
   const [, name = "", tail = ""] = /^ *([A-Za-z]+)(?: +([^]*))?$/.exec(line.trimEnd()) ?? [];
   const lower = name.toLowerCase();
 
@@ -251,22 +253,22 @@ export function parseLine(line: string): HllPlan {
   if (lower === "getclientreferencedata") {
     const [w, ...more] = splitLine(tail);
     const wanted = w?.key?.toLowerCase() === "command" && !more.length ? BY_LOWER.get(w.text.toLowerCase()) : undefined;
-    if (!wanted) throw new Error("Usage: GetClientReferenceData Command=<command name>");
+    if (!wanted) throw new CommandError("Usage: GetClientReferenceData Command=<command name>");
     return { requests: [{ name: "GetClientReferenceData", body: wanted }], success: "all" };
   }
   const full = BY_LOWER.get(lower);
-  if (!full) throw new Error(`Unknown command. Type "help" for the list`);
+  if (!full) throw new CommandError(`Unknown command. Type "help" for the list`);
   return { requests: [fullCommand(full, splitLine(tail))], success: "all" };
 }
 
 /** Positional arguments. The last text argument may be typed without quotes: `say hello all`. */
 function shortArgs(short: Short, tail: string): string[] {
-  const fail = () => new Error(`Usage: ${short.usage}`);
+  const fail = () => new CommandError(`Usage: ${short.usage}`);
   const args: string[] = [];
   let rest = tail.trim();
   while (rest) {
     if (short.rest && args.length === short.max - 1 && !rest.startsWith('"')) {
-      if (rest.includes('"')) throw new Error("Put the whole text between double quotes");
+      if (rest.includes('"')) throw new CommandError("Put the whole text between double quotes");
       args.push(rest);
       break;
     }

@@ -213,7 +213,8 @@ export class ServerHub {
 
   private execOrThrow(server: ServerConfig): Exec {
     return async (command) => {
-      const r = await this.exec(server, command, false);
+      // Unredacted: blanking a player called `rcon_password "x"` would break the list being parsed.
+      const r = await this.run(server, command, false);
       if (!r.ok) throw new Error(r.error ?? "RCON failed");
       return r.output;
     };
@@ -234,15 +235,20 @@ export class ServerHub {
     }
   }
 
-  /** `count`: false for the panel's own status polling, which is not a command someone sent. */
-  async exec(server: ServerConfig, command: string, count = true): Promise<CommandResult> {
+  async exec(server: ServerConfig, command: string): Promise<CommandResult> {
+    const r = await this.run(server, command, true);
+    return { ...r, command: redactSecrets(r.command), output: redactSecrets(r.output) };
+  }
+
+  /** The result as the server gave it, secrets included. `count`: false for the panel's own reads, which nobody sent. */
+  private async run(server: ServerConfig, command: string, count: boolean): Promise<CommandResult> {
     const started = performance.now();
     if (count) this.stats.commands++;
     try {
       const client = this.clientFor(server);
       const output = await client.exec(command);
       this.authFailed.delete(server.id);
-      return { serverId: server.id, ok: true, command: redactSecrets(command), output: redactSecrets(output), durationMs: Math.round(performance.now() - started) };
+      return { serverId: server.id, ok: true, command, output, durationMs: Math.round(performance.now() - started) };
     } catch (e) {
       const err = e as Error;
       if (count) this.stats.commandErrors++;
@@ -250,9 +256,9 @@ export class ServerHub {
       return {
         serverId: server.id,
         ok: false,
-        command: redactSecrets(command),
+        command,
         output: "",
-        error: err.message,
+        error: redactSecrets(err.message),
         durationMs: Math.round(performance.now() - started),
       };
     }

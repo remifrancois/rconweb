@@ -16,7 +16,7 @@
  */
 import net from "node:net";
 import type { BanEntry, Player } from "@rcon/shared";
-import { blankInfo, blankPlayer, MAX_OUTPUT, type ProtocolDriver, type RconClient, type StreamEvent } from "../types.js";
+import { blankInfo, blankPlayer, CommandError, MAX_OUTPUT, type ProtocolDriver, type RconClient, type StreamEvent } from "../types.js";
 import { num, parseLine, readJson, readMaps, rows, str, type HllBody, type HllRequest } from "./hll-console.js";
 
 const MAGIC = 0xde450508;
@@ -39,7 +39,7 @@ interface Reply {
 }
 
 /** The server understood the request and refused it: the connection is still good. */
-export class HllCommandError extends Error {
+export class HllCommandError extends CommandError {
   constructor(readonly status: number, message: string) {
     super(message);
   }
