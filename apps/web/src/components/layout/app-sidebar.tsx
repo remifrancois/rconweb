@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Crosshair, HardDrive, LayoutDashboard, LogOut, Map as MapIcon, Medal, Megaphone, MessageSquareText, MessagesSquare, Network, Radar, ScrollText, Settings, SlidersHorizontal, Swords, Trophy, Users } from "lucide-react";
+import { BookOpen, CalendarClock, Crosshair, HardDrive, LayoutDashboard, LogOut, Map as MapIcon, Medal, Megaphone, MessageSquareText, MessagesSquare, Network, Radar, ScrollText, Settings, SlidersHorizontal, Swords, Terminal, Trophy, Users } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -72,6 +72,17 @@ export function AppSidebar() {
         )}
 
         <ServerNavGroups />
+
+        <SidebarGroup>
+          <SidebarGroupLabel>{t("nav.appendix")}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <NavItem to="/docs/server-setup" icon={BookOpen} label={t("nav.docsSetup")} />
+              <NavItem to="/docs/commands/css" icon={Terminal} label={t("nav.docsCss")} />
+              <NavItem to="/docs/commands/cs2" icon={Terminal} label={t("nav.docsCs2")} />
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
 
         <SidebarGroup>
           <SidebarGroupContent>
