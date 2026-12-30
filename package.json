@@ -2,7 +2,7 @@
   "name": "rcon-admin",
   "version": "1.0.0",
   "private": true,
-  "description": "Modern web RCON admin for Counter-Strike 1.6, Counter-Strike: Source and Counter-Strike 2 servers",
+  "description": "Self-hosted web RCON panel for Counter-Strike and other game servers: matches, tournaments and LAN events",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.0.0",
@@ -20,6 +20,13 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "esbuild@<0.28.1": "^0.28.1"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/remifrancois/rconweb.git"
   }
 }
