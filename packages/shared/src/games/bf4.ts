@@ -1,5 +1,6 @@
 import { caps, defineGame } from "./module.js";
 
+/** Battlefield 4. To choose the game mode of a map in the console: panel.changeMap MP_Siege/RushLarge0. */
 export const bf4 = defineGame({
   id: "bf4",
   name: "Battlefield 4",
@@ -9,6 +10,60 @@ export const bf4 = defineGame({
   query: "driver",
   defaultPort: 25200,
   defaultRconPort: 47200,
-  caps: caps({ server: true, rcon: true, liveQuery: true }),
+  caps: caps({
+    server: true, rcon: true, liveQuery: true, players: true, kick: true, ban: true, changeMap: true, maps: true,
+    console: true, logs: true, quickActions: true,
+  }),
+  maps: [
+    "MP_Abandoned", "MP_Damage", "MP_Flooded", "MP_Journey", "MP_Naval", "MP_Prison", "MP_Resort", "MP_Siege",
+    "MP_TheDish", "MP_Tremors", "XP0_Caspian", "XP0_Firestorm", "XP0_Metro", "XP0_Oman", "XP1_001", "XP1_002",
+    "XP1_003", "XP1_004", "XP2_001", "XP2_002", "XP2_003", "XP2_004", "XP3_MarketPl", "XP3_Prpganda", "XP3_UrbanGdn",
+    "XP3_WtrFront", "XP4_Arctic", "XP4_SubBase", "XP4_Titan", "XP4_WlkrFtry", "XP5_Night_01", "XP6_CMP", "XP7_Valley",
+  ],
+  // panel.* are the panel's own, see apps/server/src/protocols/engines/frostbite.ts.
+  commands: [
+    "panel.changeMap", "panel.ban guid", "panel.ban name", "panel.ban ip", "serverInfo", "version", "currentLevel",
+    "listPlayers", "admin.help", "admin.kickPlayer", "admin.killPlayer", "admin.listPlayers", "admin.movePlayer",
+    "admin.password", "admin.say", "admin.shutDown", "admin.yell", "banList.add", "banList.clear", "banList.list",
+    "banList.load", "banList.remove", "banList.save", "fairFight.activate", "fairFight.deactivate",
+    "fairFight.isActive", "mapList.add", "mapList.availableMaps", "mapList.clear", "mapList.endRound",
+    "mapList.getMapIndices", "mapList.getRounds", "mapList.list", "mapList.load", "mapList.remove",
+    "mapList.restartRound", "mapList.runNextRound", "mapList.save", "mapList.setNextMapIndex", "player.idleDuration",
+    "player.isAlive", "player.ping", "punkBuster.activate", "punkBuster.isActive", "punkBuster.pb_sv_command",
+    "reservedSlotsList.add", "reservedSlotsList.aggressiveJoin", "reservedSlotsList.clear", "reservedSlotsList.list",
+    "reservedSlotsList.load", "reservedSlotsList.remove", "reservedSlotsList.save", "spectatorList.add",
+    "spectatorList.clear", "spectatorList.list", "spectatorList.load", "spectatorList.remove", "spectatorList.save",
+    "squad.leader", "squad.listActive", "squad.listPlayers", "squad.private", "vars.3dSpotting", "vars.3pCam",
+    "vars.alwaysAllowSpectators", "vars.autoBalance", "vars.bulletDamage", "vars.commander", "vars.crossHair",
+    "vars.forceReloadWholeMags", "vars.friendlyFire", "vars.gameModeCounter", "vars.gamePassword",
+    "vars.hitIndicatorsEnabled", "vars.hud", "vars.idleBanRounds", "vars.idleTimeout", "vars.killCam",
+    "vars.maxPlayers", "vars.maxSpectators", "vars.miniMap", "vars.miniMapSpotting", "vars.mpExperience",
+    "vars.nameTag", "vars.onlySquadLeaderSpawn", "vars.playerRespawnTime", "vars.preset", "vars.regenerateHealth",
+    "vars.roundLockdownCountdown", "vars.roundRestartPlayerCount", "vars.roundStartPlayerCount",
+    "vars.roundTimeLimit", "vars.roundWarmupTimeout", "vars.serverDescription", "vars.serverMessage",
+    "vars.serverName", "vars.serverType", "vars.soldierHealth", "vars.team1FactionOverride",
+    "vars.team2FactionOverride", "vars.team3FactionOverride", "vars.team4FactionOverride", "vars.teamKillKickForBan",
+    "vars.teamKillValueDecreasePerSecond", "vars.teamKillCountForKick", "vars.teamKillValueForKick",
+    "vars.teamKillValueIncrease", "vars.ticketBleedRate", "vars.unlockMode", "vars.vehicleSpawnAllowed",
+    "vars.vehicleSpawnDelay",
+  ],
+  moderation: {
+    kick: ['admin.kickPlayer "{name}" "{reason}"'],
+    ban: ['panel.ban guid {guid} {minutes} "{reason}"', "banList.save"],
+    slay: ['admin.killPlayer "{name}"'],
+    psay: ['admin.say "{message}" player "{name}"'],
+  },
+  say: 'admin.say "{message}" all',
+  quick: {
+    changelevel: ["panel.changeMap {map}"],
+    restart: ["mapList.restartRound"],
+    say: ['admin.say "{message}" all'],
+    password: ['vars.gamePassword "{password}"'],
+    shutdown: ["admin.shutDown"],
+  },
+  adminCommands: [
+    "admin.password", "admin.shutdown", "punkbuster.pb_sv_command", "gameadmin.add", "gameadmin.remove",
+    "gameadmin.clear", "gameadmin.load", "gameadmin.save",
+  ],
   hints: ["frostbite"],
 });
