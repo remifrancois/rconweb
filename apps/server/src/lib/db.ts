@@ -319,6 +319,8 @@ const MIGRATIONS: string[] = [
   `ALTER TABLE matches ADD COLUMN rosters TEXT;`,
   // Fingerprint of each agent's current certificate, so a re-issued bundle retires the old one.
   `ALTER TABLE agents ADD COLUMN fingerprint TEXT;`,
+  // Remote administration user name, for protocols that have one (TrackMania).
+  `ALTER TABLE servers ADD COLUMN rcon_user TEXT NOT NULL DEFAULT '';`,
 ];
 
 export function openDb(dataDir: string): DB {

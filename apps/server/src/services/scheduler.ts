@@ -21,8 +21,7 @@ const DAILY_GRACE_MS = 60 * 60_000;
 
 export function sayCommand(text: string, game?: GameId): string {
   const clean = sanitizeText(text, 180);
-  // Minecraft prints the quotes of `say "..."`; every other game strips them.
-  return game && GAMES[game].protocol === "minecraft-tcp" ? `say ${clean}` : `say "${clean}"`;
+  return game ? GAMES[game].say.replace("{message}", () => clean) : `say "${clean}"`;
 }
 
 /** Adapts a `say "..."` line to the game's console syntax; other lines are unchanged. */

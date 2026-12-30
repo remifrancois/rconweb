@@ -12,6 +12,7 @@ const server = (game: ServerConfig["game"]): ServerConfig => ({
   host: "127.0.0.1",
   port: 27015,
   rconPort: null,
+  rconUser: "",
   adminPlugin: "none",
   group: "",
   notes: "",

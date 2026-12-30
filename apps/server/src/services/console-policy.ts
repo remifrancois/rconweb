@@ -43,8 +43,12 @@ export function restrictedCommand(line: string, game: GameId): string | null {
   // Minecraft: one command per line, an optional "/", and an optional "minecraft:" namespace.
   const statements = minecraft ? [line.trim().replace(/^\/+/, "").replace(/^[a-z0-9_.-]+:/i, "")] : line.split(/[;\n]/);
   for (const statement of statements) {
+    // Commands of the game's own protocol, which may start with "#" or contain dots.
     const [name, ...args] = words(statement);
     if (!name) continue;
+    const plain = statement.toLowerCase().replace(/["']/g, "").trim().replace(/\s+/g, " ");
+    const own = GAMES[game].adminCommands.find((c) => plain === c || plain.startsWith(`${c} `));
+    if (own) return own;
     if (minecraft ? MINECRAFT.has(name) : ALWAYS.has(name) || SOME[name]?.(args)) return name;
     const setting = [name, ...args].find((w) => PROTECTED.test(w));
     if (setting) return setting;

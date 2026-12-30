@@ -39,7 +39,7 @@ describe("hardening", () => {
   it("keeps team rosters across a restart, so a halftime swap is still recognised", async () => {
     const db = openMemoryDb();
     db.prepare("INSERT INTO servers (id, name, game, host, port) VALUES (1, 'T', 'css', '127.0.0.1', 27015)").run();
-    const server = { id: 1, name: "T", game: "css" as const, host: "127.0.0.1", port: 27015, rconPort: null, adminPlugin: "none" as const, group: "", notes: "", hasPassword: true, createdAt: "" };
+    const server = { id: 1, name: "T", game: "css" as const, host: "127.0.0.1", port: 27015, rconPort: null, rconUser: "", adminPlugin: "none" as const, group: "", notes: "", hasPassword: true, createdAt: "" };
     const manager = () => {
       const live = new LiveTracker(new ChatRepo(db), () => undefined);
       const mgr = new MatchManager({

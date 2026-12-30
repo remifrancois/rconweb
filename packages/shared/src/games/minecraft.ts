@@ -23,5 +23,7 @@ export const minecraft = defineGame({
     ban: ["ban {mcname} {reason}"],
     banip: ["ban-ip {mcname} {reason}"],
   },
+  // Minecraft prints the quotes of `say "..."`; the other games strip them.
+  say: "say {message}",
   hints: ["minecraft-rcon"],
 });

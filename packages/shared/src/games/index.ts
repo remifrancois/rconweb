@@ -11,6 +11,22 @@ import { ql } from "./ql.js";
 import { minecraft } from "./minecraft.js";
 import { ut99 } from "./ut99.js";
 import { ut2004 } from "./ut2004.js";
+import { qw } from "./qw.js";
+import { doom3 } from "./doom3.js";
+import { quake4 } from "./quake4.js";
+import { mohaa } from "./mohaa.js";
+import { bf1942 } from "./bf1942.js";
+import { bf2 } from "./bf2.js";
+import { bfbc2 } from "./bfbc2.js";
+import { bf3 } from "./bf3.js";
+import { bf4 } from "./bf4.js";
+import { arma3 } from "./arma3.js";
+import { dayz } from "./dayz.js";
+import { hll } from "./hll.js";
+import { rust } from "./rust.js";
+import { punkbuster } from "./punkbuster.js";
+import { tmf } from "./tmf.js";
+import { tm2020 } from "./tm2020.js";
 import { wc3 } from "./wc3.js";
 import { fortnite } from "./fortnite.js";
 
@@ -18,7 +34,9 @@ export * from "./module.js";
 
 /** The game module registry. Adding a game = one file in this folder, one line here, one id in GameId. */
 export const GAME_MODULES: Record<GameId, GameModule> = {
-  cs16, css, cs2, tf2, l4d2, gmod, q3a, ql, minecraft, ut99, ut2004, wc3, fortnite,
+  cs16, css, cs2, tf2, l4d2, gmod, q3a, ql, minecraft, ut99, ut2004,
+  qw, doom3, quake4, mohaa, bf1942, bf2, bfbc2, bf3, bf4, arma3, dayz, hll, rust, punkbuster, tmf, tm2020,
+  wc3, fortnite,
 };
 
 export const GAME_IDS = Object.keys(GAME_MODULES) as GameId[];

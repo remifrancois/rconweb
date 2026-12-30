@@ -22,6 +22,7 @@ import { migrate, openMemoryDb } from "../src/lib/db.js";
 import { MinecraftRconClient, buildSlpRequest, parseMcBanList, parseMcList, queryMinecraft, readSlpResponse } from "../src/protocols/minecraft.js";
 import { Q3RconClient, parseStatusResponse, queryQ3, stripQ3Colors } from "../src/protocols/q3.js";
 import { gameSpyPlayers, joinGameSpyPackets, parseGameSpy, queryGameSpy } from "../src/protocols/gamespy.js";
+import { DRIVERS } from "../src/protocols/drivers.js";
 import { queryServer } from "../src/protocols/query.js";
 import { parseQ3Status } from "../src/games/status.js";
 import { unbanCommands } from "../src/services/bans.js";
@@ -37,7 +38,9 @@ afterEach(async () => {
 
 describe("game module registry", () => {
   it("has one consistent module per game id", () => {
-    expect(GAME_IDS).toEqual(["cs16", "css", "cs2", "tf2", "l4d2", "gmod", "q3a", "ql", "minecraft", "ut99", "ut2004", "wc3", "fortnite"]);
+    expect(GAME_IDS).toEqual(["cs16", "css", "cs2", "tf2", "l4d2", "gmod", "q3a", "ql", "minecraft", "ut99", "ut2004",
+      "qw", "doom3", "quake4", "mohaa", "bf1942", "bf2", "bfbc2", "bf3", "bf4", "arma3", "dayz", "hll", "rust", "punkbuster", "tmf", "tm2020",
+      "wc3", "fortnite"]);
     for (const id of GAME_IDS) expect(GAMES[id].id).toBe(id);
   });
 
@@ -55,7 +58,12 @@ describe("game module registry", () => {
   it("only gives automation to the Counter-Strike games", () => {
     for (const g of GAME_IDS.filter((x) => !["cs16", "css", "cs2"].includes(x))) {
       const c = GAMES[g].caps;
-      expect(c.match || c.logs || c.rank || c.presets || c.quickSettings || c.bots || c.serverManager || c.tournamentLaunch, g).toBe(false);
+      expect(c.match || c.rank || c.presets || c.quickSettings || c.bots || c.serverManager || c.tournamentLaunch, g).toBe(false);
+    }
+    // Other games only have live logs when their own admin connection carries them.
+    for (const g of GAME_IDS.filter((x) => GAMES[x].caps.logs && !["cs16", "css", "cs2"].includes(x))) {
+      const client = DRIVERS[GAMES[g].protocol]!.client({ host: "127.0.0.1", port: 1, password: "x", user: "x" });
+      expect(client.stream, g).toBeTypeOf("function");
     }
     expect(AGENT_GAME_IDS).toEqual(["cs16", "css", "cs2"]);
   });
@@ -63,13 +71,13 @@ describe("game module registry", () => {
   it("keeps capabilities, protocols and moderation templates consistent", () => {
     for (const id of GAME_IDS) {
       const m = GAMES[id];
-      expect(m.caps.rcon, `${id} rcon vs protocol`).toBe(["source-tcp", "goldsrc-udp", "q3-udp", "minecraft-tcp"].includes(m.protocol));
+      expect(m.caps.rcon, `${id} rcon vs protocol`).toBe(m.protocol in DRIVERS);
       expect(m.caps.liveQuery, `${id} liveQuery vs query`).toBe(m.query !== "none");
       if (m.caps.server) expect(m.defaultPort, id).toBeGreaterThan(0);
       else expect(m.caps.liveQuery || m.caps.rcon || m.caps.players, `${id} manual game has no server features`).toBe(false);
       expect(!!m.moderation.kick, `${id} kick`).toBe(m.caps.kick);
       expect(!!(m.moderation.ban ?? m.moderation.banip), `${id} ban`).toBe(m.caps.ban);
-      expect(m.caps.maps, `${id} maps`).toBe(m.maps.length > 0);
+      expect(m.caps.maps, `${id} maps`).toBe(m.maps.length > 0 || !!DRIVERS[m.protocol]?.maps);
       if (m.caps.changeMap) expect(m.caps.rcon).toBe(true);
       if (m.caps.console) expect(m.commands.length).toBeGreaterThan(0);
       expect(m.caps.quickActions && !m.caps.rcon, id).toBe(false);
@@ -92,7 +100,8 @@ describe("game module registry", () => {
 
   it("groups the server games by family and computes query ports", () => {
     const groups = gamesByFamily();
-    expect(groups.map((g) => g.family)).toEqual(["goldsrc", "source", "source2", "quake", "minecraft", "unreal"]);
+    expect(groups.map((g) => g.family)).toEqual(["goldsrc", "source", "source2", "quake", "minecraft", "unreal",
+      "idtech4", "moh", "refractor", "frostbite", "battleye", "hll", "rust", "punkbuster", "trackmania"]);
     expect(groups.find((g) => g.family === "source")!.games.map((g) => g.id)).toEqual(["css", "tf2", "l4d2", "gmod"]);
     expect(queryPort("ut99", 7777)).toBe(7778);
     expect(queryPort("ut2004", 7777)).toBe(7787);

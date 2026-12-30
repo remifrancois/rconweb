@@ -1,5 +1,6 @@
 import type { LiveState, LogEvent, LogLine, LogPlayer, Team, WsEvent } from "@rcon/shared";
 import { parseLogBody } from "../games/logs.js";
+import type { StreamEvent } from "../protocols/types.js";
 import type { ChatRepo } from "./repos2.js";
 
 const MAX_KILLS = 30;
@@ -67,6 +68,23 @@ export class LiveTracker {
     if (!event) return;
     this.apply(s, event, ts);
     for (const l of this.listeners) l(serverId, event, line);
+    this.push(serverId);
+  }
+
+  /** Feeds a line that came over the admin connection of a game without Half-Life style logs. */
+  ingestStream(serverId: number, e: StreamEvent, ts = new Date().toISOString()): void {
+    const s = this.get(serverId, true);
+    s.logsEnabled = true;
+    s.lastLogAt = ts;
+    this.lineCount.set(serverId, (this.lineCount.get(serverId) ?? 0) + 1);
+    if (e.kind === "log") {
+      this.emit({ type: "log", line: { serverId, ts, raw: e.text.slice(0, 1000), event: null } });
+      return;
+    }
+    const name = e.name.slice(0, 64);
+    const event: LogEvent = { kind: "chat", player: { name, userId: 0, steamId: e.steamId ?? "", team: null }, teamOnly: !!e.teamOnly, message: e.message.slice(0, 500) };
+    this.emit({ type: "log", line: { serverId, ts, raw: `${name}: ${event.message}`, event } });
+    this.chat.add({ serverId, ts, name, steamId: e.steamId ?? null, team: null, teamOnly: event.teamOnly, message: event.message });
     this.push(serverId);
   }
 

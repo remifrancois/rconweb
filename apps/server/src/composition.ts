@@ -48,6 +48,7 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
         logger: { warn: (m) => app.log.warn(m), info: (m) => app.log.info(m) },
       })
     : null;
+  hub.onStream = (id, e) => live.ingestStream(id, e);
   const matches = new MatchManager({
     getServer: (id) => servers.get(id),
     exec: (s, cmds) => hub.execMany(s, cmds),

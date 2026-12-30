@@ -16,6 +16,7 @@ const serverInput = z.object({
     .regex(/^[A-Za-z0-9.\-:\[\]]+$/, "Host must be an IP address or hostname"),
   port: z.number().int().min(1).max(65535),
   rconPort: z.number().int().min(1).max(65535).nullable().optional(),
+  rconUser: z.string().trim().max(64).regex(/^[^\u0000-\u001f\u007f]*$/, "Invalid user name").optional(),
   rconPassword: z.string().max(128).optional(),
   adminPlugin: z.enum(["none", "amxmodx", "sourcemod", "cssharp"]),
   group: z.string().trim().max(60).optional(),
@@ -28,8 +29,8 @@ function normalizeInput(input: z.infer<typeof serverInput> & { game: ServerConfi
   if (!module.plugins.includes(input.adminPlugin)) {
     throw Object.assign(new Error(`${module.name} does not support the ${input.adminPlugin} admin plugin`), { statusCode: 400 });
   }
-  if (module.caps.rcon) return input;
-  return { ...input, rconPassword: undefined, rconPort: null };
+  if (module.caps.rcon) return module.rconUser === null ? { ...input, rconUser: "" } : input;
+  return { ...input, rconUser: "", rconPassword: undefined, rconPort: null };
 }
 
 export function registerServerRoutes(app: FastifyInstance, ctx: AppContext): void {

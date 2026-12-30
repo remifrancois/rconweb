@@ -23,7 +23,7 @@ export async function queryServer(t: QueryTarget): Promise<QueryOutcome> {
   const m = GAMES[t.game];
   switch (m.query) {
     case "a2s":
-      return queryInfo({ host: t.host, port: t.port, goldsrc: false });
+      return queryInfo({ host: t.host, port: queryPort(t.game, t.port), goldsrc: false });
     case "a2s-goldsrc":
       return queryInfo({ host: t.host, port: t.port, goldsrc: true });
     case "q3-getstatus":
@@ -32,6 +32,9 @@ export async function queryServer(t: QueryTarget): Promise<QueryOutcome> {
       return queryMinecraft({ host: t.host, port: t.port });
     case "gamespy1":
       return queryGameSpy({ host: t.host, port: queryPort(t.game, t.port), gameName: m.name });
+    case "quakeworld":
+    case "idtech4":
+    case "driver":
     case "none":
       throw new Error(`${m.name} has no status query`);
   }
@@ -40,6 +43,6 @@ export async function queryServer(t: QueryTarget): Promise<QueryOutcome> {
 /** Player list from the public query. A2S needs its own request; the other protocols answer with the status. */
 export async function queryPlayerList(t: QueryTarget): Promise<A2SPlayer[]> {
   const m = GAMES[t.game];
-  if (m.query === "a2s" || m.query === "a2s-goldsrc") return queryPlayers({ host: t.host, port: t.port, goldsrc: m.query === "a2s-goldsrc" });
+  if (m.query === "a2s" || m.query === "a2s-goldsrc") return queryPlayers({ host: t.host, port: queryPort(t.game, t.port), goldsrc: m.query === "a2s-goldsrc" });
   return (await queryServer(t)).players ?? [];
 }

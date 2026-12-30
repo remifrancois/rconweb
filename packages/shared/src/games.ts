@@ -109,7 +109,7 @@ const TEAM_OPTIONS = [
   { value: "_t", label: "T" },
 ];
 
-export const QUICK_ACTIONS: QuickAction[] = [
+const SHARED_ACTIONS: QuickAction[] = [
   {
     id: "changelevel",
     label: "Change map",
@@ -816,6 +816,12 @@ export const QUICK_ACTIONS: QuickAction[] = [
     { id: "sm-cancelvote", label: "Cancel vote", description: "sm_cancelvote: stops the vote in progress.", category: "votes", commands: ["sm_cancelvote"] },
   ]),
 ];
+
+/** Every quick action, with the commands each game module adds through its `quick` table. */
+export const QUICK_ACTIONS: QuickAction[] = SHARED_ACTIONS.map((a) => {
+  const added = Object.values(GAME_MODULES).filter((m) => m.quick[a.id]).map((m) => [m.id, m.quick[a.id]!] as const);
+  return added.length ? { ...a, commands: { ...a.commands, ...Object.fromEntries(added) } } : a;
+});
 
 /** A quick action for AMX Mod X (CS 1.6 only). */
 function amx(list: (Omit<QuickAction, "commands" | "plugins"> & { commands: string[] })[]): QuickAction[] {

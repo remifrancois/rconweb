@@ -9,6 +9,15 @@ export function registerLogRoutes(app: FastifyInstance, ctx: AppContext): void {
     const server = ctx.loadServer(req);
     requireCap(server, "logs", "Live logs");
     const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body);
+    if (ctx.hub.canStream(server)) {
+      if (enabled) await ctx.hub.follow(server).catch((e: Error) => Promise.reject(Object.assign(e, { statusCode: 502, expose: true })));
+      else ctx.hub.unfollow(server.id);
+      ctx.logSettings.rotate(server.id);
+      ctx.logSettings.setEnabled(server.id, enabled);
+      ctx.live.setLogsEnabled(server.id, enabled);
+      ctx.audit.add(req.user!.username, server.id, enabled ? "logs-enable" : "logs-disable", "over the admin connection");
+      return { ok: true, results: [] };
+    }
     if (!ctx.receiver) return reply.code(400).send({ error: "The log receiver is disabled (LOG_PORT=0)" });
     let res;
     if (enabled) {

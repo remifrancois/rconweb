@@ -50,14 +50,14 @@ export async function registerPlugins(app: FastifyInstance, opts: AppOptions, st
   }
   const https = opts.panelUrl?.protocol === "https:";
 
-  app.setErrorHandler((err: Error & { statusCode?: number; validation?: unknown }, _req, reply) => {
+  app.setErrorHandler((err: Error & { statusCode?: number; validation?: unknown; expose?: boolean }, _req, reply) => {
     if (err instanceof z.ZodError) {
       return reply.code(400).send({ error: err.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ") });
     }
     if (err instanceof TemplateError) return reply.code(400).send({ error: err.message });
     const status = err.statusCode && err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500;
-    if (status >= 500) app.log.error(err);
-    return reply.code(status).send({ error: status >= 500 ? "Internal error" : err.message });
+    if (status >= 500 && !err.expose) app.log.error(err);
+    return reply.code(status).send({ error: status >= 500 && !err.expose ? "Internal error" : err.message });
   });
 
   // DNS rebinding: a malicious site resolving to 127.0.0.1 would send its own Host header.

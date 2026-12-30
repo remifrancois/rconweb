@@ -27,6 +27,7 @@ const empty = (): ServerInput => ({
   host: "",
   port: 27015,
   rconPort: null,
+  rconUser: "",
   rconPassword: "",
   adminPlugin: "none",
   group: "",
@@ -51,6 +52,7 @@ export function ServerFormDialog({ server, initial, trigger, onSaved }: Props) {
             host: server.host,
             port: server.port,
             rconPort: server.rconPort,
+            rconUser: server.rconUser,
             rconPassword: "",
             adminPlugin: server.adminPlugin,
             group: server.group,
@@ -109,6 +111,7 @@ export function ServerFormDialog({ server, initial, trigger, onSaved }: Props) {
                     // Follow the module's default port as long as the user has not typed another one.
                     port: f.port === GAMES[f.game].defaultPort ? GAMES[g].defaultPort : f.port,
                     rconPort: null,
+                    rconUser: "",
                     adminPlugin: GAMES[g].plugins.includes(f.adminPlugin) ? f.adminPlugin : "none",
                   }));
                 }}
@@ -172,6 +175,12 @@ export function ServerFormDialog({ server, initial, trigger, onSaved }: Props) {
             )}
           </div>
 
+          {module.rconUser !== null && (
+            <div className="grid gap-2">
+              <Label htmlFor="rconUser">{t("servers.rconUser")}</Label>
+              <Input id="rconUser" autoComplete="off" value={form.rconUser ?? ""} onChange={(e) => set("rconUser", e.target.value)} placeholder={module.rconUser} maxLength={64} />
+            </div>
+          )}
           {module.caps.rcon ? (
             <div className="grid gap-2">
               <Label htmlFor="rconPassword">{t("servers.rconPassword")}</Label>

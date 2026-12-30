@@ -4,7 +4,15 @@ import type { Tournament, TournamentFormat, TournamentOptions, TournamentTeam } 
 export type GameId =
   | "cs16" | "css" | "cs2"
   | "tf2" | "l4d2" | "gmod"
-  | "q3a" | "ql"
+  | "q3a" | "ql" | "qw"
+  | "doom3" | "quake4"
+  | "mohaa"
+  | "bf1942" | "bf2"
+  | "bfbc2" | "bf3" | "bf4"
+  | "arma3" | "dayz"
+  | "hll" | "rust"
+  | "punkbuster"
+  | "tmf" | "tm2020"
   | "minecraft"
   | "ut99" | "ut2004"
   | "wc3" | "fortnite";
@@ -29,6 +37,8 @@ export interface ServerConfig {
   port: number;
   /** Separate RCON port, when it differs from the game port (rare). */
   rconPort: number | null;
+  /** Remote administration user name, for the protocols that have one (see GameModule.rconUser). */
+  rconUser: string;
   adminPlugin: AdminPlugin;
   /** Free-form group, e.g. a LAN name or "Scrims". */
   group: string;
@@ -43,6 +53,7 @@ export interface ServerInput {
   host: string;
   port: number;
   rconPort?: number | null;
+  rconUser?: string;
   /** Omit or leave empty on update to keep the stored password. */
   rconPassword?: string;
   adminPlugin: AdminPlugin;

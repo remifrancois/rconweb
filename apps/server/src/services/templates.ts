@@ -137,6 +137,13 @@ export function renderPlayerAction(game: GameId, plugin: AdminPlugin, input: Pla
     }
     values.minutes = String(input.minutes);
   }
+  if (needs("banseconds")) {
+    values.banseconds = String(Number(values.minutes) * 60);
+  }
+  if (needs("banhours")) {
+    // Rounded up, so a short ban never becomes 0 (often "permanent").
+    values.banhours = String(Math.ceil(Number(values.minutes) / 60));
+  }
   if (needs("damage")) {
     const d = input.damage ?? 0;
     if (!Number.isInteger(d) || d < 0 || d > 100) throw new TemplateError("Damage must be 0 to 100");
@@ -168,6 +175,16 @@ export function renderPlayerAction(game: GameId, plugin: AdminPlugin, input: Pla
   if (needs("steamid")) {
     if (!input.steamId || !/^(STEAM_\d:\d:\d+|\[U:\d:\d+\]|\d{17})$/.test(input.steamId)) throw new TemplateError("This action needs a SteamID");
     values.steamid = input.steamId;
+  }
+  if (needs("guid")) {
+    // Any engine's own player id: a hash, a login, an EA GUID. The driver puts it in Player.steamId.
+    if (!input.steamId || !/^[A-Za-z0-9_.\-]{1,64}$/.test(input.steamId)) throw new TemplateError("This action needs the player's id");
+    values.guid = input.steamId;
+  }
+  if (needs("nick")) {
+    const n = input.name ?? "";
+    if (!/^[^\s"'`;\\\u0000-\u001f\u007f]{1,64}$/.test(n)) throw new TemplateError("This action needs a player name without spaces or quotes");
+    values.nick = n;
   }
   if (needs("mcname")) {
     const n = (input.name ?? "").trim();

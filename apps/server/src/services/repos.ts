@@ -10,6 +10,7 @@ interface ServerRow {
   host: string;
   port: number;
   rcon_port: number | null;
+  rcon_user: string;
   rcon_password_enc: string | null;
   admin_plugin: AdminPlugin;
   grp: string;
@@ -24,6 +25,7 @@ const toServer = (r: ServerRow): ServerConfig => ({
   host: r.host,
   port: r.port,
   rconPort: r.rcon_port,
+  rconUser: r.rcon_user,
   adminPlugin: r.admin_plugin,
   group: r.grp,
   notes: r.notes,
@@ -59,8 +61,8 @@ export class ServerRepo {
     const { last: id } = this.db.prepare("UPDATE server_seq SET last = MAX(last, (SELECT COALESCE(MAX(id), 0) FROM servers)) + 1 RETURNING last").get() as { last: number };
     this.db
       .prepare(
-        `INSERT INTO servers (id, name, game, host, port, rcon_port, rcon_password_enc, admin_plugin, grp, notes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO servers (id, name, game, host, port, rcon_port, rcon_user, rcon_password_enc, admin_plugin, grp, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -69,6 +71,7 @@ export class ServerRepo {
         input.host,
         input.port,
         input.rconPort ?? null,
+        input.rconUser ?? "",
         input.rconPassword ? this.box.encrypt(input.rconPassword) : null,
         input.adminPlugin,
         input.group ?? "",
@@ -82,10 +85,10 @@ export class ServerRepo {
     if (!existing) return null;
     this.db
       .prepare(
-        `UPDATE servers SET name = ?, game = ?, host = ?, port = ?, rcon_port = ?, admin_plugin = ?, grp = ?, notes = ?
+        `UPDATE servers SET name = ?, game = ?, host = ?, port = ?, rcon_port = ?, rcon_user = ?, admin_plugin = ?, grp = ?, notes = ?
          WHERE id = ?`,
       )
-      .run(input.name, input.game, input.host, input.port, input.rconPort ?? null, input.adminPlugin, input.group ?? "", input.notes ?? "", id);
+      .run(input.name, input.game, input.host, input.port, input.rconPort ?? null, input.rconUser ?? "", input.adminPlugin, input.group ?? "", input.notes ?? "", id);
     if (input.rconPassword) {
       this.db.prepare("UPDATE servers SET rcon_password_enc = ? WHERE id = ?").run(this.box.encrypt(input.rconPassword), id);
     }

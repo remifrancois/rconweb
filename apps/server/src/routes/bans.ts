@@ -15,6 +15,8 @@ export function registerBanRoutes(app: FastifyInstance, ctx: AppContext): void {
       const ips = await hub.exec(server, "banlist ips");
       return parseMinecraftBans(players.output, ips.ok ? ips.output : "");
     }
+    const own = await hub.bans(server);
+    if (own) return own;
     const ids = await hub.exec(server, "listid");
     if (!ids.ok) return reply.code(502).send({ error: ids.error });
     const ips = server.game === "cs2" ? null : await hub.exec(server, "listip");
@@ -23,7 +25,7 @@ export function registerBanRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.post("/api/servers/:id/unban", guard.operator, async (req) => {
     const server = ctx.loadServer(req);
-    const { kind, value } = z.object({ kind: z.enum(["id", "ip"]), value: z.string().trim().max(64) }).parse(req.body);
-    return runScript(req, server, "unban", unbanCommands(server.game, server.adminPlugin, kind, value));
+    const { kind, value } = z.object({ kind: z.enum(["id", "ip"]), value: z.string().trim().max(128) }).parse(req.body);
+    return runScript(req, server, "unban", hub.unbanCommands(server, kind, value) ?? unbanCommands(server.game, server.adminPlugin, kind, value));
   });
 }

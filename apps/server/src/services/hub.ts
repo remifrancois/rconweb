@@ -1,16 +1,16 @@
 import { EventEmitter } from "node:events";
-import { GAMES, type CommandResult, type GameProtocol, type Player, type PlayersResult, type ServerConfig, type ServerStatus, type WsEvent } from "@rcon/shared";
-import { GoldSrcRconClient } from "../protocols/goldsrc-rcon.js";
-import { SourceRconClient } from "../protocols/source-rcon.js";
-import { MinecraftRconClient, parseMcList } from "../protocols/minecraft.js";
-import { Q3RconClient } from "../protocols/q3.js";
+import { GAMES, queryPort, type BanEntry, type CommandResult, type Player, type PlayersResult, type ServerConfig, type ServerStatus, type WsEvent } from "@rcon/shared";
+import { DRIVERS } from "../protocols/drivers.js";
 import { queryPlayerList, queryServer } from "../protocols/query.js";
-import type { RconClient } from "../protocols/types.js";
-import { parseMaps, parseQ3Status, parseStatus } from "../games/status.js";
+import type { Exec, ProtocolDriver, RconClient, StreamEvent } from "../protocols/types.js";
 import { redactSecrets } from "../lib/redact.js";
 import type { ServerRepo } from "./repos.js";
 
+const driverOf = (server: ServerConfig): ProtocolDriver | undefined => DRIVERS[GAMES[server.game].protocol];
+const rconPortOf = (server: ServerConfig): number => server.rconPort ?? GAMES[server.game].defaultRconPort ?? server.port;
+
 const IDLE_CLOSE_MS = 5 * 60_000;
+const REJECTED = "The server rejected the RCON password. Update it, or run a console command once it is fixed";
 /** Max bytes of ";"-joined commands sent in one RCON request (GoldSrc packets are limited to ~1 KB). */
 const BATCH_BYTES = 900;
 
@@ -50,6 +50,10 @@ export class ServerHub {
   private polling = false;
   /** Servers whose last RCON attempt failed authentication. Automatic jobs skip them. */
   private authFailed = new Set<number>();
+  /** Servers whose admin connection is kept open to follow their log and chat. */
+  private streaming = new Map<number, RconClient>();
+  /** Receives the lines of the followed servers. */
+  onStream: (serverId: number, e: StreamEvent) => void = () => undefined;
   /** Counters for /metrics. */
   readonly stats = { commands: 0, commandErrors: 0 };
 
@@ -89,7 +93,7 @@ export class ServerHub {
     let status: ServerStatus;
     try {
       if (!GAMES[server.game].caps.liveQuery) throw new Error("This game has no status query");
-      const { info, ping } = await queryServer({ game: server.game, host: server.host, port: server.port });
+      const { info, ping } = await this.queryStatus(server);
       status = { serverId: server.id, online: true, ping, info, updatedAt: new Date().toISOString() };
     } catch (e) {
       status = {
@@ -104,6 +108,19 @@ export class ServerHub {
     this.statuses.set(server.id, status);
     this.emit({ type: "status", status });
     return status;
+  }
+
+  private async queryStatus(server: ServerConfig) {
+    const module = GAMES[server.game];
+    const driver = driverOf(server);
+    if (driver?.query) return driver.query({ host: server.host, port: queryPort(server.game, server.port), rconPort: rconPortOf(server), gameName: module.name });
+    if (driver?.status) {
+      // No public query: use the admin connection, unless its password was already refused.
+      if (!server.hasPassword) throw new Error(`${module.name} needs its admin password to read the status`);
+      if (this.authFailed.has(server.id)) throw new Error(REJECTED);
+      return driver.status(this.execOrThrow(server), module.name);
+    }
+    return queryServer({ game: server.game, host: server.host, port: server.port });
   }
 
   private async pollAll(): Promise<void> {
@@ -123,16 +140,18 @@ export class ServerHub {
     if (!module.caps.rcon) throw Object.assign(new Error(`${module.name} has no RCON the panel can use`), { statusCode: 400 });
     const password = this.servers.password(server.id);
     if (!password) throw Object.assign(new Error("No RCON password set for this server"), { statusCode: 400 });
-    const port = server.rconPort ?? module.defaultRconPort ?? server.port;
-    const key = `${server.game}|${server.host}|${port}|${password}`;
+    const driver = driverOf(server);
+    if (!driver) throw Object.assign(new Error("This game has no RCON the panel can use"), { statusCode: 400 });
+    const port = rconPortOf(server);
+    const user = server.rconUser || module.rconUser || undefined;
+    const key = JSON.stringify([server.game, server.host, port, user, password]);
     const existing = this.pool.get(server.id);
     if (existing && existing.key === key) {
       existing.lastUsed = Date.now();
       return existing.client;
     }
     existing?.client.close();
-    const opts = { host: server.host, port, password };
-    const client = newRconClient(module.protocol, opts);
+    const client = driver.client({ host: server.host, port, password, user });
     this.pool.set(server.id, { client, key, lastUsed: Date.now() });
     return client;
   }
@@ -143,6 +162,61 @@ export class ServerHub {
     this.pool.delete(serverId);
     this.statuses.delete(serverId);
     this.authFailed.delete(serverId);
+    this.streaming.delete(serverId);
+  }
+
+  /** Protocols that carry the log and chat themselves (no log receiver needed). */
+  canStream(server: ServerConfig): boolean {
+    try {
+      return server.hasPassword && !!this.clientFor(server).stream;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Follows a server's log and chat over its admin connection. Throws when the server refuses. */
+  async follow(server: ServerConfig): Promise<void> {
+    try {
+      const client = this.clientFor(server);
+      if (!client.stream) throw new Error(`${GAMES[server.game].name} cannot send its log over RCON`);
+      await client.connect();
+      // Set first: some servers send lines before they confirm.
+      this.streaming.set(server.id, client);
+      await client.stream((e) => {
+        if (this.streaming.get(server.id) === client) this.onStream(server.id, e);
+      });
+    } catch (e) {
+      this.streaming.delete(server.id);
+      this.dropClient(server.id, e as Error);
+      throw e;
+    }
+  }
+
+  unfollow(serverId: number): void {
+    this.streaming.delete(serverId);
+    this.pool.get(serverId)?.client.close();
+    this.pool.delete(serverId);
+  }
+
+  /** False when the connection was lost and `follow` has to run again. */
+  isFollowing(serverId: number): boolean {
+    const client = this.pool.get(serverId)?.client;
+    return !!client?.connected && this.streaming.get(serverId) === client;
+  }
+
+  /** A broken link is rebuilt on the next call. */
+  private dropClient(serverId: number, err: Error): void {
+    if (/authentication failed|banned from RCON/i.test(err.message)) this.authFailed.add(serverId);
+    this.pool.get(serverId)?.client.close();
+    this.pool.delete(serverId);
+  }
+
+  private execOrThrow(server: ServerConfig): Exec {
+    return async (command) => {
+      const r = await this.exec(server, command, false);
+      if (!r.ok) throw new Error(r.error ?? "RCON failed");
+      return r.output;
+    };
   }
 
   /** True when the last RCON attempt was rejected for a bad password. */
@@ -153,16 +227,17 @@ export class ServerHub {
   private closeIdle(): void {
     const now = Date.now();
     for (const [id, p] of this.pool) {
-      if (now - p.lastUsed > IDLE_CLOSE_MS) {
+      if (now - p.lastUsed > IDLE_CLOSE_MS && this.streaming.get(id) !== p.client) {
         p.client.close();
         this.pool.delete(id);
       }
     }
   }
 
-  async exec(server: ServerConfig, command: string): Promise<CommandResult> {
+  /** `count`: false for the panel's own status polling, which is not a command someone sent. */
+  async exec(server: ServerConfig, command: string, count = true): Promise<CommandResult> {
     const started = performance.now();
-    this.stats.commands++;
+    if (count) this.stats.commands++;
     try {
       const client = this.clientFor(server);
       const output = await client.exec(command);
@@ -170,11 +245,8 @@ export class ServerHub {
       return { serverId: server.id, ok: true, command: redactSecrets(command), output: redactSecrets(output), durationMs: Math.round(performance.now() - started) };
     } catch (e) {
       const err = e as Error;
-      this.stats.commandErrors++;
-      if (/authentication failed|banned from RCON/i.test(err.message)) this.authFailed.add(server.id);
-      // A broken link is rebuilt on the next call.
-      this.pool.get(server.id)?.client.close();
-      this.pool.delete(server.id);
+      if (count) this.stats.commandErrors++;
+      this.dropClient(server.id, err);
       return {
         serverId: server.id,
         ok: false,
@@ -199,22 +271,31 @@ export class ServerHub {
 
   /** Runs cfg lines, batched with ";" to keep long presets fast (GoldSrc waits for silence after each request). */
   execScript(server: ServerConfig, lines: string[]): Promise<CommandResult[]> {
-    return this.execMany(server, batchCommands(lines));
+    return this.execMany(server, driverOf(server)?.batch === false ? lines.filter(Boolean) : batchCommands(lines));
+  }
+
+  private async queriedPlayers(server: ServerConfig) {
+    const driver = driverOf(server);
+    if (driver?.query) return (await this.queryStatus(server)).players ?? [];
+    // Read over the admin connection: `players` below already does that.
+    if (driver?.status) return null;
+    return queryPlayerList({ game: server.game, host: server.host, port: server.port });
   }
 
   async players(server: ServerConfig): Promise<PlayersResult> {
     const module = GAMES[server.game];
-    const target = { game: server.game, host: server.host, port: server.port };
-    const queryPromise = module.caps.liveQuery ? queryPlayerList(target).catch(() => null) : Promise.resolve(null);
+    const queryPromise = module.caps.liveQuery ? this.queriedPlayers(server).catch(() => null) : Promise.resolve(null);
     let rconError: string | undefined;
     let fromRcon: Player[] | null = null;
     if (module.caps.rcon && server.hasPassword && this.authFailed.has(server.id)) {
       // Opening a page must not repeat a rejected password until the game server bans the panel.
-      rconError = "The server rejected the RCON password. Update it, or run a console command once it is fixed";
+      rconError = REJECTED;
     } else if (module.caps.rcon && server.hasPassword) {
-      const res = await this.exec(server, module.protocol === "minecraft-tcp" ? "list" : "status");
-      if (res.ok) fromRcon = parseRconPlayers(module.protocol, res.output);
-      else rconError = res.error;
+      try {
+        fromRcon = (await driverOf(server)?.players?.(this.execOrThrow(server))) ?? null;
+      } catch (e) {
+        rconError = (e as Error).message;
+      }
     }
     const queried = await queryPromise;
     if (fromRcon) {
@@ -241,39 +322,29 @@ export class ServerHub {
 
   async maps(server: ServerConfig): Promise<string[]> {
     const module = GAMES[server.game];
-    // Only Source and GoldSrc servers can list their maps over RCON ("maps *"); the others use the module's stock list.
-    if (module.protocol !== "source-tcp" && module.protocol !== "goldsrc-udp") return module.maps;
-    const res = await this.exec(server, "maps *");
-    if (!res.ok) throw Object.assign(new Error(res.error ?? "RCON failed"), { statusCode: 502 });
-    return parseMaps(res.output);
+    // Some servers can list their maps; the others use the module's stock list.
+    const list = driverOf(server)?.maps;
+    if (!list) return module.maps;
+    return this.asked(list(this.execOrThrow(server)));
   }
-}
 
-function newRconClient(protocol: GameProtocol, opts: { host: string; port: number; password: string }): RconClient {
-  switch (protocol) {
-    case "goldsrc-udp":
-      return new GoldSrcRconClient(opts);
-    case "source-tcp":
-      return new SourceRconClient(opts);
-    case "q3-udp":
-      return new Q3RconClient(opts);
-    case "minecraft-tcp":
-      return new MinecraftRconClient(opts);
-    case "gamespy-query":
-    case "none":
-      throw Object.assign(new Error("This game has no RCON the panel can use"), { statusCode: 400 });
+  /** Ban list of a protocol that has its own, or null for the Source/GoldSrc one (routes/bans.ts). */
+  async bans(server: ServerConfig): Promise<BanEntry[] | null> {
+    const list = driverOf(server)?.bans;
+    return list ? this.asked(list(this.execOrThrow(server))) : null;
   }
-}
 
-/** Turns the output of the game's player listing command into players. */
-function parseRconPlayers(protocol: GameProtocol, output: string): Player[] {
-  if (protocol === "minecraft-tcp") {
-    return parseMcList(output).names.map((name) => ({
-      userId: null, name, steamId: null, ip: null, ping: null, time: null, score: null, bot: false, state: null,
-    }));
+  unbanCommands(server: ServerConfig, kind: BanEntry["kind"], value: string): string[] | null {
+    return driverOf(server)?.unban?.(kind, value) ?? null;
   }
-  if (protocol === "q3-udp") return parseQ3Status(output).players;
-  return parseStatus(output).players;
+
+  private async asked<T>(answer: Promise<T>): Promise<T> {
+    try {
+      return await answer;
+    } catch (e) {
+      throw Object.assign(e as Error, { statusCode: 502, expose: true });
+    }
+  }
 }
 
 function formatDuration(seconds: number): string {

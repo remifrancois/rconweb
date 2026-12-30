@@ -5,7 +5,7 @@ import { ChatRepo } from "../src/services/repos2.js";
 import { LiveTracker } from "../src/services/live.js";
 import { ALL_SERVERS, RankRepo, RankService, skillDelta } from "../src/services/rank.js";
 
-const server: ServerConfig = { id: 1, name: "S", game: "cs2", host: "127.0.0.1", port: 27015, rconPort: null, adminPlugin: "none", group: "", notes: "", hasPassword: true, createdAt: "" };
+const server: ServerConfig = { id: 1, name: "S", game: "cs2", host: "127.0.0.1", port: 27015, rconPort: null, rconUser: "", adminPlugin: "none", group: "", notes: "", hasPassword: true, createdAt: "" };
 
 function setup() {
   const db = openMemoryDb();
