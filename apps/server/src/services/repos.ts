@@ -1,4 +1,4 @@
-import type { AdminPlugin, AuditEntry, GameId, Role, ServerConfig, ServerInput, User } from "@rcon/shared";
+import { BUILTIN_ROLES, PERMISSIONS, isBuiltinRole, normalizePermissions, type AdminPlugin, type AuditEntry, type BuiltinRole, type GameId, type Permission, type Role, type RoleInfo, type RoleInput, type ServerConfig, type ServerInput, type User } from "@rcon/shared";
 import type { DB } from "../lib/db.js";
 import type { SecretBox } from "../lib/crypto.js";
 import { redactSecrets } from "../lib/redact.js";
@@ -141,11 +141,35 @@ interface UserRow {
   id: number;
   username: string;
   password_hash: string;
-  role: Role;
+  role: BuiltinRole;
+  role_id: string | null;
+  role_name: string | null;
+  role_permissions: string | null;
   created_at: string;
 }
 
-const toUser = (r: UserRow): User => ({ id: r.id, username: r.username, role: r.role, createdAt: r.created_at });
+/** Unknown names (from a newer or edited database) are dropped, never guessed. */
+function parsePermissions(json: string | null): Permission[] {
+  try {
+    const list: unknown = JSON.parse(json ?? "[]");
+    return Array.isArray(list) ? normalizePermissions(PERMISSIONS.filter((p) => list.includes(p))) : [];
+  } catch {
+    return [];
+  }
+}
+
+const toUser = (r: UserRow): User => ({
+  id: r.id,
+  username: r.username,
+  role: r.role_id ?? r.role,
+  roleName: r.role_name,
+  permissions: r.role_id ? parsePermissions(r.role_permissions) : [...BUILTIN_ROLES[r.role]],
+  createdAt: r.created_at,
+});
+
+const USERS = "SELECT u.*, r.name AS role_name, r.permissions AS role_permissions FROM users u LEFT JOIN roles r ON r.id = u.role_id";
+/** The two columns behind a role id. */
+const roleColumns = (role: Role): [string, string | null] => (isBuiltinRole(role) ? [role, null] : ["viewer", role]);
 
 export class UserRepo {
   constructor(private readonly db: DB) {}
@@ -155,23 +179,23 @@ export class UserRepo {
   }
 
   list(): User[] {
-    return (this.db.prepare("SELECT * FROM users ORDER BY username").all() as unknown as UserRow[]).map(toUser);
+    return (this.db.prepare(`${USERS} ORDER BY u.username`).all() as unknown as UserRow[]).map(toUser);
   }
 
   get(id: number): User | null {
-    const r = this.db.prepare("SELECT * FROM users WHERE id = ?").get(id) as unknown as UserRow | undefined;
+    const r = this.db.prepare(`${USERS} WHERE u.id = ?`).get(id) as unknown as UserRow | undefined;
     return r ? toUser(r) : null;
   }
 
   findForLogin(username: string): { user: User; hash: string } | null {
-    const r = this.db.prepare("SELECT * FROM users WHERE username = ?").get(username) as unknown as UserRow | undefined;
+    const r = this.db.prepare(`${USERS} WHERE u.username = ?`).get(username) as unknown as UserRow | undefined;
     return r ? { user: toUser(r), hash: r.password_hash } : null;
   }
 
   create(username: string, passwordHash: string, role: Role): User {
     const res = this.db
-      .prepare("INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)")
-      .run(username, passwordHash, role);
+      .prepare("INSERT INTO users (username, password_hash, role, role_id) VALUES (?, ?, ?, ?)")
+      .run(username, passwordHash, ...roleColumns(role));
     return this.get(Number(res.lastInsertRowid))!;
   }
 
@@ -186,7 +210,7 @@ export class UserRepo {
   }
 
   update(id: number, fields: { role?: Role; passwordHash?: string }): User | null {
-    if (fields.role) this.db.prepare("UPDATE users SET role = ? WHERE id = ?").run(fields.role, id);
+    if (fields.role) this.db.prepare("UPDATE users SET role = ?, role_id = ? WHERE id = ?").run(...roleColumns(fields.role), id);
     if (fields.passwordHash) this.db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(fields.passwordHash, id);
     return this.get(id);
   }
@@ -202,6 +226,57 @@ export class UserRepo {
 
   adminCount(): number {
     return (this.db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'").get() as { n: number }).n;
+  }
+}
+
+interface RoleRow {
+  id: string;
+  name: string;
+  description: string;
+  permissions: string;
+  users: number;
+}
+
+/** Custom roles. The built-in ones live in code (BUILTIN_ROLES) and can't be changed. */
+export class RoleRepo {
+  constructor(private readonly db: DB) {}
+
+  list(): RoleInfo[] {
+    const count = (role: string) => (this.db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = ? AND role_id IS NULL").get(role) as { n: number }).n;
+    const builtin = (Object.keys(BUILTIN_ROLES) as BuiltinRole[]).map((id): RoleInfo => ({
+      id, name: id, description: "", permissions: [...BUILTIN_ROLES[id]], builtin: true, users: count(id),
+    }));
+    const rows = this.db
+      .prepare("SELECT r.*, (SELECT COUNT(*) FROM users u WHERE u.role_id = r.id) AS users FROM roles r ORDER BY r.name COLLATE NOCASE")
+      .all() as unknown as RoleRow[];
+    return [...builtin, ...rows.map((r): RoleInfo => ({ id: r.id, name: r.name, description: r.description, permissions: parsePermissions(r.permissions), builtin: false, users: r.users }))];
+  }
+
+  get(id: string): RoleInfo | null {
+    return this.list().find((r) => r.id === id) ?? null;
+  }
+
+  nameTaken(name: string, exceptId?: string): boolean {
+    return this.list().some((r) => r.id !== exceptId && r.name.toLowerCase() === name.toLowerCase());
+  }
+
+  create(id: string, input: RoleInput): RoleInfo {
+    this.db
+      .prepare("INSERT INTO roles (id, name, description, permissions) VALUES (?, ?, ?, ?)")
+      .run(id, input.name, input.description, JSON.stringify(normalizePermissions(input.permissions)));
+    return this.get(id)!;
+  }
+
+  update(id: string, input: RoleInput): RoleInfo | null {
+    this.db
+      .prepare("UPDATE roles SET name = ?, description = ?, permissions = ? WHERE id = ?")
+      .run(input.name, input.description, JSON.stringify(normalizePermissions(input.permissions)), id);
+    return this.get(id);
+  }
+
+  /** False when an account still has the role. */
+  delete(id: string): boolean {
+    return this.db.prepare("DELETE FROM roles WHERE id = ? AND NOT EXISTS (SELECT 1 FROM users WHERE role_id = roles.id)").run(id).changes > 0;
   }
 }
 

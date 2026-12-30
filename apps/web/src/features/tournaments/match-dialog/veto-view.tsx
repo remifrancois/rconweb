@@ -18,7 +18,7 @@ export function VetoView({ t, m, teamName, bo1Map, setBo1Map, refresh }: {
   setBo1Map: (v: string) => void;
   refresh: (r: TournamentRecord) => void;
 }) {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("tournaments.run");
   const { t: tr } = useT();
   const vetoDone = !!m.veto && m.veto.done.length === m.veto.steps.length;
   const step = m.veto && !vetoDone ? m.veto.steps[m.veto.done.length] : null;

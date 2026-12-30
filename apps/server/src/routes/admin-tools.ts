@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { cvarsFor, parseCvarValues, parsePluginList, validateCvarValue, type ServerConfig } from "@rcon/shared";
+import { cvarsFor, hasPermission, parseCvarValues, parsePluginList, validateCvarValue, type ServerConfig } from "@rcon/shared";
 import { requireCap } from "./capabilities.js";
 import type { AppContext } from "./context.js";
 import { sanitizeText } from "../services/templates.js";
@@ -70,7 +70,7 @@ export function registerAdminToolRoutes(app: FastifyInstance, ctx: AppContext): 
 
   // ------------------------------------------------------------------ quick settings (cvars)
 
-  app.get("/api/servers/:id/cvars", guard.operator, async (req, reply) => {
+  app.get("/api/servers/:id/cvars", guard.can("servers.control"), async (req, reply) => {
     const s = ctx.loadServer(req);
     requireCap(s, "quickSettings", "Quick settings");
     const names = cvarsFor(s.game).map((c) => c.name);
@@ -80,7 +80,7 @@ export function registerAdminToolRoutes(app: FastifyInstance, ctx: AppContext): 
     return { values: Object.fromEntries(names.filter((n) => n in parsed).map((n) => [n, parsed[n]!])) };
   });
 
-  app.post("/api/servers/:id/cvar", guard.operator, async (req, reply) => {
+  app.post("/api/servers/:id/cvar", guard.can("servers.control"), async (req, reply) => {
     const s = ctx.loadServer(req);
     const body = z.object({ name: z.string().max(64), value: z.union([z.number(), z.string().max(32), z.boolean()]) }).parse(req.body);
     const cvar = cvarsFor(s.game).find((c) => c.name === body.name);
@@ -103,7 +103,7 @@ export function registerAdminToolRoutes(app: FastifyInstance, ctx: AppContext): 
   const kindParam = z.object({ kind: z.enum(["meta", "amxx"]) });
   const allowed = (s: ServerConfig, kind: "meta" | "amxx") => (kind === "meta" ? s.adminPlugin !== "none" : s.adminPlugin === "amxmodx" && s.game === "cs16");
 
-  app.get("/api/servers/:id/plugins/:kind", guard.operator, async (req, reply) => {
+  app.get("/api/servers/:id/plugins/:kind", guard.can("servers.control"), async (req, reply) => {
     const s = ctx.loadServer(req);
     const { kind } = kindParam.parse(req.params);
     if (!allowed(s, kind)) return reply.code(400).send({ error: kind === "meta" ? "This server has no Metamod-based admin plugin set" : "AMX Mod X is only for CS 1.6 servers with the AMX Mod X plugin set" });
@@ -112,7 +112,7 @@ export function registerAdminToolRoutes(app: FastifyInstance, ctx: AppContext): 
     return { raw: r.output, rows: parsePluginList(r.output, kind) };
   });
 
-  app.post("/api/servers/:id/plugins/:kind", guard.operator, async (req, reply) => {
+  app.post("/api/servers/:id/plugins/:kind", guard.can("servers.control"), async (req, reply) => {
     const s = ctx.loadServer(req);
     const { kind } = kindParam.parse(req.params);
     if (!allowed(s, kind)) return reply.code(400).send({ error: "Not available on this server" });
@@ -124,7 +124,7 @@ export function registerAdminToolRoutes(app: FastifyInstance, ctx: AppContext): 
       })
       .parse(req.body);
     const { command, adminOnly } = pluginCommand(kind, body.action, body.target, body.message);
-    if (adminOnly && req.user!.role !== "admin") return reply.code(403).send({ error: "Only admins can load or unload plugins" });
+    if (adminOnly && !hasPermission(req.user, "console.full")) return reply.code(403).send({ error: "Loading or unloading plugins needs the unrestricted console permission" });
     audit.add(req.user!.username, s.id, `${kind}:${body.action}`, command);
     const r = await hub.exec(s, command);
     ctx.pushConsole(req.user!.username, s, command, r.ok ? r.output : (r.error ?? ""), r.ok);

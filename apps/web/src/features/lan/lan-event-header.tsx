@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { LanDialog } from "@/features/lan/lan-dialog";
 
 export function LanEventHeader({ e, closed }: { e: LanEvent; closed: boolean }) {
-  const isAdmin = useCan("admin");
+  const canManage = useCan("lan.manage");
   const navigate = useNavigate();
   const { t: tr, formatDateTime } = useT();
   const del = useMutation({ mutationFn: () => api.deleteLan(e.id), onSuccess: () => navigate("/lan"), onError: (x) => toast.error((x as Error).message) });
@@ -38,7 +38,7 @@ export function LanEventHeader({ e, closed }: { e: LanEvent; closed: boolean }) 
             <PlayCircle /> {tr("lanx.nowPlaying")}
           </Link>
         </Button>
-        {isAdmin && (
+        {canManage && (
           <>
             <LanDialog
               event={e}

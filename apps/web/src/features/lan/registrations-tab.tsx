@@ -9,7 +9,7 @@ import { RegistrationForm } from "./registration-form";
 
 export function RegistrationsTab({ eventId, closed }: { eventId: number; closed: boolean }) {
   const { t, tp } = useT();
-  const canEdit = useCan("operator") && !closed;
+  const canEdit = useCan("lan.run") && !closed;
   const q = useQuery({ queryKey: ["lan-registrations", eventId], queryFn: () => lanApi.registrations(eventId) });
   const list = q.data ?? [];
   const accepted = list.filter((r) => r.status === "accepted").length;

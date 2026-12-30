@@ -6,7 +6,7 @@ import { useCan } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 
 export function RankChatToggle({ serverId }: { serverId: number }) {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("servers.control");
   const qc = useQueryClient();
   const { t } = useT();
   const q = useQuery({ queryKey: ["rank-chat", serverId], queryFn: () => api.rankChat(serverId) });

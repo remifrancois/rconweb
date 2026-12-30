@@ -3,7 +3,7 @@ import type { ServerConfig } from "@rcon/shared";
 import type { AppOptions } from "./options.js";
 import { SqliteSessionStore } from "./lib/session-store.js";
 import { SESSION_TTL_MS } from "./plugins.js";
-import { AuditRepo, ServerRepo, UserRepo } from "./services/repos.js";
+import { AuditRepo, ServerRepo, RoleRepo, UserRepo } from "./services/repos.js";
 import { ServerHub } from "./services/hub.js";
 import { LiveFeeds } from "./services/live-feeds.js";
 import { redactSecrets } from "./lib/redact.js";
@@ -20,19 +20,20 @@ import { RankRepo, RankService, sayText } from "./services/rank.js";
 import { createLanServices } from "./services/lan/index.js";
 import { AgentPki } from "./services/agent-pki.js";
 import { idParam, user } from "./routes/shared.js";
-import { requireRole, type AppContext } from "./routes/context.js";
+import { guards, type AppContext } from "./routes/context.js";
 
 /** Builds the repositories and services and bundles them, with the role guards and shared helpers, into the route context. */
 export async function createContext(app: FastifyInstance, opts: AppOptions): Promise<AppContext> {
   const servers = new ServerRepo(opts.db, opts.box);
   const users = new UserRepo(opts.db);
+  const roles = new RoleRepo(opts.db);
   const audit = new AuditRepo(opts.db);
   const hub = new ServerHub(servers, opts.pollIntervalSec);
   const store = new SqliteSessionStore(opts.db, SESSION_TTL_MS);
 
   const demoAccounts = opts.demoAccounts?.length ? opts.demoAccounts : null;
 
-  const guard = { viewer: { preHandler: requireRole("viewer") }, operator: { preHandler: requireRole("operator") }, admin: { preHandler: requireRole("admin") } };
+  const guard = guards;
 
   // Phase 2 services: logs, live state, matches, presets, messages, schedules, enrichment.
   const chat = new ChatRepo(opts.db);
@@ -144,6 +145,7 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
   return {
     servers,
     users,
+    roles,
     audit,
     chat,
     logSettings,

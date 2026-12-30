@@ -4,7 +4,8 @@
  * the browser; changes live in memory until the page is reloaded.
  */
 import { toast } from "sonner";
-import type { CommandResult, User } from "@rcon/shared";
+import { BUILTIN_ROLES, normalizePermissions, type BuiltinRole, type CommandResult, type RoleInfo, type User } from "@rcon/shared";
+import { rolesEn } from "../lib/i18n-roles";
 import { newLanRead, newServer, newTournament, tournamentWrite } from "./created";
 import snapshotJson from "./snapshot.json";
 
@@ -32,6 +33,36 @@ const store = {
   presets: structuredClone(snap["/api/presets"].saved) as Json[],
   webhooks: structuredClone(snap["/api/webhooks"].webhooks) as Json[],
 };
+/** The same ready-made roles as a new panel (see the migration in apps/server/src/lib/db.ts). */
+const customRoles: Omit<RoleInfo, "users" | "builtin">[] = [
+  { id: "lan-admin", ...rolesEn.seed["lan-admin"], permissions: ["servers.control", "players.moderate", "chat.send", "matches.run", "tournaments.run", "tournaments.manage", "lan.run", "lan.manage"] },
+  { id: "moderator", ...rolesEn.seed.moderator, permissions: ["players.moderate", "chat.send"] },
+  { id: "referee", ...rolesEn.seed.referee, permissions: ["players.moderate", "chat.send", "matches.run", "tournaments.run"] },
+  { id: "technician", ...rolesEn.seed.technician, permissions: ["servers.manage", "servers.control", "console.use", "chat.send", "presets.manage", "schedules.manage"] },
+  { id: "tournament-admin", ...rolesEn.seed["tournament-admin"], permissions: ["chat.send", "matches.run", "tournaments.run", "tournaments.manage"] },
+];
+const roleList = (): RoleInfo[] =>
+  [
+    ...(Object.keys(BUILTIN_ROLES) as BuiltinRole[]).map((id) => ({ id, name: id, description: "", permissions: [...BUILTIN_ROLES[id]], builtin: true })),
+    ...customRoles.map((r) => ({ ...r, builtin: false })),
+  ].map((r) => ({ ...r, users: store.users.filter((u) => u.role === r.id).length }));
+const withRole = <T extends { role: string }>(u: T) => {
+  const r = roleList().find((x) => x.id === u.role);
+  return { ...u, roleName: r && !r.builtin ? r.name : null, permissions: r?.permissions ?? [] };
+};
+
+function writeRole(method: string, id: string | undefined, body: Json): Json {
+  const i = customRoles.findIndex((r) => r.id === id);
+  if (method === "DELETE") {
+    if (i >= 0) customRoles.splice(i, 1);
+    return { ok: true };
+  }
+  const role = { id: id ?? `role-${++nextId}`, name: String(body.name), description: String(body.description ?? ""), permissions: normalizePermissions(body.permissions ?? []) };
+  if (i >= 0) customRoles[i] = role;
+  else customRoles.push(role);
+  return roleList().find((r) => r.id === role.id);
+}
+
 let nextId = 1000;
 let warned = false;
 
@@ -39,7 +70,7 @@ const currentUser = (): User | null => {
   const name = sessionStorage.getItem(KEY);
   if (!name) return null;
   const d = (snap["demoUsers"] as { username: string; role: string | null }[]).find((u) => u.username === name);
-  return { ...(snap["user"] as User), username: name, role: (d?.role ?? "viewer") as User["role"] };
+  return withRole({ ...(snap["user"] as User), username: name, role: d?.role ?? "viewer" });
 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -56,7 +87,8 @@ function read(path: string, query: URLSearchParams, full: string): Json {
   if (path === "/api/lan") return store.lan;
   if (path === "/api/messages") return store.messages;
   if (path === "/api/schedules") return store.schedules;
-  if (path === "/api/users") return store.users;
+  if (path === "/api/users") return store.users.map(withRole);
+  if (path === "/api/roles") return roleList();
   if (path === "/api/presets") return { builtin: snap["/api/presets"].builtin, saved: store.presets };
   if (path === "/api/webhooks") return { ...snap["/api/webhooks"], webhooks: store.webhooks };
 
@@ -158,6 +190,9 @@ function write(method: string, path: string, body: Json): Json {
     if (!next) throw new MockError("Not available in the static demo", 404);
     return (store.tournaments[i] = next);
   }
+
+  const rolePath = /^\/api\/roles(?:\/([a-z0-9-]+))?$/.exec(path);
+  if (rolePath) return writeRole(method, rolePath[1], body);
 
   const list = listFor(path);
   const m = /^\/api\/[a-z]+\/(\d+)$/.exec(path);

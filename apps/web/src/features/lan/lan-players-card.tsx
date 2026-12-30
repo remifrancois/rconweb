@@ -15,7 +15,7 @@ import { useCan } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 
 export function LanPlayersCard({ eventId: id, players }: { eventId: number; players: LanPlayer[] | undefined }) {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("lan.run");
   const qc = useQueryClient();
   const [csv, setCsv] = useState("");
   const [filter, setFilter] = useState("");

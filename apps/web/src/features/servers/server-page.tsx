@@ -18,10 +18,11 @@ import { OverviewPanel } from "@/features/servers/tabs/overview-panel";
 import { RankPanel } from "@/features/rank/rank-panel";
 import { PluginsPanel } from "@/features/servers/tabs/plugins-panel";
 import { AdminPluginPanel } from "@/features/servers/tabs/admin/admin-plugin-panel";
-import { useServer } from "@/lib/hooks";
+import { useServer, useCan } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 
 export function ServerPage() {
+  const canModerate = useCan("players.moderate");
   const id = Number(useParams().id);
   const { data: server, isLoading, error } = useServer(id);
   const match = useMatch(id);
@@ -83,7 +84,7 @@ export function ServerPage() {
           {caps.players && <TabsTrigger value="players">{t("serverTabs.players")}</TabsTrigger>}
           {caps.quickActions && <TabsTrigger value="actions">{t("serverTabs.actions")}</TabsTrigger>}
           {caps.changeMap && <TabsTrigger value="maps">{t("serverTabs.maps")}</TabsTrigger>}
-          {caps.ban && <TabsTrigger value="bans">{t("serverTabs.bans")}</TabsTrigger>}
+          {caps.ban && canModerate && <TabsTrigger value="bans">{t("serverTabs.bans")}</TabsTrigger>}
           {hasAdminTab && <TabsTrigger value="admin">{t("admin.tab", { plugin: server.adminPlugin === "amxmodx" ? "AMX" : "SourceMod" })}</TabsTrigger>}
           {caps.rcon && server.adminPlugin !== "none" && <TabsTrigger value="metamod">{t("plg.metaTab")}</TabsTrigger>}
           {server.adminPlugin === "amxmodx" && server.game === "cs16" && <TabsTrigger value="amxx">{t("plg.amxTab")}</TabsTrigger>}

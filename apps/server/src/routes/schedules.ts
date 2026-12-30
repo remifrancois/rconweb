@@ -1,6 +1,7 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { presetCommands } from "@rcon/shared";
+import { assertAllowed } from "../services/console-policy.js";
 import { idParam, serverIds, user } from "./shared.js";
 import type { AppContext } from "./context.js";
 
@@ -23,23 +24,33 @@ export function registerScheduleRoutes(app: FastifyInstance, ctx: AppContext): v
     .refine((s) => (s.kind === "daily" ? !!s.time : !!s.intervalMin), "Daily schedules need a time, interval schedules need minutes")
     .refine((s) => presetCommands(s.commands).length > 0, "Add at least one command");
 
-  app.get("/api/schedules", guard.viewer, async () => ctx.schedules.list());
+  /** Scheduled commands follow the same rules as the console, on every server they target. */
+  const parse = (req: FastifyRequest) => {
+    const input = scheduleInput.parse(req.body);
+    for (const id of input.serverIds) {
+      const server = ctx.servers.get(id);
+      if (server) assertAllowed(req.user!, presetCommands(input.commands), server.game);
+    }
+    return input;
+  };
 
-  app.post("/api/schedules", guard.admin, async (req, reply) => {
-    const s = ctx.schedules.create(scheduleInput.parse(req.body));
+  app.get("/api/schedules", guard.signedIn, async () => ctx.schedules.list());
+
+  app.post("/api/schedules", guard.can("schedules.manage"), async (req, reply) => {
+    const s = ctx.schedules.create(parse(req));
     audit.add(user(req), null, "schedule-create", `${s.name}: ${s.commands}`);
     return reply.code(201).send(s);
   });
 
-  app.put("/api/schedules/:id", guard.admin, async (req, reply) => {
+  app.put("/api/schedules/:id", guard.can("schedules.manage"), async (req, reply) => {
     const { id } = idParam.parse(req.params);
-    const s = ctx.schedules.update(id, scheduleInput.parse(req.body));
+    const s = ctx.schedules.update(id, parse(req));
     if (!s) return reply.code(404).send({ error: "Schedule not found" });
     audit.add(user(req), null, "schedule-update", `${s.name}: ${s.commands}`);
     return s;
   });
 
-  app.delete("/api/schedules/:id", guard.admin, async (req, reply) => {
+  app.delete("/api/schedules/:id", guard.can("schedules.manage"), async (req, reply) => {
     const { id } = idParam.parse(req.params);
     const s = ctx.schedules.get(id);
     if (!s || !ctx.schedules.delete(id)) return reply.code(404).send({ error: "Schedule not found" });
@@ -47,7 +58,7 @@ export function registerScheduleRoutes(app: FastifyInstance, ctx: AppContext): v
     return { ok: true };
   });
 
-  app.post("/api/schedules/:id/run", guard.admin, async (req, reply) => {
+  app.post("/api/schedules/:id/run", guard.can("schedules.manage"), async (req, reply) => {
     const { id } = idParam.parse(req.params);
     const s = ctx.schedules.get(id);
     if (!s) return reply.code(404).send({ error: "Schedule not found" });

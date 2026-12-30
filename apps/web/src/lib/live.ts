@@ -115,6 +115,9 @@ export function useLiveEvents(enabled: boolean) {
         } else if (ev.type === "lan") {
           // Every LAN query of the event ("lan", "lan-players", "lan-wall", "lan-schedule", "lan-calls"…).
           void qc.invalidateQueries({ predicate: (q) => typeof q.queryKey[0] === "string" && q.queryKey[0].startsWith("lan") && q.queryKey[1] === ev.id });
+        } else if (ev.type === "roles-changed") {
+          void qc.invalidateQueries({ queryKey: ["auth"] });
+          void qc.invalidateQueries({ queryKey: ["roles"] });
         } else if (ev.type === "servers-changed") {
           void qc.invalidateQueries({ queryKey: ["servers"] });
         }

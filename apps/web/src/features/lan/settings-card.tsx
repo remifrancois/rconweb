@@ -19,7 +19,7 @@ const num = (v: string, min: number, max: number, fallback: number) => Math.max(
 /** Rules text, room plan size, team size limits and auto-publish. Admins edit; everyone else reads the rules. */
 export function SettingsCard({ eventId, closed }: { eventId: number; closed: boolean }) {
   const { t } = useT();
-  const isAdmin = useCan("admin") && !closed;
+  const canManage = useCan("lan.manage") && !closed;
   const refresh = useRefresh(eventId);
   const q = useQuery({ queryKey: ["lan-settings", eventId], queryFn: () => lanApi.settings(eventId) });
   const [d, setD] = useState<LanSettingsInput | null>(null);
@@ -39,7 +39,7 @@ export function SettingsCard({ eventId, closed }: { eventId: number; closed: boo
   const field = (id: string, label: string, key: Exclude<keyof LanSettingsInput, "rules">, min: number, max: number) => (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type="number" min={min} max={max} disabled={!isAdmin} value={d[key]} onChange={(e) => setD({ ...d, [key]: num(e.target.value, min, max, d[key]) })} />
+      <Input id={id} type="number" min={min} max={max} disabled={!canManage} value={d[key]} onChange={(e) => setD({ ...d, [key]: num(e.target.value, min, max, d[key]) })} />
     </div>
   );
   return (
@@ -60,7 +60,7 @@ export function SettingsCard({ eventId, closed }: { eventId: number; closed: boo
         <div className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-1.5">
             <Label htmlFor="srules">{t("lanx.settings.rules")}</Label>
-            <Textarea id="srules" rows={10} className="font-mono text-xs" disabled={!isAdmin} maxLength={20000} value={d.rules} onChange={(e) => setD({ ...d, rules: e.target.value })} />
+            <Textarea id="srules" rows={10} className="font-mono text-xs" disabled={!canManage} maxLength={20000} value={d.rules} onChange={(e) => setD({ ...d, rules: e.target.value })} />
             <p className="text-xs text-muted-foreground">{t("lanx.settings.markdownHint")}</p>
           </div>
           <div className="grid content-start gap-1.5">
@@ -68,7 +68,7 @@ export function SettingsCard({ eventId, closed }: { eventId: number; closed: boo
             <div className="min-h-24 rounded-lg border p-3">{d.rules.trim() ? <Markdown text={d.rules} /> : <span className="text-sm text-muted-foreground">{t("lanx.settings.noRules")}</span>}</div>
           </div>
         </div>
-        {isAdmin && (
+        {canManage && (
           <div>
             <Button disabled={save.isPending} onClick={() => save.mutate()}>
               {t("common.save")}

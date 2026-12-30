@@ -8,6 +8,8 @@ import type {
   PlayersResult,
   QuickAction,
   Role,
+  RoleInfo,
+  RoleInput,
   ServerConfig,
   ServerInput,
   ServerStatus,
@@ -253,6 +255,11 @@ export const api = {
 
   scanNetworks: () => request<ScanNetwork[]>("GET", "/api/scan/networks"),
   scan: (r: ScanRequest) => request<ScanResponse>("POST", "/api/scan", r),
+
+  roles: () => request<RoleInfo[]>("GET", "/api/roles"),
+  createRole: (input: RoleInput) => request<RoleInfo>("POST", "/api/roles", input),
+  updateRole: (id: string, input: RoleInput) => request<RoleInfo>("PUT", `/api/roles/${id}`, input),
+  deleteRole: (id: string) => request<{ ok: true }>("DELETE", `/api/roles/${id}`),
 
   users: () => request<User[]>("GET", "/api/users"),
   createUser: (username: string, password: string, role: Role) => request<User>("POST", "/api/users", { username, password, role }),

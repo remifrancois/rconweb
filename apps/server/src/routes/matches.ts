@@ -20,9 +20,9 @@ export function registerMatchRoutes(app: FastifyInstance, ctx: AppContext): void
     password: z.string().max(64).optional(),
   });
 
-  app.get("/api/servers/:id/match", guard.viewer, async (req) => ctx.matches.get(ctx.loadServer(req).id));
+  app.get("/api/servers/:id/match", guard.signedIn, async (req) => ctx.matches.get(ctx.loadServer(req).id));
 
-  app.post("/api/servers/:id/match", guard.operator, async (req, reply) => {
+  app.post("/api/servers/:id/match", guard.can("matches.run"), async (req, reply) => {
     const server = ctx.loadServer(req);
     requireCap(server, "match", "The match manager");
     const input = matchInput.parse(req.body);
@@ -34,7 +34,7 @@ export function registerMatchRoutes(app: FastifyInstance, ctx: AppContext): void
     }
   });
 
-  app.post("/api/servers/:id/match/:action", guard.operator, async (req, reply) => {
+  app.post("/api/servers/:id/match/:action", guard.can("matches.run"), async (req, reply) => {
     const server = ctx.loadServer(req);
     requireCap(server, "match", "The match manager");
     const { action } = z.object({ action: z.enum(["force-start", "pause", "unpause", "end", "go-live", "swap"]) }).parse(req.params);
@@ -46,5 +46,5 @@ export function registerMatchRoutes(app: FastifyInstance, ctx: AppContext): void
     }
   });
 
-  app.get("/api/matches", guard.viewer, async () => ctx.matches.history(100));
+  app.get("/api/matches", guard.signedIn, async () => ctx.matches.history(100));
 }

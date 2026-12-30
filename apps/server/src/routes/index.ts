@@ -22,6 +22,7 @@ import { registerScanRoutes } from "./scan.js";
 import { registerScheduleRoutes } from "./schedules.js";
 import { registerServerRoutes } from "./servers.js";
 import { registerTournamentRoutes } from "./tournaments.js";
+import { registerRoleRoutes } from "./roles.js";
 import { registerUserRoutes } from "./users.js";
 import { registerWebhookRoutes } from "./webhooks.js";
 import { registerWsRoutes } from "./ws.js";
@@ -34,6 +35,7 @@ export function registerRoutes(app: FastifyInstance, ctx: AppContext): void {
   registerScanRoutes(app, ctx);
   registerRconRoutes(app, ctx);
   registerAuditRoutes(app, ctx);
+  registerRoleRoutes(app, ctx);
   registerUserRoutes(app, ctx);
   registerPresetRoutes(app, ctx);
   registerLogRoutes(app, ctx);

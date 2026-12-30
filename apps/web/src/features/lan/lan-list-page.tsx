@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n";
 import { LanDialog } from "@/features/lan/lan-dialog";
 
 export function LanListPage() {
-  const isAdmin = useCan("admin");
+  const canManage = useCan("lan.manage");
   const navigate = useNavigate();
   const create = useCreateIntent();
   const q = useQuery({ queryKey: ["lan-events"], queryFn: api.lanEvents });
@@ -22,7 +22,7 @@ export function LanListPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{t("nav.lan")}</h1>
           <p className="text-sm text-muted-foreground">{t("lan.subtitle")}</p>
         </div>
-        {isAdmin && (
+        {canManage && (
           <LanDialog
             defaultOpen={create}
             onSaved={(e) => navigate(`/lan/${e.id}`)}

@@ -6,10 +6,10 @@ import { credentials, idParam } from "./shared.js";
 import type { AppContext } from "./context.js";
 
 export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void {
-  const { guard, audit, users, store, feeds } = ctx;
+  const { guard, audit, users, roles, store, feeds } = ctx;
   app.get("/api/users", guard.admin, async () => users.list());
 
-  const roleEnum = z.enum(["admin", "operator", "viewer"]);
+  const roleEnum = z.string().max(64).refine((id) => roles.get(id) !== null, "Unknown role");
 
   app.post("/api/users", guard.admin, async (req, reply) => {
     const body = credentials.extend({ role: roleEnum }).parse(req.body);
@@ -18,7 +18,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
     const hash = await hashPassword(body.password);
     if (users.findForLogin(body.username)) return reply.code(409).send({ error: "Username already taken" });
     const u = users.create(body.username, hash, body.role);
-    audit.add(req.user!.username, null, "user-create", `${u.username} (${u.role})`);
+    audit.add(req.user!.username, null, "user-create", `${u.username} (${u.roleName ?? u.role})`);
     return reply.code(201).send(u);
   });
 

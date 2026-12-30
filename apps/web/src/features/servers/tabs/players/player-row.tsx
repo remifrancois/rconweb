@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n";
 import { ACTION_META } from "@/features/servers/tabs/players/player-action-dialog";
 
 export function PlayerRow({ p, server, onAction }: { p: Player; server: ServerView; onAction: (a: PlayerAction) => void }) {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("players.moderate");
   const { t } = useT();
   return (
     <TableRow>

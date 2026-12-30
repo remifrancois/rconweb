@@ -13,7 +13,7 @@ import type { AppOptions } from "../src/options.js";
 import { DUMMY_HASH, hashPassword, needsRehash, SecretBox, verifyPassword } from "../src/lib/crypto.js";
 import { openDb, openMemoryDb } from "../src/lib/db.js";
 import { weakPassword } from "../src/lib/password-rules.js";
-import { forRole, redactPasswords, redactSecrets } from "../src/lib/redact.js";
+import { forUser, redactPasswords, redactSecrets } from "../src/lib/redact.js";
 import { rateLimitKey } from "../src/plugins.js";
 import { GoldSrcRconClient } from "../src/protocols/goldsrc-rcon.js";
 import { slpToResult } from "../src/protocols/minecraft.js";
@@ -107,10 +107,10 @@ describe("redaction", () => {
 
   it("hides console output and raw logs from viewers, on copies", () => {
     const match = { type: "match", serverId: 1, match: { settings: { password: "join" } } } as unknown as WsEvent;
-    expect(JSON.stringify(forRole(match, "viewer"))).not.toContain("join");
+    expect(JSON.stringify(forUser(match, { permissions: [] }))).not.toContain("join");
     expect(JSON.stringify(match)).toContain("join");
-    expect(forRole({ type: "log" } as WsEvent, "viewer")).toBeNull();
-    expect(forRole({ type: "console" } as WsEvent, "viewer")).toBeNull();
+    expect(forUser({ type: "log" } as WsEvent, { permissions: [] })).toBeNull();
+    expect(forUser({ type: "console" } as WsEvent, { permissions: [] })).toBeNull();
     expect(redactPasswords({ at: new Date(0) })).toEqual({ at: new Date(0) });
   });
 });

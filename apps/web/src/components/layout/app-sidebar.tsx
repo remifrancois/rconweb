@@ -1,12 +1,13 @@
 import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CalendarClock, Crosshair, HardDrive, LayoutDashboard, LogOut, Map as MapIcon, Medal, Megaphone, MessageSquareText, MessagesSquare, Network, Radar, ScrollText, Settings, SlidersHorizontal, Swords, Terminal, Trophy, Users } from "lucide-react";
+import { BookOpen, CalendarClock, Crosshair, HardDrive, LayoutDashboard, KeyRound, LogOut, Map as MapIcon, Medal, Megaphone, MessageSquareText, MessagesSquare, Network, Radar, ScrollText, Settings, SlidersHorizontal, Swords, Terminal, Trophy, Users } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { api, STATIC_DEMO } from "@/lib/api";
-import { useAuth, useCan } from "@/lib/hooks";
+import { useAuth, useCan, useIsAdmin } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
+import { useRoleText } from "@/lib/role-names";
 import { PasswordButton } from "@/features/auth/password-button";
 import { LangSwitcher } from "@/components/layout/lang-switcher";
 import { NavItem } from "@/components/layout/nav-item";
@@ -14,8 +15,13 @@ import { ServerNavGroups } from "@/components/layout/server-nav-groups";
 
 export function AppSidebar() {
   const { data: auth } = useAuth();
-  const isAdmin = useCan("admin");
-  const canOperate = useCan("operator");
+  const isAdmin = useIsAdmin();
+  const canBroadcast = useCan("console.use");
+  const canScan = useCan("servers.manage");
+  const canAgents = useCan("agents.manage");
+  const canAudit = useCan("audit.view");
+  const canSettings = useCan("settings.manage");
+  const roleText = useRoleText();
   const qc = useQueryClient();
   const { t } = useT();
 
@@ -47,7 +53,7 @@ export function AppSidebar() {
               <NavItem to="/tournaments" icon={Trophy} label={t("nav.tournaments")} />
               <NavItem to="/lan" icon={Network} label={t("nav.lan")} />
               <NavItem to="/rank" icon={Medal} label={t("nav.rank")} />
-              {canOperate && <NavItem to="/broadcast" icon={Megaphone} label={t("nav.broadcast")} />}
+              {canBroadcast && <NavItem to="/broadcast" icon={Megaphone} label={t("nav.broadcast")} />}
               <NavItem to="/messages" icon={MessageSquareText} label={t("nav.messages")} />
               <NavItem to="/schedules" icon={CalendarClock} label={t("nav.schedules")} />
               <NavItem to="/presets" icon={SlidersHorizontal} label={t("nav.presets")} />
@@ -55,16 +61,17 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        {isAdmin && (
+        {(isAdmin || canScan || canAgents || canAudit || canSettings) && (
           <SidebarGroup>
             <SidebarGroupLabel>{t("nav.admin")}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                <NavItem to="/scan" icon={Radar} label={t("nav.scan")} />
-                <NavItem to="/agents" icon={HardDrive} label={t("nav.agents")} />
-                <NavItem to="/audit" icon={ScrollText} label={t("nav.audit")} />
-                <NavItem to="/users" icon={Users} label={t("nav.users")} />
-                <NavItem to="/settings" icon={Settings} label={t("nav.settings")} />
+                {canScan && <NavItem to="/scan" icon={Radar} label={t("nav.scan")} />}
+                {canAgents && <NavItem to="/agents" icon={HardDrive} label={t("nav.agents")} />}
+                {canAudit && <NavItem to="/audit" icon={ScrollText} label={t("nav.audit")} />}
+                {isAdmin && <NavItem to="/users" icon={Users} label={t("nav.users")} />}
+                {isAdmin && <NavItem to="/roles" icon={KeyRound} label={t("nav.roles")} />}
+                {canSettings && <NavItem to="/settings" icon={Settings} label={t("nav.settings")} />}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -95,7 +102,7 @@ export function AppSidebar() {
         <div className="flex items-center gap-2 px-2 py-1 group-data-[collapsible=icon]:hidden">
           <div className="grid flex-1 leading-tight">
             <span className="truncate text-sm font-medium">{auth?.user?.username}</span>
-            <span className="text-xs text-muted-foreground">{auth?.user?.role && t(`roles.${auth.user.role}`)}</span>
+            <span className="text-xs text-muted-foreground">{auth?.user && roleText.name(auth.user.role, auth.user.roleName)}</span>
           </div>
           <LangSwitcher />
           {!STATIC_DEMO && !auth?.demo && <PasswordButton />}

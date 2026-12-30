@@ -21,7 +21,7 @@ type Draft = Omit<Schedule, "id" | "lastRunAt">;
 const empty = (): Draft => ({ name: "", kind: "daily", time: "04:00", intervalMin: null, serverIds: [], commands: "", enabled: true });
 
 export function SchedulesPage() {
-  const isAdmin = useCan("admin");
+  const canManage = useCan("schedules.manage");
   const qc = useQueryClient();
   const { data: servers = [] } = useServers();
   const names = new Map(servers.map((s) => [s.id, s.name]));
@@ -50,7 +50,7 @@ export function SchedulesPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{t("schedules.title")}</h1>
           <p className="text-sm text-muted-foreground">{t("schedules.subtitle")}</p>
         </div>
-        {isAdmin && (
+        {canManage && (
           <ScheduleDialog
             trigger={
               <Button>
@@ -76,7 +76,7 @@ export function SchedulesPage() {
                 {s.lastRunAt && ` · ${t("schedules.lastRun", { time: formatDateTime(s.lastRunAt) })}`}
               </p>
             </div>
-            {isAdmin && (
+            {canManage && (
               <div className="flex items-center gap-1.5">
                 <Switch checked={s.enabled} onCheckedChange={() => toggle.mutate(s)} aria-label={t("webhooks.enabled")} />
                 <Button size="sm" variant="secondary" disabled={run.isPending} onClick={() => run.mutate(s.id)}>

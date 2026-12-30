@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n";
 
 export function RankPage() {
   const { data: servers = [] } = useServers();
-  const isAdmin = useCan("admin");
+  const canManage = useCan("rank.manage");
   const qc = useQueryClient();
   const [serverId, setServerId] = useState("0");
   const { t } = useT();
@@ -48,7 +48,7 @@ export function RankPage() {
               ))}
             </SelectContent>
           </Select>
-          {isAdmin && (
+          {canManage && (
             <Button
               variant="outline"
               onClick={() => {

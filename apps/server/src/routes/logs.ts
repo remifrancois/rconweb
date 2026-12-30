@@ -5,7 +5,7 @@ import type { AppContext } from "./context.js";
 
 export function registerLogRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { guard, runScript } = ctx;
-  app.post("/api/servers/:id/logs", guard.operator, async (req, reply) => {
+  app.post("/api/servers/:id/logs", guard.can("servers.control", "matches.run"), async (req, reply) => {
     const server = ctx.loadServer(req);
     requireCap(server, "logs", "Live logs");
     const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body);
@@ -33,14 +33,14 @@ export function registerLogRoutes(app: FastifyInstance, ctx: AppContext): void {
     return res;
   });
 
-  app.get("/api/servers/:id/live", guard.viewer, async (req) => {
+  app.get("/api/servers/:id/live", guard.signedIn, async (req) => {
     const server = ctx.loadServer(req);
     const state = ctx.live.get(server.id);
     state.logsEnabled = ctx.logSettings.get(server.id)?.enabled ?? false;
     return state;
   });
 
-  app.get("/api/chat", guard.viewer, async (req) => {
+  app.get("/api/chat", guard.signedIn, async (req) => {
     const q = z
       .object({
         serverId: z.coerce.number().int().positive().optional(),

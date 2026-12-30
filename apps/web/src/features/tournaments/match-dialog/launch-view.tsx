@@ -22,7 +22,7 @@ export function LaunchView({ t, m, nextMap, serverId, setServerId, plan, setPlan
   opts: () => { serverId: number | undefined; map: string | undefined };
 }) {
   const qc = useQueryClient();
-  const canOperate = useCan("operator");
+  const canOperate = useCan("tournaments.run");
   const { data: servers = [] } = useServers();
   const { t: tr } = useT();
   const preview = useMutation({ mutationFn: () => api.launchPlan(t.id, m.id, opts()), onSuccess: setPlan, onError: err });

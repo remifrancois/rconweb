@@ -6,7 +6,7 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import websocket from "@fastify/websocket";
 import { z } from "zod";
-import type { User } from "@rcon/shared";
+import { runsGames, type User } from "@rcon/shared";
 import type { AppOptions } from "./options.js";
 import type { SqliteSessionStore } from "./lib/session-store.js";
 import type { UserRepo } from "./services/repos.js";
@@ -117,5 +117,5 @@ export async function registerPlugins(app: FastifyInstance, opts: AppOptions, st
   });
 
   // Join passwords (matches, tournaments, configs) are for the people running the games.
-  app.addHook("preSerialization", async (req, _reply, payload) => (req.user?.role === "viewer" ? redactPasswords(payload) : payload));
+  app.addHook("preSerialization", async (req, _reply, payload) => (req.user && !runsGames(req.user) ? redactPasswords(payload) : payload));
 }

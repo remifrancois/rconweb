@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export function MapsPanel({ serverId, serverName, game, currentMap }: { serverId: number; serverName: string; game: GameId; currentMap?: string }) {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("servers.control");
   const [filter, setFilter] = useState("");
   const [serverMaps, setServerMaps] = useState<string[] | null>(null);
   const [workshop, setWorkshop] = useState("");

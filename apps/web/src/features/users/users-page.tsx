@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import type { Role } from "@rcon/shared";
@@ -11,19 +12,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/hooks";
-import { useT, type TKey } from "@/lib/i18n";
-
-const ROLES: { value: Role; label: TKey; help: TKey }[] = [
-  { value: "admin", label: "roles.admin", help: "users.help.admin" },
-  { value: "operator", label: "roles.operator", help: "users.help.operator" },
-  { value: "viewer", label: "roles.viewer", help: "users.help.viewer" },
-];
+import { useT } from "@/lib/i18n";
+import { useRoleText } from "@/lib/role-names";
 
 export function UsersPage() {
   const qc = useQueryClient();
   const { data: auth } = useAuth();
   const users = useQuery({ queryKey: ["users"], queryFn: api.users });
+  const roles = useQuery({ queryKey: ["roles"], queryFn: api.roles });
   const { t, formatDate } = useT();
+  const text = useRoleText();
 
   const update = useMutation({
     mutationFn: (v: { id: number; role: Role }) => api.updateUser(v.id, { role: v.role }),
@@ -68,14 +66,15 @@ export function UsersPage() {
                   {u.username} {u.id === auth?.user?.id && <span className="text-xs text-muted-foreground">{t("users.you")}</span>}
                 </TableCell>
                 <TableCell>
-                  <Select value={u.role} onValueChange={(v) => update.mutate({ id: u.id, role: v as Role })}>
+                  <Select value={u.role} onValueChange={(v) => update.mutate({ id: u.id, role: v })}>
                     <SelectTrigger size="sm" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {ROLES.map((r) => (
-                        <SelectItem key={r.value} value={r.value}>
-                          {t(r.label)}
+                      {/* The current role shows at once, before the list of roles has loaded. */}
+                      {(roles.data ?? [{ id: u.role, name: u.roleName ?? u.role }]).map((r) => (
+                        <SelectItem key={r.id} value={r.id}>
+                          {text.name(r.id, r.name)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -95,11 +94,15 @@ export function UsersPage() {
         </Table>
       </div>
       <div className="grid gap-1 text-xs text-muted-foreground">
-        {ROLES.map((r) => (
-          <p key={r.value}>
-            <span className="font-medium text-foreground">{t(r.label)}</span>{t("users.helpSeparator")}{t(r.help)}
+        {roles.data?.map((r) => (
+          <p key={r.id}>
+            <span className="font-medium text-foreground">{text.name(r.id, r.name)}</span>
+            {text.description(r) && ` · ${text.description(r)}`}
           </p>
         ))}
+        <Link to="/roles" className="justify-self-start underline underline-offset-4">
+          {t("roles.manage")}
+        </Link>
       </div>
     </div>
   );
@@ -111,7 +114,9 @@ function CreateUserDialog() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("operator");
+  const roles = useQuery({ queryKey: ["roles"], queryFn: api.roles });
   const { t } = useT();
+  const text = useRoleText();
 
   const create = useMutation({
     mutationFn: () => api.createUser(username, password, role),
@@ -153,14 +158,14 @@ function CreateUserDialog() {
           </div>
           <div className="grid gap-2">
             <Label>{t("users.role")}</Label>
-            <Select value={role} onValueChange={(v) => setRole(v as Role)}>
+            <Select value={role} onValueChange={(v) => setRole(v)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {ROLES.map((r) => (
-                  <SelectItem key={r.value} value={r.value}>
-                    {t(r.label)}
+                {(roles.data ?? []).map((r) => (
+                  <SelectItem key={r.id} value={r.id}>
+                    {text.name(r.id, r.name)}
                   </SelectItem>
                 ))}
               </SelectContent>

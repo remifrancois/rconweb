@@ -15,7 +15,7 @@ import { classifySchedule } from "./schedule-utils";
 
 export function ScheduleTab({ eventId, tournaments, closed }: { eventId: number; tournaments: TournamentRecord[]; closed: boolean }) {
   const { t, formatDateTime } = useT();
-  const canEdit = useCan("operator") && !closed;
+  const canEdit = useCan("lan.run") && !closed;
   const refresh = useRefresh(eventId);
   const q = useQuery({ queryKey: ["lan-schedule", eventId], queryFn: () => lanApi.schedule(eventId) });
   const [editing, setEditing] = useState<LanScheduleItem | "new" | null>(null);

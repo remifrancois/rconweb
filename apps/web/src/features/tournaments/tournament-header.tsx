@@ -16,7 +16,7 @@ export function TournamentHeader({ t }: { t: TournamentRecord }) {
   const id = t.id;
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const isAdmin = useCan("admin");
+  const canManage = useCan("tournaments.manage");
   const { t: tr, tp } = useT();
   const err = (e: unknown) => toast.error((e as Error).message);
   const start = useMutation({ mutationFn: () => api.startTournament(id), onSuccess: (r) => qc.setQueryData(["tournament", id], r), onError: err });
@@ -44,7 +44,7 @@ export function TournamentHeader({ t }: { t: TournamentRecord }) {
           )}
         </p>
       </div>
-      {isAdmin && (
+      {canManage && (
         <div className="flex gap-2">
           <TournamentFormDialog
             tournament={t}

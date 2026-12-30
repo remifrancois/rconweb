@@ -21,7 +21,7 @@ const loadHistory = (): string[] => {
 
 export function ConsolePanel({ serverId, game }: { serverId: number; game: GameId }) {
   const lines = useConsoleLines(serverId);
-  const canOperate = useCan("operator");
+  const canOperate = useCan("console.use");
   const { data: auth } = useAuth();
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);

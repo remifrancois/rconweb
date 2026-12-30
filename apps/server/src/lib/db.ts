@@ -321,6 +321,28 @@ const MIGRATIONS: string[] = [
   `ALTER TABLE agents ADD COLUMN fingerprint TEXT;`,
   // Remote administration user name, for protocols that have one (TrackMania).
   `ALTER TABLE servers ADD COLUMN rcon_user TEXT NOT NULL DEFAULT '';`,
+  // Custom roles. users.role stays 'viewer' for them, so an older panel gives no more than reading.
+  `
+  CREATE TABLE roles (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    description TEXT NOT NULL DEFAULT '',
+    permissions TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  ALTER TABLE users ADD COLUMN role_id TEXT REFERENCES roles(id);
+  INSERT INTO roles (id, name, description, permissions) VALUES
+    ('lan-admin', 'LAN administrator', 'Runs a whole LAN event: players, seating, schedule, tournaments and the servers of the event.',
+      '["servers.control","players.moderate","chat.send","matches.run","tournaments.run","tournaments.manage","lan.run","lan.manage"]'),
+    ('tournament-admin', 'Tournament admin', 'Creates tournaments, starts them, corrects results and runs the matches.',
+      '["chat.send","matches.run","tournaments.run","tournaments.manage"]'),
+    ('referee', 'Referee', 'Runs matches and map vetoes, enters scores, and can kick or ban.',
+      '["players.moderate","chat.send","matches.run","tournaments.run"]'),
+    ('moderator', 'Moderator', 'Keeps order in game: chat messages, kicks and bans.',
+      '["players.moderate","chat.send"]'),
+    ('technician', 'Server technician', 'Adds and configures game servers, presets and schedules. No users, no tournaments.',
+      '["servers.manage","servers.control","console.use","chat.send","presets.manage","schedules.manage"]');
+  `,
 ];
 
 export function openDb(dataDir: string): DB {

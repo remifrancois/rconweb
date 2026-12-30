@@ -14,6 +14,7 @@ const ServerPage = lazy(() => import("@/features/servers/server-page").then((m) 
 const BroadcastPage = lazy(() => import("@/features/broadcast").then((m) => ({ default: m.BroadcastPage })));
 const AuditPage = lazy(() => import("@/features/audit").then((m) => ({ default: m.AuditPage })));
 const UsersPage = lazy(() => import("@/features/users").then((m) => ({ default: m.UsersPage })));
+const RolesPage = lazy(() => import("@/features/roles").then((m) => ({ default: m.RolesPage })));
 const RoadmapPage = lazy(() => import("@/features/roadmap").then((m) => ({ default: m.RoadmapPage })));
 const PresetsPage = lazy(() => import("@/features/presets").then((m) => ({ default: m.PresetsPage })));
 const MessagesPage = lazy(() => import("@/features/messages").then((m) => ({ default: m.MessagesPage })));
@@ -77,6 +78,7 @@ export function App() {
         <Route path="broadcast" element={<BroadcastPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="users" element={<UsersPage />} />
+        <Route path="roles" element={<RolesPage />} />
         <Route path="roadmap" element={<RoadmapPage />} />
         <Route path="presets" element={<PresetsPage />} />
         <Route path="messages" element={<MessagesPage />} />

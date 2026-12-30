@@ -26,8 +26,8 @@ function Mvp({ label, m }: { label: string; m: LanMvp | null }) {
 
 export function ResultsCard({ eventId, closed }: { eventId: number; closed: boolean }) {
   const { t, formatDateTime } = useT();
-  const isAdmin = useCan("admin");
-  const canBaseline = useCan("operator") && !closed;
+  const canManage = useCan("lan.manage");
+  const canBaseline = useCan("lan.run") && !closed;
   const refresh = useRefresh(eventId);
   const q = useQuery({ queryKey: ["lan-results", eventId], queryFn: () => lanApi.results(eventId) });
   const done = () => refresh("lan-results", "lan-settings", "lan", "lan-screen");
@@ -57,7 +57,7 @@ export function ResultsCard({ eventId, closed }: { eventId: number; closed: bool
                 {t("lanx.results.baseline")}
               </Button>
             )}
-            {isAdmin &&
+            {canManage &&
               (closed ? (
                 <Button size="sm" variant="outline" onClick={() => reopen.mutate()}>
                   <LockOpen /> {t("lanx.results.reopen")}

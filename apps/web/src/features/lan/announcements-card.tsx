@@ -13,7 +13,7 @@ import { onError, useRefresh } from "./hooks";
 
 export function AnnouncementsCard({ eventId, closed }: { eventId: number; closed: boolean }) {
   const { t, formatDateTime } = useT();
-  const canPost = useCan("operator") && !closed;
+  const canPost = useCan("lan.run") && !closed;
   const refresh = useRefresh(eventId);
   const q = useQuery({ queryKey: ["lan-announcements", eventId], queryFn: () => lanApi.announcements(eventId) });
   const [title, setTitle] = useState("");

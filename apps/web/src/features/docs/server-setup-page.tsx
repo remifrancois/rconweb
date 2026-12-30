@@ -15,7 +15,7 @@ const OS_LABEL: Record<DocOs, string> = { linux: "Linux", windows: "Windows" };
 /** Appendix: how to start your own CS: Source or CS2 server, step by step. */
 export function ServerSetupPage() {
   const { t } = useT();
-  const isAdmin = useCan("admin");
+  const canManage = useCan("agents.manage");
   const [params, setParams] = useSearchParams();
   const asked = params.get("game") ?? undefined;
   const game: DocGame = isDocGame(asked) ? asked : "cs2";
@@ -58,10 +58,10 @@ export function ServerSetupPage() {
         </CardHeader>
         <CardContent className="grid gap-2 text-sm">
           <p>{t("docs.thenText")}</p>
-          {isAdmin && <p className="text-muted-foreground">{t("docs.agentText")}</p>}
+          {canManage && <p className="text-muted-foreground">{t("docs.agentText")}</p>}
           <p className="flex flex-wrap gap-x-4 gap-y-1">
             <DocLink to="/">{t("nav.dashboard")}</DocLink>
-            {isAdmin && <DocLink to="/agents">{t("nav.agents")}</DocLink>}
+            {canManage && <DocLink to="/agents">{t("nav.agents")}</DocLink>}
             <DocLink to={`/docs/commands/${game}`}>{t("docs.commandsTitle", { game: GAMES[game].name })}</DocLink>
           </p>
         </CardContent>

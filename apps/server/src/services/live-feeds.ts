@@ -1,6 +1,6 @@
 import type { WsEvent } from "@rcon/shared";
 import type { SqliteSessionStore } from "../lib/session-store.js";
-import { forRole } from "../lib/redact.js";
+import { forUser } from "../lib/redact.js";
 import type { UserRepo } from "./repos.js";
 
 export interface FeedSocket {
@@ -49,7 +49,7 @@ export class LiveFeeds {
   send(feed: Feed, event: WsEvent): void {
     const { socket } = feed;
     const user = this.users.get(feed.userId);
-    const visible = user && forRole(event, user.role);
+    const visible = user && forUser(event, user);
     if (!visible || socket.readyState !== socket.OPEN) return;
     if (socket.bufferedAmount > MAX_BUFFERED) {
       this.feeds.delete(feed);

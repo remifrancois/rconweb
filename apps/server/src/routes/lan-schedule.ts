@@ -26,9 +26,9 @@ const announcementInput = z.object({
 export function registerLanScheduleRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { guard, audit, lanx } = ctx;
 
-  app.get("/api/lan/:id/schedule", guard.viewer, async (req) => lanx.extras.schedule(loadEvent(ctx, req).id));
+  app.get("/api/lan/:id/schedule", guard.signedIn, async (req) => lanx.extras.schedule(loadEvent(ctx, req).id));
 
-  app.post("/api/lan/:id/schedule", guard.operator, async (req, reply) => {
+  app.post("/api/lan/:id/schedule", guard.can("lan.run"), async (req, reply) => {
     const ev = loadOpenEvent(ctx, req);
     const item = lanx.extras.addScheduleItem(ev.id, scheduleInput.parse(req.body));
     audit.add(user(req), null, "lan-schedule-add", `${ev.name}: ${item.title}`);
@@ -36,7 +36,7 @@ export function registerLanScheduleRoutes(app: FastifyInstance, ctx: AppContext)
     return reply.code(201).send(item);
   });
 
-  app.put("/api/lan/schedule/:id", guard.operator, async (req) => {
+  app.put("/api/lan/schedule/:id", guard.can("lan.run"), async (req) => {
     const cur = lanx.extras.scheduleItem(idParam.parse(req.params).id);
     if (!cur) throw new LanError("Item not found", 404);
     openEventOf(ctx, cur.eventId);
@@ -45,7 +45,7 @@ export function registerLanScheduleRoutes(app: FastifyInstance, ctx: AppContext)
     return item;
   });
 
-  app.delete("/api/lan/schedule/:id", guard.operator, async (req) => {
+  app.delete("/api/lan/schedule/:id", guard.can("lan.run"), async (req) => {
     const cur = lanx.extras.scheduleItem(idParam.parse(req.params).id);
     if (!cur) throw new LanError("Item not found", 404);
     openEventOf(ctx, cur.eventId);
@@ -54,9 +54,9 @@ export function registerLanScheduleRoutes(app: FastifyInstance, ctx: AppContext)
     return { ok: true };
   });
 
-  app.get("/api/lan/:id/announcements", guard.viewer, async (req) => lanx.extras.announcements(loadEvent(ctx, req).id));
+  app.get("/api/lan/:id/announcements", guard.signedIn, async (req) => lanx.extras.announcements(loadEvent(ctx, req).id));
 
-  app.post("/api/lan/:id/announcements", guard.operator, async (req, reply) => {
+  app.post("/api/lan/:id/announcements", guard.can("lan.run"), async (req, reply) => {
     const ev = loadOpenEvent(ctx, req);
     const a = lanx.extras.addAnnouncement(ev.id, announcementInput.parse(req.body));
     audit.add(user(req), null, "lan-announce", `${ev.name}: ${a.title || a.body.slice(0, 60)}`);
@@ -64,7 +64,7 @@ export function registerLanScheduleRoutes(app: FastifyInstance, ctx: AppContext)
     return reply.code(201).send(a);
   });
 
-  app.put("/api/lan/announcements/:id", guard.operator, async (req) => {
+  app.put("/api/lan/announcements/:id", guard.can("lan.run"), async (req) => {
     const cur = lanx.extras.announcement(idParam.parse(req.params).id);
     if (!cur) throw new LanError("Announcement not found", 404);
     openEventOf(ctx, cur.eventId);
@@ -73,7 +73,7 @@ export function registerLanScheduleRoutes(app: FastifyInstance, ctx: AppContext)
     return a;
   });
 
-  app.delete("/api/lan/announcements/:id", guard.operator, async (req) => {
+  app.delete("/api/lan/announcements/:id", guard.can("lan.run"), async (req) => {
     const cur = lanx.extras.announcement(idParam.parse(req.params).id);
     if (!cur) throw new LanError("Announcement not found", 404);
     openEventOf(ctx, cur.eventId);

@@ -13,15 +13,15 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext): vo
     enabled: z.boolean().default(true),
   });
 
-  app.get("/api/messages", guard.viewer, async () => ctx.messages.list());
+  app.get("/api/messages", guard.signedIn, async () => ctx.messages.list());
 
-  app.post("/api/messages", guard.operator, async (req, reply) => {
+  app.post("/api/messages", guard.can("chat.send"), async (req, reply) => {
     const m = ctx.messages.create(messageInput.parse(req.body));
     audit.add(user(req), null, "message-create", m.text);
     return reply.code(201).send(m);
   });
 
-  app.put("/api/messages/:id", guard.operator, async (req, reply) => {
+  app.put("/api/messages/:id", guard.can("chat.send"), async (req, reply) => {
     const { id } = idParam.parse(req.params);
     const m = ctx.messages.update(id, messageInput.parse(req.body));
     if (!m) return reply.code(404).send({ error: "Message not found" });
@@ -29,14 +29,14 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext): vo
     return m;
   });
 
-  app.delete("/api/messages/:id", guard.operator, async (req, reply) => {
+  app.delete("/api/messages/:id", guard.can("chat.send"), async (req, reply) => {
     const { id } = idParam.parse(req.params);
     if (!ctx.messages.delete(id)) return reply.code(404).send({ error: "Message not found" });
     audit.add(user(req), null, "message-delete", String(id));
     return { ok: true };
   });
 
-  app.post("/api/messages/:id/send", guard.operator, async (req, reply) => {
+  app.post("/api/messages/:id/send", guard.can("chat.send"), async (req, reply) => {
     const { id } = idParam.parse(req.params);
     const body = z.object({ serverIds: serverIds.optional() }).parse(req.body ?? {});
     const m = ctx.messages.get(id);

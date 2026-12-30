@@ -18,12 +18,14 @@ import { useT } from "@/lib/i18n";
 
 export function DashboardPage() {
   const { data: servers, isLoading } = useServers();
-  const isAdmin = useCan("admin");
+  const canManage = useCan("servers.manage");
+  // The guide offers all three starts: a server, a tournament, a LAN event.
+  const canStart = [canManage, useCan("tournaments.manage"), useCan("lan.manage")].every(Boolean);
   const { t } = useT();
   const [introOpen, setIntroOpen] = useState(false);
 
   // Shown by itself once, on a panel with nothing in it yet. The "Get started" button opens it again.
-  const firstRun = isAdmin && servers?.length === 0;
+  const firstRun = canStart && servers?.length === 0;
   useEffect(() => {
     if (firstRun && !introSeen()) setIntroOpen(true);
   }, [firstRun]);
@@ -43,11 +45,13 @@ export function DashboardPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{t("nav.dashboard")}</h1>
           <p className="text-sm text-muted-foreground">{t("dashboard.subtitle")}</p>
         </div>
-        {isAdmin && (
+        {canManage && (
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setIntroOpen(true)}>
-              <Compass /> {t("intro.open")}
-            </Button>
+            {canStart && (
+              <Button variant="outline" onClick={() => setIntroOpen(true)}>
+                <Compass /> {t("intro.open")}
+              </Button>
+            )}
             <ServerFormDialog
               trigger={
                 <Button>
@@ -87,7 +91,7 @@ export function DashboardPage() {
               <p className="font-medium">{t("dashboard.emptyTitle")}</p>
               <p className="text-sm text-muted-foreground">{t("dashboard.emptyText")}</p>
             </div>
-            {isAdmin && (
+            {canManage && (
               <ServerFormDialog
                 trigger={
                   <Button>

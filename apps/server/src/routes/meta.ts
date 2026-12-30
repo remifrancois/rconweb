@@ -6,13 +6,13 @@ export function registerMetaRoutes(app: FastifyInstance, ctx: AppContext): void 
   const { guard } = ctx;
   app.get("/api/health", async () => ({ ok: true }));
 
-  app.get("/api/meta", guard.viewer, async () => ({
+  app.get("/api/meta", guard.signedIn, async () => ({
     games: GAMES,
     plugins: PLUGIN_LABELS,
     quickActions: QUICK_ACTIONS,
   }));
 
-  app.get("/api/integrations", guard.viewer, async (): Promise<Integrations> => ({
+  app.get("/api/integrations", guard.signedIn, async (): Promise<Integrations> => ({
     logReceiver: ctx.receiver?.address ?? { udp: "", http: "", publicAddress: "" },
     steam: ctx.steam.enabled,
     geoip: ctx.geo.enabled,

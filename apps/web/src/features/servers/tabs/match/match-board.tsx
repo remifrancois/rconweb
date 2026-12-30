@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { useT, type TKey } from "@/lib/i18n";
 
 export function MatchBoard({ server, match: m }: { server: ServerView; match: MatchState }) {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("matches.run");
   const { t } = useT();
   const control = useMutation({
     mutationFn: (a: Parameters<typeof api.matchControl>[1]) => api.matchControl(server.id, a),

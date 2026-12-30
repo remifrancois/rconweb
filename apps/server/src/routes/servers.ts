@@ -1,8 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { GAMES, SERVER_GAME_IDS, supportedPlayerActions, type ServerConfig } from "@rcon/shared";
+import { GAMES, SERVER_GAME_IDS, hasPermission, supportedPlayerActions, type ServerConfig } from "@rcon/shared";
 import { enrichPlayers } from "../services/player-enrich.js";
-import { ROLE_RANK } from "./context.js";
 import type { AppContext } from "./context.js";
 
 const serverInput = z.object({
@@ -35,7 +34,7 @@ function normalizeInput(input: z.infer<typeof serverInput> & { game: ServerConfi
 
 export function registerServerRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { guard, audit, hub, servers, live, loadServer } = ctx;
-  app.get("/api/servers", guard.viewer, async () => {
+  app.get("/api/servers", guard.signedIn, async () => {
     const list = servers.list();
     return list.map((s) => ({
       ...s,
@@ -44,12 +43,12 @@ export function registerServerRoutes(app: FastifyInstance, ctx: AppContext): voi
     }));
   });
 
-  app.get("/api/servers/:id", guard.viewer, async (req) => {
+  app.get("/api/servers/:id", guard.signedIn, async (req) => {
     const s = loadServer(req);
     return { ...s, status: hub.getStatus(s.id) ?? null, playerActions: supportedPlayerActions(s.game, s.adminPlugin) };
   });
 
-  app.post("/api/servers", guard.admin, async (req, reply) => {
+  app.post("/api/servers", guard.can("servers.manage"), async (req, reply) => {
     const input = normalizeInput(serverInput.parse(req.body) as z.infer<typeof serverInput> & { game: ServerConfig["game"] });
     const s = servers.create(input);
     audit.add(req.user!.username, s.id, "server-create", `${s.name} ${s.host}:${s.port}`);
@@ -58,9 +57,14 @@ export function registerServerRoutes(app: FastifyInstance, ctx: AppContext): voi
     return reply.code(201).send(s);
   });
 
-  app.put("/api/servers/:id", guard.admin, async (req) => {
+  app.put("/api/servers/:id", guard.can("servers.manage"), async (req) => {
     const existing = loadServer(req);
     const input = normalizeInput(serverInput.parse(req.body) as z.infer<typeof serverInput> & { game: ServerConfig["game"] });
+    // The stored password goes to whatever address is set here, so sending it elsewhere takes knowing it.
+    const moved = input.host !== existing.host || input.port !== existing.port || (input.rconPort ?? null) !== existing.rconPort || input.game !== existing.game;
+    if (moved && existing.hasPassword && !input.rconPassword && GAMES[input.game].caps.rcon && !hasPermission(req.user, "console.full")) {
+      throw Object.assign(new Error("Type the RCON password again to change the address, port or game"), { statusCode: 400 });
+    }
     const s = servers.update(existing.id, input)!;
     hub.forget(s.id);
     audit.add(req.user!.username, s.id, "server-update", `${s.name} ${s.host}:${s.port}${input.rconPassword ? " (password changed)" : ""}`);
@@ -69,7 +73,7 @@ export function registerServerRoutes(app: FastifyInstance, ctx: AppContext): voi
     return s;
   });
 
-  app.delete("/api/servers/:id", guard.admin, async (req) => {
+  app.delete("/api/servers/:id", guard.can("servers.manage"), async (req) => {
     const s = loadServer(req);
     servers.delete(s.id);
     hub.forget(s.id);
@@ -80,16 +84,16 @@ export function registerServerRoutes(app: FastifyInstance, ctx: AppContext): voi
     return { ok: true };
   });
 
-  app.post("/api/servers/:id/refresh", guard.viewer, async (req) => hub.refresh(loadServer(req)));
+  app.post("/api/servers/:id/refresh", guard.signedIn, async (req) => hub.refresh(loadServer(req)));
 
-  app.get("/api/servers/:id/players", guard.viewer, async (req) => {
+  app.get("/api/servers/:id/players", guard.signedIn, async (req) => {
     const s = loadServer(req);
-    // Viewers get the public A2S list only; RCON status (IPs, SteamIDs) needs operator.
-    const canRcon = ROLE_RANK[req.user!.role] >= ROLE_RANK.operator;
+    // Everyone gets the public list; RCON status (IPs, SteamIDs) is for people who moderate.
+    const canRcon = hasPermission(req.user, "players.moderate");
     const res = await hub.players(canRcon ? s : { ...s, hasPassword: false });
     if (canRcon) await enrichPlayers(ctx, s.id, res.players);
     return res;
   });
 
-  app.get("/api/servers/:id/maps", guard.operator, async (req) => ({ maps: await hub.maps(loadServer(req)) }));
+  app.get("/api/servers/:id/maps", guard.can("servers.control", "matches.run"), async (req) => ({ maps: await hub.maps(loadServer(req)) }));
 }

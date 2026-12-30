@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { PLAYER_ACTIONS, QUICK_ACTIONS, type PlayerAction, type ServerConfig } from "@rcon/shared";
+import { PLAYER_ACTIONS, QUICK_ACTIONS, hasPermission, type PlayerAction, type ServerConfig } from "@rcon/shared";
 import { renderPlayerAction, renderQuickAction } from "../services/templates.js";
 import { sayCommand } from "../services/scheduler.js";
 import { assertAllowed } from "../services/console-policy.js";
@@ -9,30 +9,30 @@ import type { AppContext } from "./context.js";
 
 export function registerRconRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { guard, hub, servers, loadServer, pushConsole, logCommand, runScript, notifier } = ctx;
-  app.post("/api/servers/:id/command", guard.operator, async (req) => {
+  app.post("/api/servers/:id/command", guard.can("console.use"), async (req) => {
     const s = loadServer(req);
     const { command } = z.object({ command: commandLine }).parse(req.body);
-    assertAllowed(req.user!.role, [command], s.game);
+    assertAllowed(req.user!, [command], s.game);
     logCommand(req, s, "command", [command]);
     const result = await hub.exec(s, command);
     pushConsole(req.user!.username, s, command, result.ok ? result.output : (result.error ?? ""), result.ok);
     return result;
   });
 
-  app.post("/api/servers/:id/action", guard.operator, async (req, reply) => {
+  app.post("/api/servers/:id/action", guard.can("servers.control"), async (req, reply) => {
     const s = loadServer(req);
     const body = z.object({ actionId: z.string().max(64), params: z.record(z.string(), z.unknown()).default({}) }).parse(req.body);
     const action = QUICK_ACTIONS.find((a) => a.id === body.actionId);
-    if (action?.danger && req.user!.role !== "admin") return reply.code(403).send({ error: "Only admins can do this" });
+    if (action?.danger && !hasPermission(req.user, "console.full")) return reply.code(403).send({ error: "This needs the unrestricted console permission" });
     const commands = renderQuickAction(body.actionId, s.game, body.params, s.adminPlugin);
-    assertAllowed(req.user!.role, commands, s.game);
+    assertAllowed(req.user!, commands, s.game);
     logCommand(req, s, `action:${body.actionId}`, commands);
     const results = await hub.execMany(s, commands);
     for (const r of results) pushConsole(req.user!.username, s, r.command, r.ok ? r.output : (r.error ?? ""), r.ok);
     return { ok: results.every((r) => r.ok), results };
   });
 
-  app.post("/api/servers/:id/player-action", guard.operator, async (req) => {
+  app.post("/api/servers/:id/player-action", guard.can("players.moderate"), async (req) => {
     const s = loadServer(req);
     const body = z
       .object({
@@ -59,7 +59,7 @@ export function registerRconRoutes(app: FastifyInstance, ctx: AppContext): void 
     return { ok: results.every((r) => r.ok), results };
   });
 
-  app.post("/api/broadcast", guard.operator, async (req) => {
+  app.post("/api/broadcast", guard.can("console.use"), async (req) => {
     const body = z
       .object({
         serverIds: z.array(z.number().int().positive()).min(1).max(200),
@@ -67,7 +67,7 @@ export function registerRconRoutes(app: FastifyInstance, ctx: AppContext): void 
       })
       .parse(req.body);
     const targets = body.serverIds.map((id) => servers.get(id)).filter((s): s is ServerConfig => !!s);
-    for (const s of targets) assertAllowed(req.user!.role, [body.command], s.game);
+    for (const s of targets) assertAllowed(req.user!, [body.command], s.game);
     const results = await Promise.all(
       targets.map(async (s) => {
         logCommand(req, s, "broadcast", [body.command]);
@@ -79,7 +79,7 @@ export function registerRconRoutes(app: FastifyInstance, ctx: AppContext): void 
     return { results };
   });
 
-  app.post("/api/servers/:id/say", guard.operator, async (req) => {
+  app.post("/api/servers/:id/say", guard.can("chat.send"), async (req) => {
     const server = ctx.loadServer(req);
     const { message } = z.object({ message: oneLine }).parse(req.body);
     return runScript(req, server, "say", [sayCommand(message, server.game)]);

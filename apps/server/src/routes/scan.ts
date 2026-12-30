@@ -9,9 +9,9 @@ import type { AppContext } from "./context.js";
 export function registerScanRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { guard, servers, audit } = ctx;
 
-  app.get("/api/scan/networks", guard.admin, async () => localNetworks());
+  app.get("/api/scan/networks", guard.can("servers.manage"), async () => localNetworks());
 
-  app.post("/api/scan", { ...guard.admin, config: { rateLimit: { max: 6, timeWindow: "1 minute" } } }, async (req, reply) => {
+  app.post("/api/scan", { ...guard.can("servers.manage"), config: { rateLimit: { max: 6, timeWindow: "1 minute" } } }, async (req, reply) => {
     const body = z.object({ mode: z.enum(["local", "subnet", "custom"]), target: z.string().max(2000).optional() }).parse(req.body);
     let hosts: string[];
     try {

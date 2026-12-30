@@ -8,7 +8,7 @@ A modern web panel to control **Counter-Strike 1.6**, **Counter-Strike: Source**
 - Players list with kick, ban, IP ban, mute and gag (vanilla, AMX Mod X, SourceMod, CounterStrikeSharp)
 - Quick actions: bots, change map, Workshop maps, restart, warmup, pause, game mode, shutdown
 - Broadcast a command to many servers
-- Multi-user with roles and an audit log
+- Multi-user with built-in and custom roles, and an audit log
 - **Matches**: 5v5, 2v2 wingman, 1v1 aim duel. Players type `!ready`; CS2 knife round with `!stay` / `!switch`; LO3 on CSS and 1.6; `!pause`, `!tech`, `!unpause`; live score and winner
 - **Live logs**: in-game chat (searchable history), kill feed, scoreboard, raw log
 - Config presets (built-in practice, deathmatch, bot training, or your own cfgs)
@@ -162,8 +162,9 @@ The panel holds the RCON password of every server, so treat it like a root conso
 - The first admin account can only be created with the setup code from the panel's log, unless the panel is reachable from its own machine only.
 - Local accounts with scrypt-hashed passwords; trivial passwords are refused. Sessions are stored in SQLite, with `HttpOnly` and `SameSite=Strict` cookies (`Secure` with an https `PANEL_URL`). They end after 7 days without use and 30 days in any case. Logins are rate-limited.
 - Changing a password or role, deleting a user or signing out ends the matching sessions and their live feeds at once. Everyone can change their own password.
-- Roles: **admin** (everything), **operator** (console, actions, moderation, broadcast), **viewer** (read-only: no console output, raw logs, join passwords or team contacts).
-- Operators can't stop servers, change RCON access, load plugins or create in-game admins from the console. This is a block list against mistakes and obvious bypasses, not a sandbox: only give the operator role to people you trust with your servers.
+- Built-in roles: **admin** (everything), **operator** (servers, matches, tournaments and LAN events day to day), **viewer** (read-only: no console output, raw logs, join passwords or team contacts).
+- Custom roles: on **Roles** (under Users) an admin picks what each role may do, permission by permission. Five are ready to use: LAN administrator, Tournament admin, Referee, Moderator, Server technician. Only admins manage users and roles, and changes apply at once.
+- Without the *Unrestricted console* permission nobody can stop servers, change RCON access, load plugins or create in-game admins, in the console, in presets or in schedules. This is a block list against mistakes and obvious bypasses, not a sandbox: only give console access to people you trust with your servers.
 - RCON passwords are encrypted with AES-256-GCM. The key lives in `DATA_DIR/secret.key` (mode 600) or in `RCON_SECRET_KEY`. Passwords are never sent back to the browser.
 - Requests with an unknown `Host` header are rejected (DNS-rebinding protection). Cross-origin writes and WebSocket upgrades are rejected (CSRF protection).
 - Quick-action parameters are validated per type, so a map name or reason can't inject a second console command.

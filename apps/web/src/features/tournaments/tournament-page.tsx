@@ -18,7 +18,7 @@ import { TeamsEditor } from "@/features/tournaments/teams-editor";
 
 export function TournamentPage() {
   const id = Number(useParams().id);
-  const isAdmin = useCan("admin");
+  const canManage = useCan("tournaments.manage");
   const q = useQuery({ queryKey: ["tournament", id], queryFn: () => api.tournament(id) });
   const [openId, setOpenId] = useState<string | null>(null);
   const { t: tr, tx } = useT();
@@ -68,7 +68,7 @@ export function TournamentPage() {
           {t.data ? <Bracket t={t} onOpen={(m) => setOpenId(m.id)} /> : null}
         </TabsContent>
         <TabsContent value="teams" className="mt-3">
-          <TeamsEditor key={t.updatedAt} tournamentId={t.id} input={{ name: t.name, game: t.game, format: t.format, teams: t.teams, options: t.options, settings: t.settings, lanEventId: t.lanEventId }} locked={t.status !== "draft" || !isAdmin} />
+          <TeamsEditor key={t.updatedAt} tournamentId={t.id} input={{ name: t.name, game: t.game, format: t.format, teams: t.teams, options: t.options, settings: t.settings, lanEventId: t.lanEventId }} locked={t.status !== "draft" || !canManage} />
         </TabsContent>
       </Tabs>
 

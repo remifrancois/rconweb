@@ -14,7 +14,7 @@ import { useCan } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 
 export function TournamentsPage() {
-  const isAdmin = useCan("admin");
+  const canManage = useCan("tournaments.manage");
   const navigate = useNavigate();
   const create = useCreateIntent();
   const q = useQuery({ queryKey: ["tournaments"], queryFn: api.tournaments });
@@ -27,7 +27,7 @@ export function TournamentsPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{tr("nav.tournaments")}</h1>
           <p className="text-sm text-muted-foreground">{tr("tournaments.subtitle")}</p>
         </div>
-        {isAdmin && (
+        {canManage && (
           <TournamentFormDialog
             defaultOpen={create}
             onSaved={(t) => navigate(`/tournaments/${t.id}`)}

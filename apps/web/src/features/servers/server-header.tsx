@@ -29,7 +29,7 @@ import { useT } from "@/lib/i18n";
 
 export function ServerHeader({ server }: { server: ServerView }) {
   const id = server.id;
-  const isAdmin = useCan("admin");
+  const canManage = useCan("servers.manage");
   const qc = useQueryClient();
   const navigate = useNavigate();
   const live = useLive(id);
@@ -107,7 +107,7 @@ export function ServerHeader({ server }: { server: ServerView }) {
               </a>
             </Button>
           )}
-          {isAdmin && (
+          {canManage && (
             <>
               <ServerFormDialog
                 server={server}

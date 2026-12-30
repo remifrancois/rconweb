@@ -21,7 +21,7 @@ Only the latest commit of `main` receives fixes.
 
 ## Known limits, by design
 
-- Admins control everything, including the commands run on game servers. The operator's command restrictions are a block list, not a sandbox.
+- Admins control everything, including the commands run on game servers. The console restrictions for roles without the *Unrestricted console* permission are a block list, not a sandbox.
 - CS 1.6 and Quake III RCON send the password in clear text over UDP. Keep it on a LAN or a VPN.
 - Anyone who can read `DATA_DIR` owns the panel: it holds the database and the encryption key.
 - There is no two-factor authentication. Keep the panel on loopback, behind an SSH tunnel or a VPN.

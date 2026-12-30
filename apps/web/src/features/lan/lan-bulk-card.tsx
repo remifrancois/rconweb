@@ -13,7 +13,8 @@ import { useT } from "@/lib/i18n";
 import { presetName } from "@/lib/i18n-data";
 
 export function LanBulkCard({ eventId }: { eventId: number }) {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("lan.run");
+  const canType = useCan("console.use");
   const [cmd, setCmd] = useState("");
   const [preset, setPreset] = useState("practice");
   const { t: tr, tp, tx } = useT();
@@ -39,7 +40,7 @@ export function LanBulkCard({ eventId }: { eventId: number }) {
           <Button size="sm" variant="secondary" disabled={!canOperate || !cmd || bulk.isPending} onClick={() => bulk.mutate({ action: "say", command: cmd })}>
             <Megaphone /> {tr("lan.say")}
           </Button>
-          <Button size="sm" variant="secondary" disabled={!canOperate || !cmd || bulk.isPending} onClick={() => bulk.mutate({ action: "command", command: cmd })}>
+          <Button size="sm" variant="secondary" disabled={!canOperate || !canType || !cmd || bulk.isPending} onClick={() => bulk.mutate({ action: "command", command: cmd })}>
             {tr("lan.runCommand")}
           </Button>
           <Button size="sm" variant="outline" disabled={!canOperate || bulk.isPending} onClick={() => bulk.mutate({ action: "restart" })}>

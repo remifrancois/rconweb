@@ -1,4 +1,4 @@
-import type { Role, WsEvent } from "@rcon/shared";
+import { hasPermission, runsGames, type Permission, type WsEvent } from "@rcon/shared";
 
 /** Settings that give control of a server or of its log stream. Nobody gets them back from the panel. */
 const SERVER_SECRETS = "rcon_password|rconpassword|sv_logsecret|sv_setsteamaccount";
@@ -31,10 +31,10 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
-/** What a live-feed event looks like to a role, or null when that role must not receive it. */
-export function forRole(event: WsEvent, role: Role): WsEvent | null {
-  if (role !== "viewer") return event;
+/** What a live-feed event looks like to a user, or null when they must not receive it. */
+export function forUser(event: WsEvent, user: { permissions: readonly Permission[] }): WsEvent | null {
   // Command output and raw log lines carry secrets and player IPs.
-  if (event.type === "console" || event.type === "log") return null;
-  return event.type === "match" ? (redactPasswords(event) as WsEvent) : event;
+  if (event.type === "console" && !hasPermission(user, "console.use", "servers.control")) return null;
+  if (event.type === "log" && !hasPermission(user, "console.use", "servers.control", "players.moderate")) return null;
+  return event.type === "match" && !runsGames(user) ? (redactPasswords(event) as WsEvent) : event;
 }

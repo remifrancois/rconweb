@@ -1,7 +1,7 @@
-import { GAMES, type GameId } from "@rcon/shared";
+import { GAMES, hasPermission, type GameId, type Permission } from "@rcon/shared";
 
 /**
- * Console commands only admins may run (console, broadcast, LAN bulk actions, quick actions):
+ * Console commands that need the "console.full" permission (console, broadcast, LAN bulk actions, quick actions):
  * stopping the server, changing RCON access, loading code, making in-game admins, and the usual
  * ways to run one of those indirectly. It is a block list, so it limits mistakes and obvious
  * bypasses; it is not a sandbox against a server with unusual plugins.
@@ -56,11 +56,11 @@ export function restrictedCommand(line: string, game: GameId): string | null {
   return null;
 }
 
-/** Throws a 403 when a non-admin line needs an admin. */
-export function assertAllowed(role: string, lines: string[], game: GameId): void {
-  if (role === "admin") return;
+/** Throws a 403 when a line needs the unrestricted console and the user does not have it. */
+export function assertAllowed(user: { permissions: readonly Permission[] }, lines: string[], game: GameId): void {
+  if (hasPermission(user, "console.full")) return;
   for (const line of lines) {
     const blocked = restrictedCommand(line, game);
-    if (blocked) throw Object.assign(new Error(`Only admins can run "${blocked}"`), { statusCode: 403 });
+    if (blocked) throw Object.assign(new Error(`"${blocked}" needs the unrestricted console permission`), { statusCode: 403 });
   }
 }

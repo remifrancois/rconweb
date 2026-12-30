@@ -22,7 +22,7 @@ const EMPTY: CallInput = { tournamentId: null, matchId: null, team1: "", team2: 
 
 export function CallsTab({ eventId, tournaments, servers, closed }: { eventId: number; tournaments: TournamentRecord[]; servers: ServerView[]; closed: boolean }) {
   const { t, tp, tx, formatDateTime } = useT();
-  const canCall = useCan("operator") && !closed;
+  const canCall = useCan("lan.run") && !closed;
   const refresh = useRefresh(eventId);
   const [d, setD] = useState<CallInput>(EMPTY);
   const q = useQuery({ queryKey: ["lan-calls", eventId], queryFn: () => lanApi.calls(eventId), refetchInterval: 15_000 });

@@ -80,20 +80,20 @@ export function registerTournamentRoutes(app: FastifyInstance, ctx: AppContext):
     }
   };
 
-  app.get("/api/tournaments", guard.viewer, async () => ctx.tournaments.list());
+  app.get("/api/tournaments", guard.signedIn, async () => ctx.tournaments.list());
 
-  app.get("/api/tournaments/:id", guard.viewer, async (req, reply) => {
+  app.get("/api/tournaments/:id", guard.signedIn, async (req, reply) => {
     const t = ctx.tournaments.get(idParam.parse(req.params).id);
     return t ?? reply.code(404).send({ error: "Tournament not found" });
   });
 
-  app.post("/api/tournaments", guard.admin, async (req, reply) => {
+  app.post("/api/tournaments", guard.can("tournaments.manage"), async (req, reply) => {
     const t = ctx.tournaments.create(normalizeForGame(tournamentInput.parse(req.body)));
     audit.add(user(req), null, "tournament-create", t.name);
     return reply.code(201).send(t);
   });
 
-  app.put("/api/tournaments/:id", guard.admin, async (req, reply) => {
+  app.put("/api/tournaments/:id", guard.can("tournaments.manage"), async (req, reply) => {
     const { id } = idParam.parse(req.params);
     const existing = ctx.tournaments.get(id);
     if (!existing) return reply.code(404).send({ error: "Tournament not found" });
@@ -109,7 +109,7 @@ export function registerTournamentRoutes(app: FastifyInstance, ctx: AppContext):
     return t;
   });
 
-  app.delete("/api/tournaments/:id", guard.admin, async (req, reply) => {
+  app.delete("/api/tournaments/:id", guard.can("tournaments.manage"), async (req, reply) => {
     const { id } = idParam.parse(req.params);
     const t = ctx.tournaments.get(id);
     if (!t) return reply.code(404).send({ error: "Tournament not found" });
@@ -119,7 +119,7 @@ export function registerTournamentRoutes(app: FastifyInstance, ctx: AppContext):
     return { ok: true };
   });
 
-  app.post("/api/tournaments/:id/start", guard.admin, async (req, reply) => {
+  app.post("/api/tournaments/:id/start", guard.can("tournaments.manage"), async (req, reply) => {
     const { id } = idParam.parse(req.params);
     return flow(reply, () => {
       const t = ctx.flow.start(id);
@@ -128,7 +128,7 @@ export function registerTournamentRoutes(app: FastifyInstance, ctx: AppContext):
     });
   });
 
-  app.post("/api/tournaments/:id/reset", guard.admin, async (req, reply) => {
+  app.post("/api/tournaments/:id/reset", guard.can("tournaments.manage"), async (req, reply) => {
     const { id } = idParam.parse(req.params);
     return flow(reply, () => {
       const t = ctx.flow.reset(id);
@@ -137,12 +137,12 @@ export function registerTournamentRoutes(app: FastifyInstance, ctx: AppContext):
     });
   });
 
-  app.post("/api/tournaments/:id/matches/:mid/veto/start", guard.operator, async (req, reply) => {
+  app.post("/api/tournaments/:id/matches/:mid/veto/start", guard.can("tournaments.run"), async (req, reply) => {
     const { id, mid } = tmParams.parse(req.params);
     return flow(reply, () => ctx.flow.vetoStart(id, mid));
   });
 
-  app.post("/api/tournaments/:id/matches/:mid/veto", guard.operator, async (req, reply) => {
+  app.post("/api/tournaments/:id/matches/:mid/veto", guard.can("tournaments.run"), async (req, reply) => {
     const { id, mid } = tmParams.parse(req.params);
     const body = z.object({ team: z.union([z.literal(0), z.literal(1)]), map: mapName }).parse(req.body);
     return flow(reply, () => {
@@ -155,13 +155,13 @@ export function registerTournamentRoutes(app: FastifyInstance, ctx: AppContext):
   const launchQuery = z.object({ serverId: z.coerce.number().int().positive().optional(), map: mapName.optional() });
 
   /** Preview of the exact RCON workflow that "Start this game" will run. */
-  app.get("/api/tournaments/:id/matches/:mid/plan", guard.operator, async (req, reply) => {
+  app.get("/api/tournaments/:id/matches/:mid/plan", guard.can("tournaments.run"), async (req, reply) => {
     const { id, mid } = tmParams.parse(req.params);
     const q = launchQuery.parse(req.query);
     return flow(reply, () => ctx.flow.plan(id, mid, q).plan);
   });
 
-  app.post("/api/tournaments/:id/matches/:mid/launch", guard.operator, async (req, reply) => {
+  app.post("/api/tournaments/:id/matches/:mid/launch", guard.can("tournaments.run"), async (req, reply) => {
     const { id, mid } = tmParams.parse(req.params);
     const body = launchQuery.parse(req.body ?? {});
     return flow(reply, async () => {
@@ -172,7 +172,7 @@ export function registerTournamentRoutes(app: FastifyInstance, ctx: AppContext):
     });
   });
 
-  app.post("/api/tournaments/:id/matches/:mid/map-result", guard.operator, async (req, reply) => {
+  app.post("/api/tournaments/:id/matches/:mid/map-result", guard.can("tournaments.run"), async (req, reply) => {
     const { id, mid } = tmParams.parse(req.params);
     const body = mapResult.parse(req.body);
     return flow(reply, () => {
@@ -182,7 +182,7 @@ export function registerTournamentRoutes(app: FastifyInstance, ctx: AppContext):
     });
   });
 
-  app.post("/api/tournaments/:id/matches/:mid/result", guard.admin, async (req, reply) => {
+  app.post("/api/tournaments/:id/matches/:mid/result", guard.can("tournaments.manage"), async (req, reply) => {
     const { id, mid } = tmParams.parse(req.params);
     const body = z.object({ maps: z.array(mapResult.extend({ winnerId: z.string().max(16).nullable() })).min(1).max(5) }).parse(req.body);
     return flow(reply, () => {

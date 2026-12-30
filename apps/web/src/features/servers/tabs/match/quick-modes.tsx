@@ -15,7 +15,7 @@ export function QuickModes({ server, matchPresets, otherPresets, saved }: {
   otherPresets: BuiltinPreset[];
   saved: PresetRecord[];
 }) {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("servers.control", "matches.run");
   const { t, tx } = useT();
   const apply = useMutation({
     mutationFn: (id: string) => api.applyPreset(server.id, id),

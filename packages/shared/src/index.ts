@@ -1,4 +1,5 @@
 export * from "./types.js";
+export * from "./permissions.js";
 export * from "./games/index.js";
 export * from "./games.js";
 export * from "./presets.js";

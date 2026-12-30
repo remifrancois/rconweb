@@ -18,7 +18,7 @@ const truthy = (v: string | undefined) => v === "1" || v === "true";
 /** One-click server cvars (start money, gravity, round time…) with their current values. */
 export function QuickSettings({ serverId, game }: { serverId: number; game: GameId }) {
   const { t } = useT();
-  const canOperate = useCan("operator");
+  const canOperate = useCan("servers.control");
   const qc = useQueryClient();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const cvars = cvarsFor(game);

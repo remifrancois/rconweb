@@ -14,7 +14,7 @@ import { ForfeitOrFix } from "@/features/tournaments/match-dialog/forfeit-or-fix
 
 export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentRecord; match: TournamentMatch | null; onClose: () => void }) {
   const qc = useQueryClient();
-  const isAdmin = useCan("admin");
+  const canManage = useCan("tournaments.manage");
   const { data: servers = [] } = useServers();
   const { t: tr, tx } = useT();
   const teamName = (id: string | null) => t.teams.find((x) => x.id === id)?.name ?? tr("bracket.tbd");
@@ -96,7 +96,7 @@ export function TournamentMatchDialog({ t, match, onClose }: { t: TournamentReco
           </>
         )}
 
-        {m.status === "done" && isAdmin && !m.bye && (
+        {m.status === "done" && canManage && !m.bye && (
           <ForfeitOrFix t={t} match={m} onSaved={refresh} />
         )}
       </DialogContent>

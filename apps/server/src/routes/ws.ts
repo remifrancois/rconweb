@@ -1,11 +1,11 @@
 import type { FastifyInstance } from "fastify";
-import { requireRole, type AppContext } from "./context.js";
+import type { AppContext } from "./context.js";
 
 export function registerWsRoutes(app: FastifyInstance, ctx: AppContext): void {
-  const { hub, feeds } = ctx;
+  const { hub, feeds, guard } = ctx;
   hub.events.on("event", (e) => feeds.broadcast(e));
 
-  app.get("/api/ws", { websocket: true, preHandler: requireRole("viewer") }, (socket, req) => {
+  app.get("/api/ws", { websocket: true, ...guard.signedIn }, (socket, req) => {
     const feed = { socket, userId: req.user!.id, sessionId: req.session.sessionId };
     feeds.add(feed);
     for (const status of hub.allStatuses()) feeds.send(feed, { type: "status", status });

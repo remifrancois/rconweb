@@ -17,7 +17,7 @@ import { presetDescription, presetName } from "@/lib/i18n-data";
 import { QuickModes } from "@/features/servers/tabs/match/quick-modes";
 
 export function StartMatch({ server, last }: { server: ServerView; last: MatchState | null }) {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("matches.run");
   const presets = useQuery({ queryKey: ["presets"], queryFn: api.presets });
   const matchPresets = BUILTIN_PRESETS.filter((p) => p.kind === "match" && p.lines[server.game]);
   const otherPresets = BUILTIN_PRESETS.filter((p) => p.kind !== "match" && p.lines[server.game]);

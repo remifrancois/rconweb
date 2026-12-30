@@ -15,7 +15,7 @@ import { moveAssignments, planTeamFill, teamTag } from "./seat-utils";
 /** Click a player (or a whole team), then a seat; or drag a player onto a seat. Taking a taken seat swaps. */
 export function SeatingTab({ eventId, closed }: { eventId: number; closed: boolean }) {
   const { t } = useT();
-  const canSeat = useCan("operator") && !closed;
+  const canSeat = useCan("lan.run") && !closed;
   const refresh = useRefresh(eventId);
   const settings = useQuery({ queryKey: ["lan-settings", eventId], queryFn: () => lanApi.settings(eventId) });
   const players = useQuery({ queryKey: ["lan-players", eventId], queryFn: () => api.lanPlayers(eventId) });

@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 
 export function ChatPanel({ serverId }: { serverId: number }) {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("chat.send");
   const history = useQuery({ queryKey: ["chat", serverId], queryFn: () => api.chat({ serverId, limit: 150 }) });
   const lines = useLogLines(serverId);
   const [raw, setRaw] = useState(false);

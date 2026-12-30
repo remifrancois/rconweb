@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 
 export function LogsToggle({ serverId, enabled, lastLogAt, disabled }: { serverId: number; enabled: boolean; lastLogAt: string | null; disabled: boolean }) {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("servers.control", "matches.run");
   const qc = useQueryClient();
   const { t, formatTime } = useT();
   const toggle = useMutation({

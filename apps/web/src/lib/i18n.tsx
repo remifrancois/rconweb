@@ -13,6 +13,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { engineHintsEn, engineHintsFr } from "./i18n-engines";
 import { lanxEn, lanxFr } from "./i18n-lan";
+import { rolesEn, rolesFr } from "./i18n-roles";
 
 export type Lang = "en" | "fr";
 export const LANGS: Lang[] = ["en", "fr"];
@@ -153,11 +154,7 @@ const en = {
     send: "Show",
     confirmUnload: "Unload {name}? It stays unloaded until you load it again or the map changes.",
   },
-  roles: {
-    viewer: "Viewer",
-    operator: "Operator",
-    admin: "Admin",
-  },
+  roles: rolesEn,
   common: {
     servers: "Servers",
     all: "All",
@@ -195,6 +192,7 @@ const en = {
     agents: "Server manager",
     audit: "Audit log",
     users: "Users",
+    roles: "Roles",
     settings: "Settings",
     roadmap: "Roadmap",
     appendix: "Appendix",
@@ -911,11 +909,7 @@ const en = {
     commands: "Commands ({n})",
   },
   users: {
-    help: {
-      admin: "Everything, including servers, users and shutdown.",
-      operator: "Console, quick actions, kick/ban, broadcast.",
-      viewer: "Read-only status and public player list.",
-    },
+    helpSeparator: ": ",
     roleUpdated: "Role updated",
     removed: "User removed",
     subtitle: "Give your admins and referees their own login and role.",
@@ -923,7 +917,6 @@ const en = {
     created: "Created",
     you: "(you)",
     deleteUser: "Delete {name}",
-    helpSeparator: ": ",
     createdToast: "User created",
     add: "Add user",
     dialogDescription: "Share the password with them over a private channel.",
@@ -1380,11 +1373,7 @@ const fr: Messages = {
     send: "Afficher",
     confirmUnload: "Décharger {name} ? Il reste déchargé jusqu'à ce que vous le rechargiez ou que la carte change.",
   },
-  roles: {
-    viewer: "Observateur",
-    operator: "Opérateur",
-    admin: "Admin",
-  },
+  roles: rolesFr,
   common: {
     servers: "Serveurs",
     all: "Tous",
@@ -1422,6 +1411,7 @@ const fr: Messages = {
     agents: "Gestionnaire de serveurs",
     audit: "Journal d'audit",
     users: "Utilisateurs",
+    roles: "Rôles",
     settings: "Paramètres",
     roadmap: "Feuille de route",
     appendix: "Annexe",
@@ -2139,11 +2129,7 @@ const fr: Messages = {
     commands: "Commandes ({n})",
   },
   users: {
-    help: {
-      admin: "Tout, y compris les serveurs, les utilisateurs et l'arrêt des serveurs.",
-      operator: "Console, actions rapides, kick/ban, diffusion.",
-      viewer: "Lecture seule : état des serveurs et liste publique des joueurs.",
-    },
+    helpSeparator: " : ",
     roleUpdated: "Rôle mis à jour",
     removed: "Utilisateur supprimé",
     subtitle: "Donnez à vos admins et arbitres leur propre identifiant et leur rôle.",
@@ -2151,7 +2137,6 @@ const fr: Messages = {
     created: "Création",
     you: "(vous)",
     deleteUser: "Supprimer {name}",
-    helpSeparator: " : ",
     createdToast: "Utilisateur créé",
     add: "Ajouter un utilisateur",
     dialogDescription: "Communiquez-lui le mot de passe par un canal privé.",

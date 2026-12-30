@@ -1,3 +1,5 @@
+import type { Permission } from "./permissions.js";
+
 import type { Tournament, TournamentFormat, TournamentOptions, TournamentTeam } from "./tournament/types.js";
 
 /** Every game the panel knows (see games/index.ts). Only games with the `server` capability can be added as servers. */
@@ -20,12 +22,16 @@ export type GameId =
 /** Admin plugin installed on the server. Decides which kick/ban/mute commands are used. */
 export type AdminPlugin = "none" | "amxmodx" | "sourcemod" | "cssharp";
 
-export type Role = "admin" | "operator" | "viewer";
+/** Id of a role: a built-in one ("admin", "operator", "viewer") or a custom one. */
+export type Role = string;
 
 export interface User {
   id: number;
   username: string;
   role: Role;
+  /** Name of a custom role, or null for the built-in ones (the page translates those). */
+  roleName: string | null;
+  permissions: Permission[];
   createdAt: string;
 }
 
@@ -202,7 +208,9 @@ export type WsEvent =
   | { type: "live"; state: LiveState }
   | { type: "match"; match: MatchState | null; serverId: number }
   | { type: "tournament"; id: number }
-  | { type: "lan"; id: number };
+  | { type: "lan"; id: number }
+  /** The rights of some users changed: each page asks again who it is. */
+  | { type: "roles-changed" };
 
 // ---------------------------------------------------------------- phase 2
 

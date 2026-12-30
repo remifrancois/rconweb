@@ -20,7 +20,7 @@ import { presetDescription, presetName } from "@/lib/i18n-data";
 type Draft = { name: string; description: string; game: GameId; body: string };
 
 export function PresetsPage() {
-  const isAdmin = useCan("admin");
+  const canManage = useCan("presets.manage");
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["presets"], queryFn: api.presets });
   const { t, tp, tx } = useT();
@@ -40,7 +40,7 @@ export function PresetsPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{t("presets.title")}</h1>
           <p className="text-sm text-muted-foreground">{t("presets.subtitle")}</p>
         </div>
-        {isAdmin && (
+        {canManage && (
           <PresetDialog
             trigger={
               <Button>
@@ -64,7 +64,7 @@ export function PresetsPage() {
                 </div>
                 <CardDescription className="text-xs">{p.description || tp("presets.commandCount", presetCommands(p.body).length)}</CardDescription>
               </CardHeader>
-              {isAdmin && (
+              {canManage && (
                 <CardContent className="flex gap-2 px-4">
                   <PresetDialog
                     preset={p}
@@ -98,7 +98,7 @@ export function PresetsPage() {
               </CardHeader>
               <CardContent className="flex flex-wrap gap-1.5 px-4">
                 {GAME_IDS.filter((g) => p.lines[g]).map((g) =>
-                  isAdmin ? (
+                  canManage ? (
                     <PresetDialog
                       key={g}
                       initial={{ name: `${presetName(tx, p)} (${GAMES[g].short})`, description: presetDescription(tx, p), game: g, body: p.lines[g]!.join("\n") }}

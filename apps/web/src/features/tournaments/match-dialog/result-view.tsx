@@ -18,7 +18,7 @@ export function ResultView({ t, m, teamName, score, setScore, refresh }: {
   setScore: (s: { map: string; score1: number; score2: number }) => void;
   refresh: (r: TournamentRecord) => void;
 }) {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("tournaments.run");
   const { t: tr } = useT();
   const [s1, s2] = m.slots;
   const record = useMutation({ mutationFn: () => api.mapResult(t.id, m.id, score), onSuccess: (r) => (refresh(r), toast.success(tr("tmatch.resultSaved"))), onError: err });

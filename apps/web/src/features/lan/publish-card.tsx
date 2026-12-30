@@ -11,7 +11,7 @@ import { onError, useRefresh } from "./hooks";
 /** Static public page: generated read-only files, never the panel itself. */
 export function PublishCard({ eventId }: { eventId: number }) {
   const { t, formatDateTime } = useT();
-  const isAdmin = useCan("admin");
+  const canManage = useCan("lan.manage");
   const refresh = useRefresh(eventId);
   const q = useQuery({ queryKey: ["lan-settings", eventId], queryFn: () => lanApi.settings(eventId) });
   const publish = useMutation({
@@ -40,7 +40,7 @@ export function PublishCard({ eventId }: { eventId: number }) {
           {s.lastPublishedAt ? t("lanx.publish.last", { date: formatDateTime(s.lastPublishedAt, { dateStyle: "short", timeStyle: "short" }) }) : t("lanx.publish.never")}
           {s.autoPublishMin > 0 && ` · ${t("lanx.publish.auto", { n: s.autoPublishMin })}`}
         </p>
-        {isAdmin ? (
+        {canManage ? (
           <div className="flex flex-wrap gap-2">
             <Button disabled={publish.isPending} onClick={() => publish.mutate()}>
               <Globe /> {t("lanx.publish.now")}

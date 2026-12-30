@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import type { Role, ServerConfig } from "@rcon/shared";
+import { hasPermission, type Permission, type ServerConfig } from "@rcon/shared";
 import type { SqliteSessionStore } from "../lib/session-store.js";
-import type { AuditRepo, ServerRepo, UserRepo } from "../services/repos.js";
+import type { AuditRepo, RoleRepo, ServerRepo, UserRepo } from "../services/repos.js";
 import type { ChatRepo, LogSettingsRepo, MessageRepo, PresetRepo, ScheduleRepo } from "../services/repos2.js";
 import type { AgentRepo, LanRepo, TournamentRepo, WebhookRepo } from "../services/repos3.js";
 import type { RankRepo } from "../services/rank.js";
@@ -19,14 +19,22 @@ import type { AgentPki } from "../services/agent-pki.js";
 
 export type Guard = { preHandler: (req: FastifyRequest, reply: FastifyReply) => Promise<void> };
 
-export const ROLE_RANK: Record<Role, number> = { viewer: 0, operator: 1, admin: 2 };
-
-export const requireRole =
-  (role: Role) =>
-  async (req: FastifyRequest, reply: FastifyReply): Promise<void> => {
+const allow = (test: (user: NonNullable<FastifyRequest["user"]>) => boolean): Guard => ({
+  preHandler: async (req, reply) => {
     if (!req.user) return reply.code(401).send({ error: "Not signed in" });
-    if (ROLE_RANK[req.user.role] < ROLE_RANK[role]) return reply.code(403).send({ error: "Insufficient role" });
-  };
+    if (!test(req.user)) return reply.code(403).send({ error: "Your role does not allow this" });
+  },
+});
+
+/** Route guards. Every route has one, except health, metrics and sign-in. */
+export const guards = {
+  /** Any account: reading. */
+  signedIn: allow(() => true),
+  /** Any account whose role has at least one of the permissions. */
+  can: (...anyOf: Permission[]): Guard => allow((user) => hasPermission(user, ...anyOf)),
+  /** The built-in admin role: users and roles. */
+  admin: allow((user) => user.role === "admin"),
+};
 
 export interface ScriptResult {
   ok: boolean;
@@ -38,6 +46,7 @@ export interface AppContext {
   // repositories
   servers: ServerRepo;
   users: UserRepo;
+  roles: RoleRepo;
   audit: AuditRepo;
   chat: ChatRepo;
   logSettings: LogSettingsRepo;
@@ -72,7 +81,7 @@ export interface AppContext {
   /** How often each live feed is checked against its session. */
   feedCheckMs: number;
   // helpers
-  guard: Record<Role, Guard>;
+  guard: typeof guards;
   loadServer: (req: FastifyRequest) => ServerConfig;
   pushConsole: (username: string, server: ServerConfig, command: string, output: string, ok: boolean) => void;
   logCommand: (req: FastifyRequest, server: ServerConfig, action: string, commands: string[]) => void;

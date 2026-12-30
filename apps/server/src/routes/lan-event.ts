@@ -22,12 +22,12 @@ const settingsInput = z
 export function registerLanEventRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { guard, audit, lanx } = ctx;
 
-  app.get("/api/lan/:id/settings", guard.viewer, async (req) => {
+  app.get("/api/lan/:id/settings", guard.signedIn, async (req) => {
     const ev = loadEvent(ctx, req);
     return lanx.extras.settings(ev.id, ev.name);
   });
 
-  app.put("/api/lan/:id/settings", guard.admin, async (req) => {
+  app.put("/api/lan/:id/settings", guard.can("lan.manage"), async (req) => {
     const ev = loadOpenEvent(ctx, req);
     const body = settingsInput.parse(req.body);
     const rows = lanx.extras.settings(ev.id, ev.name);
@@ -43,10 +43,10 @@ export function registerLanEventRoutes(app: FastifyInstance, ctx: AppContext): v
     return lanx.extras.settings(ev.id, ev.name);
   });
 
-  app.get("/api/lan/:id/results", guard.viewer, async (req) => lanx.results.current(loadEvent(ctx, req).id));
+  app.get("/api/lan/:id/results", guard.signedIn, async (req) => lanx.results.current(loadEvent(ctx, req).id));
 
   /** Freezes the archive (podiums, MVPs, demos) and locks the event against further changes. */
-  app.post("/api/lan/:id/close", guard.admin, async (req) => {
+  app.post("/api/lan/:id/close", guard.can("lan.manage"), async (req) => {
     const ev = loadEvent(ctx, req);
     const r = lanx.results.close(ev.id);
     audit.add(user(req), null, "lan-close", ev.name);
@@ -54,7 +54,7 @@ export function registerLanEventRoutes(app: FastifyInstance, ctx: AppContext): v
     return r;
   });
 
-  app.post("/api/lan/:id/reopen", guard.admin, async (req) => {
+  app.post("/api/lan/:id/reopen", guard.can("lan.manage"), async (req) => {
     const ev = loadEvent(ctx, req);
     lanx.results.reopen(ev.id);
     audit.add(user(req), null, "lan-reopen", ev.name);
@@ -62,7 +62,7 @@ export function registerLanEventRoutes(app: FastifyInstance, ctx: AppContext): v
     return { ok: true };
   });
 
-  app.post("/api/lan/:id/publish", guard.admin, async (req) => {
+  app.post("/api/lan/:id/publish", guard.can("lan.manage"), async (req) => {
     const ev = loadEvent(ctx, req);
     const info = lanx.publisher.publish(ev.id);
     audit.add(user(req), null, "lan-publish", `${ev.name} → ${info.slug}`);
@@ -70,7 +70,7 @@ export function registerLanEventRoutes(app: FastifyInstance, ctx: AppContext): v
     return info;
   });
 
-  app.get("/api/lan/:id/public.zip", guard.admin, async (req, reply) => {
+  app.get("/api/lan/:id/public.zip", guard.can("lan.manage"), async (req, reply) => {
     const ev = loadEvent(ctx, req);
     const z = lanx.publisher.zip(ev.id);
     audit.add(user(req), null, "lan-publish-zip", ev.name);
@@ -82,7 +82,7 @@ export function registerLanEventRoutes(app: FastifyInstance, ctx: AppContext): v
   });
 
   /** Extras for the wall and "Now playing" screens, in one call. */
-  app.get("/api/lan/:id/screen", guard.viewer, async (req) => {
+  app.get("/api/lan/:id/screen", guard.signedIn, async (req) => {
     const ev = loadEvent(ctx, req);
     const now = new Date();
     const players = ctx.lan.players(ev.id);

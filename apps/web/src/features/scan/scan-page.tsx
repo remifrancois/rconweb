@@ -18,12 +18,12 @@ const MODES: ScanMode[] = ["local", "subnet", "custom"];
 /** Finds game servers on this machine or the LAN and offers to add them. Admin only (the API checks it too). */
 export function ScanPage() {
   const { t, tp } = useT();
-  const isAdmin = useCan("admin");
+  const canManage = useCan("servers.manage");
   const [mode, setMode] = useState<ScanMode>("local");
   const [subnet, setSubnet] = useState("");
   const [custom, setCustom] = useState("");
   const [result, setResult] = useState<ScanResponse | null>(null);
-  const nets = useQuery({ queryKey: ["scan-networks"], queryFn: api.scanNetworks, enabled: isAdmin });
+  const nets = useQuery({ queryKey: ["scan-networks"], queryFn: api.scanNetworks, enabled: canManage });
   const cidr = subnet || nets.data?.[0]?.cidr || "";
 
   const scan = useMutation({
@@ -34,7 +34,7 @@ export function ScanPage() {
 
   const hint = { local: t("scan.modeLocalHint"), subnet: t("scan.modeSubnetHint"), custom: t("scan.modeCustomHint") };
   const label = { local: t("scan.modeLocal"), subnet: t("scan.modeSubnet"), custom: t("scan.modeCustom") };
-  const disabled = !isAdmin || scan.isPending || (mode === "subnet" && !cidr) || (mode === "custom" && !custom.trim());
+  const disabled = !canManage || scan.isPending || (mode === "subnet" && !cidr) || (mode === "custom" && !custom.trim());
   const hostsLabel = mode === "local" ? tp("scan.hosts", 1) : mode === "subnet" ? tp("scan.hosts", 254) : custom;
 
   return (

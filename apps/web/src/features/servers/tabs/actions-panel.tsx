@@ -75,8 +75,8 @@ export function ActionCard({
   /** Called with the RCON results, e.g. to show the command output. */
   onResult?: (label: string, results: CommandResult[]) => void;
 }) {
-  const isAdmin = useCan("admin");
-  const canOperate = useCan("operator");
+  const canUnlock = useCan("console.full");
+  const canOperate = useCan("servers.control");
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries((action.params ?? []).map((p) => [p.name, p.default !== undefined ? String(p.default) : ""])),
   );
@@ -99,7 +99,7 @@ export function ActionCard({
     onError: (e) => toast.error((e as Error).message),
   });
 
-  const allowed = action.danger ? isAdmin : canOperate;
+  const allowed = action.danger ? canUnlock : canOperate;
   const trigger = () => (action.danger ? setConfirm(true) : run.mutate());
 
   return (

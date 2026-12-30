@@ -16,8 +16,8 @@ import { AmxSayCard } from "@/features/servers/tabs/plugins/amx-say-card";
 /** Metamod (any Metamod-based admin plugin) or AMX Mod X (CS 1.6) management tab. */
 export function PluginsPanel({ serverId, kind }: { serverId: number; kind: "meta" | "amxx" }) {
   const { t } = useT();
-  const canOperate = useCan("operator");
-  const isAdmin = useCan("admin");
+  const canOperate = useCan("servers.control");
+  const canUnlock = useCan("console.full");
   const q = useQuery({ queryKey: ["plugins", serverId, kind], queryFn: () => api.plugins(serverId, kind) });
   const [output, setOutput] = useState<{ command: string; text: string } | null>(null);
   const [loadPath, setLoadPath] = useState("");
@@ -116,7 +116,7 @@ export function PluginsPanel({ serverId, kind }: { serverId: number; kind: "meta
                               {paused ? <Play /> : <Pause />} {paused ? t("plg.unpause") : t("plg.pause")}
                             </Button>
                           )}
-                          {kind === "meta" && isAdmin && (
+                          {kind === "meta" && canUnlock && (
                             <Button size="xs" variant="ghost" disabled={run.isPending} onClick={() => confirm(t("plg.confirmUnload", { name: r.name })) && run.mutate({ action: "unload", target: String(r.index) })}>
                               <Trash2 /> {t("plg.unload")}
                             </Button>
@@ -129,7 +129,7 @@ export function PluginsPanel({ serverId, kind }: { serverId: number; kind: "meta
               </TableBody>
             </Table>
           </div>
-          {kind === "meta" && isAdmin && (
+          {kind === "meta" && canUnlock && (
             <form
               className="flex flex-wrap items-center gap-2"
               onSubmit={(e) => {

@@ -77,7 +77,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
   });
 
   /** Anyone can change their own password; every other session of the account is signed out. */
-  app.post("/api/auth/password", { ...guard.viewer, ...authLimit }, async (req, reply) => {
+  app.post("/api/auth/password", { ...guard.signedIn, ...authLimit }, async (req, reply) => {
     const body = z.object({ currentPassword: z.string().max(256), newPassword: credentials.shape.password }).parse(req.body);
     const { user, hash } = users.findForLogin(req.user!.username)!;
     if (demoAccounts?.includes(user.username)) return reply.code(403).send({ error: "Demo accounts have no password" });

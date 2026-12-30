@@ -1,6 +1,7 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { BUILTIN_PRESETS, GAMES, GAME_IDS, type GameId } from "@rcon/shared";
+import { BUILTIN_PRESETS, GAMES, GAME_IDS, presetCommands, type GameId } from "@rcon/shared";
+import { assertAllowed } from "../services/console-policy.js";
 import { resolvePreset } from "../services/match.js";
 import { idParam, handleMatchError, user } from "./shared.js";
 import { requireCap } from "./capabilities.js";
@@ -17,23 +18,30 @@ export function registerPresetRoutes(app: FastifyInstance, ctx: AppContext): voi
     body: z.string().max(20_000),
   });
 
-  app.get("/api/presets", guard.viewer, async () => ({ builtin: BUILTIN_PRESETS, saved: ctx.presets.list() }));
+  /** A preset is console commands: writing one can't give more than the console does. */
+  const parse = (req: FastifyRequest) => {
+    const input = presetInput.parse(req.body);
+    assertAllowed(req.user!, presetCommands(input.body), input.game);
+    return input;
+  };
 
-  app.post("/api/presets", guard.admin, async (req, reply) => {
-    const p = ctx.presets.create(presetInput.parse(req.body));
+  app.get("/api/presets", guard.signedIn, async () => ({ builtin: BUILTIN_PRESETS, saved: ctx.presets.list() }));
+
+  app.post("/api/presets", guard.can("presets.manage"), async (req, reply) => {
+    const p = ctx.presets.create(parse(req));
     audit.add(user(req), null, "preset-create", p.name);
     return reply.code(201).send(p);
   });
 
-  app.put("/api/presets/:id", guard.admin, async (req, reply) => {
+  app.put("/api/presets/:id", guard.can("presets.manage"), async (req, reply) => {
     const { id } = idParam.parse(req.params);
-    const p = ctx.presets.update(id, presetInput.parse(req.body));
+    const p = ctx.presets.update(id, parse(req));
     if (!p) return reply.code(404).send({ error: "Preset not found" });
     audit.add(user(req), null, "preset-update", p.name);
     return p;
   });
 
-  app.delete("/api/presets/:id", guard.admin, async (req, reply) => {
+  app.delete("/api/presets/:id", guard.can("presets.manage"), async (req, reply) => {
     const { id } = idParam.parse(req.params);
     const p = ctx.presets.get(id);
     if (!p || !ctx.presets.delete(id)) return reply.code(404).send({ error: "Preset not found" });
@@ -41,7 +49,7 @@ export function registerPresetRoutes(app: FastifyInstance, ctx: AppContext): voi
     return { ok: true };
   });
 
-  app.post("/api/servers/:id/preset", guard.operator, async (req, reply) => {
+  app.post("/api/servers/:id/preset", guard.can("servers.control", "matches.run"), async (req, reply) => {
     const server = ctx.loadServer(req);
     requireCap(server, "presets", "Presets");
     const { presetId } = z.object({ presetId: z.string().max(40) }).parse(req.body);

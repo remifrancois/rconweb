@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { REG_STATUSES, parseRegistrationCsv } from "@rcon/shared";
+import { hasPermission, REG_STATUSES, parseRegistrationCsv } from "@rcon/shared";
 import { LanError } from "../services/lan/util.js";
 import { idParam, user } from "./shared.js";
 import { loadEvent, loadOpenEvent, openEventOf } from "./lan-shared.js";
@@ -22,13 +22,13 @@ export function registerLanRegistrationRoutes(app: FastifyInstance, ctx: AppCont
   const { guard, audit, lanx } = ctx;
   const regs = lanx.regs;
 
-  app.get("/api/lan/:id/registrations", guard.viewer, async (req) => {
+  app.get("/api/lan/:id/registrations", guard.signedIn, async (req) => {
     const list = regs.list(loadEvent(ctx, req).id);
     // Phone numbers, e-mails and notes are for the organisers.
-    return req.user!.role === "viewer" ? list.map((r) => ({ ...r, contact: "", note: "" })) : list;
+    return !hasPermission(req.user, "lan.run") ? list.map((r) => ({ ...r, contact: "", note: "" })) : list;
   });
 
-  app.post("/api/lan/:id/registrations", guard.operator, async (req, reply) => {
+  app.post("/api/lan/:id/registrations", guard.can("lan.run"), async (req, reply) => {
     const ev = loadOpenEvent(ctx, req);
     const r = regs.add(ev.id, regInput.parse(req.body));
     audit.add(user(req), null, "lan-registration-add", `${ev.name}: ${r.team}`);
@@ -37,7 +37,7 @@ export function registerLanRegistrationRoutes(app: FastifyInstance, ctx: AppCont
   });
 
   /** CSV: one player per line, `team,player,steamid[,tag,contact]`. */
-  app.post("/api/lan/:id/registrations/import", guard.operator, async (req, reply) => {
+  app.post("/api/lan/:id/registrations/import", guard.can("lan.run"), async (req, reply) => {
     const ev = loadOpenEvent(ctx, req);
     const { csv } = z.object({ csv: z.string().max(60_000) }).parse(req.body);
     const drafts = parseRegistrationCsv(csv);
@@ -49,7 +49,7 @@ export function registerLanRegistrationRoutes(app: FastifyInstance, ctx: AppCont
     return reply.code(201).send({ added: added.length });
   });
 
-  app.put("/api/lan/registrations/:id", guard.operator, async (req) => {
+  app.put("/api/lan/registrations/:id", guard.can("lan.run"), async (req) => {
     const cur = regs.get(idParam.parse(req.params).id);
     if (!cur) throw new LanError("Registration not found", 404);
     openEventOf(ctx, cur.eventId);
@@ -59,7 +59,7 @@ export function registerLanRegistrationRoutes(app: FastifyInstance, ctx: AppCont
   });
 
   /** Accepting creates the LAN players (check-in list); a roster with issues needs `force`. */
-  app.post("/api/lan/registrations/:id/status", guard.operator, async (req) => {
+  app.post("/api/lan/registrations/:id/status", guard.can("lan.run"), async (req) => {
     const cur = regs.get(idParam.parse(req.params).id);
     if (!cur) throw new LanError("Registration not found", 404);
     openEventOf(ctx, cur.eventId);
@@ -70,7 +70,7 @@ export function registerLanRegistrationRoutes(app: FastifyInstance, ctx: AppCont
     return r;
   });
 
-  app.delete("/api/lan/registrations/:id", guard.operator, async (req) => {
+  app.delete("/api/lan/registrations/:id", guard.can("lan.run"), async (req) => {
     const cur = regs.get(idParam.parse(req.params).id);
     if (!cur) throw new LanError("Registration not found", 404);
     openEventOf(ctx, cur.eventId);

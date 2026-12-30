@@ -18,7 +18,7 @@ import { useT } from "@/lib/i18n";
 type Draft = Omit<SavedMessage, "id" | "lastSentAt">;
 
 export function MessagesPage() {
-  const canOperate = useCan("operator");
+  const canOperate = useCan("chat.send");
   const qc = useQueryClient();
   const { data: servers = [] } = useServers();
   const q = useQuery({ queryKey: ["messages"], queryFn: api.messages });

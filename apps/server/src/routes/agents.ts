@@ -25,7 +25,7 @@ export function setRconPassword(cfg: string, password: string): string {
 
 export function registerAgentRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { audit } = ctx;
-  const admin = ctx.guard.admin;
+  const admin = ctx.guard.can("agents.manage");
   const user = (req: FastifyRequest) => req.user!.username;
   const clients = new Map<string, { url: string; client: AgentClient }>();
 

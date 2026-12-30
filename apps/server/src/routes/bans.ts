@@ -6,7 +6,7 @@ import type { AppContext } from "./context.js";
 
 export function registerBanRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { guard, hub, runScript } = ctx;
-  app.get("/api/servers/:id/bans", guard.operator, async (req, reply) => {
+  app.get("/api/servers/:id/bans", guard.can("players.moderate"), async (req, reply) => {
     const server = ctx.loadServer(req);
     if (!GAMES[server.game].caps.ban) return [];
     if (GAMES[server.game].protocol === "minecraft-tcp") {
@@ -23,7 +23,7 @@ export function registerBanRoutes(app: FastifyInstance, ctx: AppContext): void {
     return [...parseBanList(ids.output, "id"), ...(ips?.ok ? parseBanList(ips.output, "ip") : [])];
   });
 
-  app.post("/api/servers/:id/unban", guard.operator, async (req) => {
+  app.post("/api/servers/:id/unban", guard.can("players.moderate"), async (req) => {
     const server = ctx.loadServer(req);
     const { kind, value } = z.object({ kind: z.enum(["id", "ip"]), value: z.string().trim().max(128) }).parse(req.body);
     return runScript(req, server, "unban", hub.unbanCommands(server, kind, value) ?? unbanCommands(server.game, server.adminPlugin, kind, value));
