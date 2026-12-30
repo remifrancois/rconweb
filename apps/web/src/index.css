@@ -140,13 +140,11 @@
     --demo-banner-h: 1.75rem;
   }
 }
-/* Static demo: leave room for the fixed banner. The transform makes position:fixed children
-   (sidebar, sticky headers) relative to this box instead of the viewport. */
+/* Static demo, pages without a sidebar: leave room for the fixed banner. */
 .static-demo-body {
   position: fixed;
   inset: var(--demo-banner-h) 0 0 0;
   overflow: auto;
-  transform: translateZ(0);
 }
 .static-demo-body .h-svh {
   height: 100%;

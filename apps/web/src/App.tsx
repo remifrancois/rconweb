@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/hooks";
 import { STATIC_DEMO } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useLiveEvents } from "@/lib/live";
+import { DemoFrame } from "@/components/demo-banner";
 import { AppLayout } from "@/components/layout/app-layout";
 import { LoginPage } from "@/features/auth";
 // Dashboard stays eager (landing route); the servers feature has no index so the server page chunk is not pulled into the entry chunk.
@@ -51,7 +52,13 @@ export function App() {
       </div>
     );
   }
-  if (!data?.user) return <LoginPage setup={!!data?.setupRequired} demo={data?.demo} />;
+  if (!data?.user) {
+    return (
+      <DemoFrame>
+        <LoginPage setup={!!data?.setupRequired} demo={data?.demo} />
+      </DemoFrame>
+    );
+  }
 
   return (
     <Suspense
@@ -62,8 +69,8 @@ export function App() {
       }
     >
     <Routes>
-      <Route path="wall/:id" element={<WallPage />} />
-      <Route path="live/:id" element={<NowPlayingPage />} />
+      <Route path="wall/:id" element={<DemoFrame><WallPage /></DemoFrame>} />
+      <Route path="live/:id" element={<DemoFrame><NowPlayingPage /></DemoFrame>} />
       <Route element={<AppLayout />}>
         <Route index element={<DashboardPage />} />
         <Route path="servers/:id" element={<ServerPage />} />
