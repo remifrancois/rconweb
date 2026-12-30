@@ -10,7 +10,7 @@
  *   NUL          (empty string terminator)
  */
 import net from "node:net";
-import type { RconClient } from "./types.js";
+import { MAX_OUTPUT, type RconClient } from "./types.js";
 
 export const SERVERDATA_AUTH = 3;
 export const SERVERDATA_AUTH_RESPONSE = 2;
@@ -73,7 +73,7 @@ export interface SourceRconOptions {
   port: number;
   password: string;
   timeoutMs?: number;
-  /** After the last response packet, wait this long for more before resolving (servers that don't echo the terminator). */
+  /** After a response packet, wait at most this long (capped at 400 ms) for more, for servers that don't echo the terminator. */
   quietMs?: number;
 }
 
@@ -81,6 +81,7 @@ interface Pending {
   id: number;
   markerId: number;
   chunks: string[];
+  size: number;
   resolve: (s: string) => void;
   reject: (e: Error) => void;
   timer: NodeJS.Timeout;
@@ -92,6 +93,8 @@ export class SourceRconClient implements RconClient {
   private decoder = new PacketDecoder();
   private nextId = 1;
   private authed = false;
+  /** This server echoes the terminator, so a pause between packets doesn't mean the output is over. */
+  private mirrors = false;
   private connecting: Promise<void> | null = null;
   private pending: Pending | null = null;
   private queue: Promise<unknown> = Promise.resolve();
@@ -129,6 +132,7 @@ export class SourceRconClient implements RconClient {
       this.socket = socket;
       this.decoder = new PacketDecoder();
       this.authed = false;
+      this.mirrors = false;
       socket.setNoDelay(true);
       socket.setKeepAlive(true, 30_000);
 
@@ -184,13 +188,19 @@ export class SourceRconClient implements RconClient {
     if (!pend) return;
     if (p.id === pend.markerId) {
       // The server mirrored our empty terminator: everything before it belongs to the command.
+      this.mirrors = true;
       this.finish(pend.chunks.join(""));
       return;
     }
     if (p.id === pend.id && p.type === SERVERDATA_RESPONSE_VALUE) {
       pend.chunks.push(p.body);
+      pend.size += p.body.length;
+      if (pend.size > MAX_OUTPUT) {
+        this.teardown(new Error("The server sent too much output"));
+        return;
+      }
       if (pend.quietTimer) clearTimeout(pend.quietTimer);
-      pend.quietTimer = setTimeout(() => this.finish(pend.chunks.join("")), Math.min(this.quietMs, 400));
+      if (!this.mirrors) pend.quietTimer = setTimeout(() => this.finish(pend.chunks.join("")), Math.min(this.quietMs, 400));
     }
   }
 
@@ -249,16 +259,17 @@ export class SourceRconClient implements RconClient {
         id,
         markerId,
         chunks: [],
+        size: 0,
         resolve,
         reject,
         timer: setTimeout(() => {
           if (this.pending !== pend) return;
-          // No terminator and no data: resolve with what we have. Commands like "say" print nothing.
-          this.finish(pend.chunks.join(""));
+          // Commands like "say" print nothing, but a working server still sends a packet back.
+          // Total silence means it is frozen or gone: that is a failure, not an empty answer.
+          if (!pend.chunks.length) this.teardown(new Error("No response from server (timeout)"));
+          else this.finish(pend.chunks.join(""));
         }, this.timeoutMs),
       };
-      // Servers that never mirror the terminator still finish once quiet.
-      pend.quietTimer = setTimeout(() => this.finish(pend.chunks.join("")), this.quietMs);
       this.pending = pend;
       socket.write(encodePacket(id, SERVERDATA_EXECCOMMAND, command));
       // Empty RESPONSE_VALUE: srcds echoes it after the full response, marking the end of multi-packet output.

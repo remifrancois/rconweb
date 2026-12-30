@@ -10,11 +10,12 @@ export interface LogKeeperDeps {
   live: LiveTracker;
   logSettings: LogSettingsRepo;
   receiver: LogReceiver | null;
+  log?: (msg: string) => void;
 }
 
 /** Re-points logs at the receiver when a server stopped sending them (e.g. after a server restart). */
 export function startLogKeeper(ctx: LogKeeperDeps, everyMs = 5 * 60_000): NodeJS.Timeout {
-  const t = setInterval(async () => {
+  const run = async () => {
     if (!ctx.receiver) return;
     for (const { id, secret } of ctx.logSettings.enabledServers()) {
       const server = ctx.servers.get(id);
@@ -24,7 +25,8 @@ export function startLogKeeper(ctx: LogKeeperDeps, everyMs = 5 * 60_000): NodeJS
       if (last && Date.now() - new Date(last).getTime() < everyMs) continue;
       await ctx.hub.execScript(server, ctx.receiver.enableCommands(server, secret));
     }
-  }, everyMs);
+  };
+  const t = setInterval(() => void run().catch((e: Error) => ctx.log?.(`log keeper: ${e.message}`)), everyMs);
   t.unref?.();
   return t;
 }

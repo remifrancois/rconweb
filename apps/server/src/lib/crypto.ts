@@ -25,7 +25,7 @@ export class SecretBox {
 
   encrypt(plain: string): string {
     const iv = crypto.randomBytes(12);
-    const cipher = crypto.createCipheriv("aes-256-gcm", this.key, iv);
+    const cipher = crypto.createCipheriv("aes-256-gcm", this.key, iv, { authTagLength: 16 });
     const ct = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
     return Buffer.concat([iv, cipher.getAuthTag(), ct]).toString("base64");
   }
@@ -35,26 +35,32 @@ export class SecretBox {
     const iv = raw.subarray(0, 12);
     const tag = raw.subarray(12, 28);
     const ct = raw.subarray(28);
-    const decipher = crypto.createDecipheriv("aes-256-gcm", this.key, iv);
+    const decipher = crypto.createDecipheriv("aes-256-gcm", this.key, iv, { authTagLength: 16 });
     decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(ct), decipher.final()]).toString("utf8");
   }
 }
 
-const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 } as const;
+/** OWASP's 16 MB scrypt profile. The parameters are stored in each hash, so they can be raised later. */
+const SCRYPT = { N: 16384, r: 8, p: 5, keylen: 64 } as const;
 
-export function hashPassword(password: string): string {
+/** Runs on a worker thread: sign-in attempts must not freeze the panel. */
+const scrypt = (password: string, salt: Buffer, keylen: number, options: crypto.ScryptOptions) =>
+  new Promise<Buffer>((resolve, reject) => crypto.scrypt(password, salt, keylen, options, (err, key) => (err ? reject(err) : resolve(key))));
+
+export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.randomBytes(16);
-  const hash = crypto.scryptSync(password, salt, SCRYPT.keylen, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p });
+  const hash = await scrypt(password, salt, SCRYPT.keylen, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p });
   return `scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$${salt.toString("base64")}$${hash.toString("base64")}`;
 }
 
-export function verifyPassword(password: string, stored: string): boolean {
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const parts = stored.split("$");
   if (parts.length !== 6 || parts[0] !== "scrypt") return false;
   const [, n, r, p, saltB64, hashB64] = parts;
   const expected = Buffer.from(hashB64!, "base64");
-  const actual = crypto.scryptSync(password, Buffer.from(saltB64!, "base64"), expected.length, {
+  if (!expected.length) return false;
+  const actual = await scrypt(password, Buffer.from(saltB64!, "base64"), expected.length, {
     N: Number(n),
     r: Number(r),
     p: Number(p),
@@ -62,5 +68,8 @@ export function verifyPassword(password: string, stored: string): boolean {
   return crypto.timingSafeEqual(actual, expected);
 }
 
+/** True for hashes made with other parameters than the current ones. */
+export const needsRehash = (stored: string): boolean => !stored.startsWith(`scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$`);
+
 /** A hash to compare against when the user doesn't exist, so timing doesn't reveal valid usernames. */
-export const DUMMY_HASH = hashPassword(crypto.randomBytes(16).toString("hex"));
+export const DUMMY_HASH = await hashPassword(crypto.randomBytes(16).toString("hex"));

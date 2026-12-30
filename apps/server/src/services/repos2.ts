@@ -264,6 +264,15 @@ export class MatchRepo {
     this.db.prepare("UPDATE matches SET state = ?, phase = ?, ended_at = ? WHERE id = ?").run(JSON.stringify(m), m.phase, m.endedAt, m.id);
   }
 
+  saveRosters(id: number, team1: Iterable<string>, team2: Iterable<string>): void {
+    this.db.prepare("UPDATE matches SET rosters = ? WHERE id = ?").run(JSON.stringify([[...team1], [...team2]]), id);
+  }
+
+  rosters(id: number): [string[], string[]] {
+    const r = this.db.prepare("SELECT rosters FROM matches WHERE id = ?").get(id) as { rosters: string | null } | undefined;
+    return r?.rosters ? (JSON.parse(r.rosters) as [string[], string[]]) : [[], []];
+  }
+
   /** Matches that were running when the panel stopped. */
   active(): MatchState[] {
     return (this.db.prepare("SELECT id, state FROM matches WHERE phase != 'ended'").all() as unknown as { id: number; state: string }[]).map(

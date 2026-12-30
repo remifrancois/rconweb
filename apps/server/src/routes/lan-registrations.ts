@@ -22,7 +22,11 @@ export function registerLanRegistrationRoutes(app: FastifyInstance, ctx: AppCont
   const { guard, audit, lanx } = ctx;
   const regs = lanx.regs;
 
-  app.get("/api/lan/:id/registrations", guard.viewer, async (req) => regs.list(loadEvent(ctx, req).id));
+  app.get("/api/lan/:id/registrations", guard.viewer, async (req) => {
+    const list = regs.list(loadEvent(ctx, req).id);
+    // Phone numbers, e-mails and notes are for the organisers.
+    return req.user!.role === "viewer" ? list.map((r) => ({ ...r, contact: "", note: "" })) : list;
+  });
 
   app.post("/api/lan/:id/registrations", guard.operator, async (req, reply) => {
     const ev = loadOpenEvent(ctx, req);

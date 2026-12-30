@@ -2,7 +2,9 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { ServerConfig } from "@rcon/shared";
 import { resolvePreset } from "../services/match.js";
-import { idParam, user } from "./shared.js";
+import { assertAllowed } from "../services/console-policy.js";
+import { sayCommand } from "../services/scheduler.js";
+import { commandLine, idParam, user } from "./shared.js";
 import type { AppContext } from "./context.js";
 
 export function registerLanRoutes(app: FastifyInstance, ctx: AppContext): void {
@@ -92,11 +94,12 @@ export function registerLanRoutes(app: FastifyInstance, ctx: AppContext): void {
     const body = z
       .object({
         action: z.enum(["command", "preset", "logs-on", "restart", "say"]),
-        command: z.string().trim().max(1000).regex(/^[^\r\n]*$/).optional(),
+        command: commandLine.optional(),
         presetId: z.string().max(40).optional(),
       })
       .parse(req.body);
     const servers = e.serverIds.map((sid) => ctx.servers.get(sid)).filter((s): s is ServerConfig => !!s?.hasPassword);
+    if (body.action === "command" && body.command) for (const s of servers) assertAllowed(req.user!.role, [body.command], s.game);
     const results = await Promise.all(
       servers.map(async (s) => {
         try {
@@ -108,7 +111,7 @@ export function registerLanRoutes(app: FastifyInstance, ctx: AppContext): void {
               break;
             case "say":
               if (!body.command) throw new Error("Message required");
-              lines = [`say "${body.command.replace(/["]/g, "'").replace(/;/g, ",").slice(0, 180)}"`];
+              lines = [sayCommand(body.command, s.game)];
               break;
             case "preset":
               lines = resolvePreset(ctx.presets, body.presetId ?? "", s);

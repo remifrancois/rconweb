@@ -73,6 +73,7 @@ export function registerServerRoutes(app: FastifyInstance, ctx: AppContext): voi
     servers.delete(s.id);
     hub.forget(s.id);
     live.forget(s.id);
+    ctx.matches.forget(s.id);
     audit.add(req.user!.username, null, "server-delete", `${s.name} ${s.host}:${s.port}`);
     hub.emit({ type: "servers-changed" });
     return { ok: true };

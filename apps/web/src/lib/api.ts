@@ -48,6 +48,12 @@ export class ApiError extends Error {
   }
 }
 
+let sessionLost: () => void = () => undefined;
+/** Called when a request finds the session gone (expired, signed out elsewhere, account removed). */
+export const onSessionLost = (fn: () => void) => {
+  sessionLost = fn;
+};
+
 export const STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === "1";
 
 export async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
@@ -68,8 +74,15 @@ export async function request<T>(method: string, url: string, body?: unknown): P
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
-  const data = text ? (JSON.parse(text) as unknown) : null;
+  let data: unknown = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    if (res.ok) throw new ApiError("The panel sent an unreadable answer", res.status);
+    // A proxy's HTML error page: fall back to the status line.
+  }
   if (!res.ok) {
+    if (res.status === 401 && !url.startsWith("/api/auth/")) sessionLost();
     const msg = (data as { error?: string } | null)?.error ?? `${res.status} ${res.statusText}`;
     throw new ApiError(msg, res.status);
   }
@@ -102,6 +115,8 @@ export interface LanWall {
 
 export interface AuthState {
   setupRequired: boolean;
+  /** The panel can be reached by others: the first account needs the code printed in its log. */
+  setupCodeRequired?: boolean;
   /** Present only when the panel runs in demo mode. */
   demo?: { username: string; role: Role | null }[];
   user: User | null;
@@ -109,10 +124,11 @@ export interface AuthState {
 
 export const api = {
   authState: () => request<AuthState>("GET", "/api/auth/state"),
-  setup: (username: string, password: string) => request<{ user: User }>("POST", "/api/auth/setup", { username, password }),
+  setup: (username: string, password: string, code?: string) => request<{ user: User }>("POST", "/api/auth/setup", { username, password, code }),
   login: (username: string, password: string) => request<{ user: User }>("POST", "/api/auth/login", { username, password }),
   demoLogin: (username?: string) => request<{ user: User }>("POST", "/api/auth/demo", username ? { username } : {}),
   logout: () => request<{ ok: true }>("POST", "/api/auth/logout", {}),
+  changePassword: (currentPassword: string, newPassword: string) => request<{ ok: true }>("POST", "/api/auth/password", { currentPassword, newPassword }),
 
   meta: () => request<Meta>("GET", "/api/meta"),
 

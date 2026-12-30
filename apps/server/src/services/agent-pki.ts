@@ -6,6 +6,7 @@ import net from "node:net";
 import path from "node:path";
 import * as x509 from "@peculiar/x509";
 import { AGENT_PANEL_CN, agentCn, type AgentBundle } from "@rcon/shared";
+import type { SecretBox } from "../lib/crypto.js";
 
 /**
  * Private CA of the panel for the server manager agents (mutual TLS). The CA and the panel's
@@ -23,6 +24,7 @@ const SIGNING = { name: "ECDSA", hash: "SHA-256" } as const;
 const CA_YEARS = 10;
 const LEAF_YEARS = 5;
 const FILE_NAME = "agent-pki.json";
+const SEALED = "enc:";
 
 export const AGENT_ID_RE = /^[a-z0-9-]{1,32}$/;
 const DNS_RE = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
@@ -87,7 +89,7 @@ export class AgentPki {
   ) {}
 
   /** Loads `<dataDir>/agent-pki.json`, creating the CA and the panel client certificate on first use. */
-  static async load(dataDir: string): Promise<AgentPki> {
+  static async load(dataDir: string, box?: SecretBox): Promise<AgentPki> {
     const file = path.join(dataDir, FILE_NAME);
     if (!fs.existsSync(file)) {
       const data = await AgentPki.generate();
@@ -101,7 +103,19 @@ export class AgentPki {
     }
     const parsed: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
     if (!isPkiFile(parsed)) throw new Error(`${file} is invalid`);
-    return new AgentPki(new x509.X509Certificate(parsed.caCert), await importKeyPem(parsed.caKey), parsed);
+    // Private keys are stored encrypted with the panel's secret key; older plain files are converted.
+    const open = (v: string) => {
+      if (!v.startsWith(SEALED)) return v;
+      if (!box) throw new Error(`${file} is encrypted and no key was given`);
+      return box.decrypt(v.slice(SEALED.length));
+    };
+    const data = { ...parsed, caKey: open(parsed.caKey), panelKey: open(parsed.panelKey) };
+    if (box && !parsed.caKey.startsWith(SEALED)) {
+      const sealed = { ...parsed, caKey: SEALED + box.encrypt(data.caKey), panelKey: SEALED + box.encrypt(data.panelKey) };
+      fs.writeFileSync(`${file}.tmp`, JSON.stringify(sealed, null, 2) + "\n", { mode: 0o600 });
+      fs.renameSync(`${file}.tmp`, file);
+    }
+    return new AgentPki(new x509.X509Certificate(data.caCert), await importKeyPem(data.caKey), data);
   }
 
   private static async generate(): Promise<PkiFile> {

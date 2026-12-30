@@ -52,7 +52,13 @@ export class Notifier {
   }
 
   private async post(id: number, kind: "discord" | "json", event: WebhookEvent, text: string): Promise<boolean> {
-    const url = this.repo.url(id);
+    let url: string | null;
+    try {
+      url = this.repo.url(id); // decrypting fails if the secret key changed
+    } catch (e) {
+      this.log(`webhook ${id}: ${(e as Error).message}`);
+      return false;
+    }
     if (!url) return false;
     const body =
       kind === "discord"

@@ -15,6 +15,8 @@ const agentUrl = z
   .transform((u) => new URL(u).origin);
 const filePath = z.string().min(1).max(200);
 
+const fingerprintOf = (pem: string) => new crypto.X509Certificate(pem).fingerprint256;
+
 /** RCON password line for server.cfg, replacing an existing one. */
 export function setRconPassword(cfg: string, password: string): string {
   const line = `rcon_password "${password}"`;
@@ -31,9 +33,13 @@ export function registerAgentRoutes(app: FastifyInstance, ctx: AppContext): void
     if (!ctx.pki) throw Object.assign(new Error("Server manager is disabled"), { statusCode: 400 });
     const c = clients.get(a.id);
     if (c && c.url === a.url) return c.client;
-    const created = new AgentClient({ url: a.url, agentId: a.id, credentials: ctx.pki.clientCredentials(), timeoutMs: 15_000 });
+    const created = new AgentClient({ url: a.url, agentId: a.id, credentials: ctx.pki.clientCredentials(), timeoutMs: 15_000, fingerprint: ctx.agents.fingerprint(a.id) });
     clients.set(a.id, { url: a.url, client: created });
     return created;
+  };
+  const disconnect = (id: string) => {
+    clients.get(id)?.client.close();
+    clients.delete(id);
   };
   const load = (req: FastifyRequest) => {
     const { id } = z.object({ id: agentId }).parse(req.params);
@@ -74,6 +80,8 @@ export function registerAgentRoutes(app: FastifyInstance, ctx: AppContext): void
     const host = new URL(body.url).hostname.replace(/^\[|\]$/g, "");
     const bundle = await ctx.pki.issueAgentBundle(body.id, body.name, [host]);
     const a = ctx.agents.create(body);
+    ctx.agents.setFingerprint(a.id, fingerprintOf(bundle.cert));
+    disconnect(a.id);
     audit.add(user(req), null, "agent-create", `${a.id} ${a.url}`);
     // The bundle holds the agent's private key. It is returned once and never stored by the panel.
     return reply.code(201).send({ agent: a, bundle });
@@ -81,7 +89,11 @@ export function registerAgentRoutes(app: FastifyInstance, ctx: AppContext): void
 
   app.post("/api/agents/:id/bundle", admin, async (req) => {
     const a = load(req);
-    const bundle = await ctx.pki!.issueAgentBundle(a.id, a.name, [new URL(a.url).hostname.replace(/^\[|\]$/g, "")]);
+    if (!ctx.pki) throw Object.assign(new Error("Server manager is disabled"), { statusCode: 400 });
+    const bundle = await ctx.pki.issueAgentBundle(a.id, a.name, [new URL(a.url).hostname.replace(/^\[|\]$/g, "")]);
+    // From now on only the new certificate is accepted.
+    ctx.agents.setFingerprint(a.id, fingerprintOf(bundle.cert));
+    disconnect(a.id);
     audit.add(user(req), null, "agent-reissue", a.id);
     return { bundle };
   });
@@ -89,7 +101,7 @@ export function registerAgentRoutes(app: FastifyInstance, ctx: AppContext): void
   app.put("/api/agents/:id", admin, async (req) => {
     const a = load(req);
     const body = z.object({ name: z.string().trim().min(1).max(64), url: agentUrl }).parse(req.body);
-    clients.delete(a.id);
+    disconnect(a.id);
     audit.add(user(req), null, "agent-update", `${a.id} ${body.url}`);
     return ctx.agents.update(a.id, body);
   });
@@ -97,7 +109,7 @@ export function registerAgentRoutes(app: FastifyInstance, ctx: AppContext): void
   app.delete("/api/agents/:id", admin, async (req) => {
     const a = load(req);
     ctx.agents.delete(a.id);
-    clients.delete(a.id);
+    disconnect(a.id);
     audit.add(user(req), null, "agent-delete", a.id);
     return { ok: true };
   });

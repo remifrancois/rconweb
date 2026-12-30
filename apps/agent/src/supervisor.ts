@@ -38,6 +38,8 @@ export interface SupervisorOptions {
   prepare: () => SpawnSpec | null;
   /** Read at exit time so config changes apply to supervision. */
   autoRestart: () => boolean;
+  /** Told the pid of each new process, and null when it exits. */
+  onPid?: (pid: number | null) => void;
 }
 
 /** Runs one dedicated server process: console buffer, stop escalation, crash restarts with backoff. */
@@ -110,6 +112,7 @@ export class Supervisor {
     this.child = child;
     this.startedAt = new Date();
     this.note(`started pid ${child.pid ?? "?"}`);
+    if (child.pid !== undefined) this.opts.onPid?.(child.pid);
 
     const out = new LineSplitter(this.pushLine);
     const err = new LineSplitter(this.pushLine);
@@ -134,6 +137,7 @@ export class Supervisor {
     if (this.child !== child) return;
     const uptime = this.startedAt ? Date.now() - this.startedAt.getTime() : 0;
     this.child = null;
+    this.opts.onPid?.(null);
     this.lastExit = { code, signal, at: new Date().toISOString() };
     this.note(`exited (code ${code ?? "null"}, signal ${signal ?? "none"})`);
     const waiters = this.exitWaiters;

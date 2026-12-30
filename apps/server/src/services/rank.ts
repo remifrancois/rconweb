@@ -54,6 +54,17 @@ const toStats = (r: Row): PlayerStats => ({
 export class RankRepo {
   constructor(private readonly db: DB) {}
 
+  transaction(fn: () => void): void {
+    this.db.exec("BEGIN");
+    try {
+      fn();
+      this.db.exec("COMMIT");
+    } catch (e) {
+      this.db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+
   private touch(steamId: string, serverId: number, name: string, ts: string): void {
     this.db
       .prepare(
@@ -185,7 +196,7 @@ export class RankService {
     this.now = d.now ?? (() => new Date());
     d.live.onEvent((serverId, event) => {
       try {
-        this.onEvent(serverId, event);
+        this.d.repo.transaction(() => this.onEvent(serverId, event));
       } catch {
         // stats must never break the log pipeline
       }

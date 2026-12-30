@@ -1,6 +1,7 @@
 import type { AdminPlugin, AuditEntry, GameId, Role, ServerConfig, ServerInput, User } from "@rcon/shared";
 import type { DB } from "../lib/db.js";
 import type { SecretBox } from "../lib/crypto.js";
+import { redactSecrets } from "../lib/redact.js";
 
 interface ServerRow {
   id: number;
@@ -55,12 +56,14 @@ export class ServerRepo {
   }
 
   create(input: ServerInput): ServerConfig {
-    const res = this.db
+    const { last: id } = this.db.prepare("UPDATE server_seq SET last = MAX(last, (SELECT COALESCE(MAX(id), 0) FROM servers)) + 1 RETURNING last").get() as { last: number };
+    this.db
       .prepare(
-        `INSERT INTO servers (name, game, host, port, rcon_port, rcon_password_enc, admin_plugin, grp, notes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO servers (id, name, game, host, port, rcon_port, rcon_password_enc, admin_plugin, grp, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
+        id,
         input.name,
         input.game,
         input.host,
@@ -71,7 +74,7 @@ export class ServerRepo {
         input.group ?? "",
         input.notes ?? "",
       );
-    return this.get(Number(res.lastInsertRowid))!;
+    return this.get(id)!;
   }
 
   update(id: number, input: ServerInput): ServerConfig | null {
@@ -89,8 +92,45 @@ export class ServerRepo {
     return this.get(id);
   }
 
+  /** Also removes the server from everything that would still act on it. History is kept. */
   delete(id: number): boolean {
-    return this.db.prepare("DELETE FROM servers WHERE id = ?").run(id).changes > 0;
+    this.db.exec("BEGIN");
+    try {
+      const deleted = this.db.prepare("DELETE FROM servers WHERE id = ?").run(id).changes > 0;
+      if (deleted) this.detach(id);
+      this.db.exec("COMMIT");
+      return deleted;
+    } catch (e) {
+      this.db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+
+  private detach(id: number): void {
+    const without = (ids: number[]) => ids.filter((x) => x !== id);
+    for (const table of ["messages", "schedules", "lan_events"] as const) {
+      const rows = this.db.prepare(`SELECT id, server_ids FROM ${table}`).all() as { id: number; server_ids: string }[];
+      for (const r of rows) {
+        const ids = JSON.parse(r.server_ids) as number[];
+        if (!ids.includes(id)) continue;
+        const left = without(ids);
+        this.db.prepare(`UPDATE ${table} SET server_ids = ? WHERE id = ?`).run(JSON.stringify(left), r.id);
+        // A timed job with no server left is switched off, so it is visible in the list.
+        if (!left.length && table !== "lan_events") this.db.prepare(`UPDATE ${table} SET enabled = 0 WHERE id = ?`).run(r.id);
+      }
+    }
+    for (const r of this.db.prepare("SELECT id, settings FROM tournaments").all() as { id: number; settings: string }[]) {
+      const settings = JSON.parse(r.settings) as { serverIds?: number[] };
+      if (!settings.serverIds?.includes(id)) continue;
+      this.db.prepare("UPDATE tournaments SET settings = ? WHERE id = ?").run(JSON.stringify({ ...settings, serverIds: without(settings.serverIds) }), r.id);
+    }
+    const now = new Date().toISOString();
+    this.db
+      .prepare(
+        `UPDATE matches SET phase = 'ended', ended_at = ?, state = json_set(state, '$.phase', 'ended', '$.endedAt', ?, '$.endedBy', 'admin')
+         WHERE server_id = ? AND phase != 'ended'`,
+      )
+      .run(now, now, id);
   }
 }
 
@@ -148,6 +188,11 @@ export class UserRepo {
     return this.get(id);
   }
 
+  /** Swaps a hash for a stronger one of the same password, unless the password changed meanwhile. */
+  replaceHash(id: number, oldHash: string, newHash: string): void {
+    this.db.prepare("UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?").run(newHash, id, oldHash);
+  }
+
   delete(id: number): boolean {
     return this.db.prepare("DELETE FROM users WHERE id = ?").run(id).changes > 0;
   }
@@ -163,7 +208,7 @@ export class AuditRepo {
   add(username: string, serverId: number | null, action: string, detail: string): void {
     this.db
       .prepare("INSERT INTO audit_log (username, server_id, action, detail) VALUES (?, ?, ?, ?)")
-      .run(username, serverId, action, detail.slice(0, 2000));
+      .run(username, serverId, action, redactSecrets(detail).slice(0, 2000));
   }
 
   list(opts: { limit: number; serverId?: number }): AuditEntry[] {

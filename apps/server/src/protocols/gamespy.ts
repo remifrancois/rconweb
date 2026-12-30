@@ -68,6 +68,9 @@ export function gameSpyToInfo(kv: Record<string, string>, gameName: string, play
   };
 }
 
+/** A full server answers in fewer than ten datagrams. */
+const MAX_PACKETS = 64;
+
 export interface GameSpyResult {
   info: A2SInfo;
   ping: number;
@@ -91,6 +94,11 @@ export async function queryGameSpy(target: { host: string; port: number; gameNam
         if (!rtt) rtt = Math.round(performance.now() - sentAt);
         const text = msg.toString("latin1");
         packets.push(text);
+        if (packets.length > MAX_PACKETS) {
+          clearTimeout(timer);
+          reject(new Error("GameSpy reply too large"));
+          return;
+        }
         if (/\\final\\/.test(text)) {
           // The final datagram's queryid is "<id>.<n>" with n = the number of datagrams. They may arrive out of order.
           const n = /\\queryid\\\d+\.(\d+)/.exec(text);

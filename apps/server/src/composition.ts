@@ -1,12 +1,12 @@
-import { randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ServerConfig } from "@rcon/shared";
 import type { AppOptions } from "./options.js";
-import { hashPassword } from "./lib/crypto.js";
 import { SqliteSessionStore } from "./lib/session-store.js";
 import { SESSION_TTL_MS } from "./plugins.js";
 import { AuditRepo, ServerRepo, UserRepo } from "./services/repos.js";
 import { ServerHub } from "./services/hub.js";
+import { LiveFeeds } from "./services/live-feeds.js";
+import { redactSecrets } from "./lib/redact.js";
 import { ChatRepo, LogSettingsRepo, MatchRepo, MessageRepo, PresetRepo, ScheduleRepo } from "./services/repos2.js";
 import { LiveTracker } from "./services/live.js";
 import { LogReceiver } from "./services/log-receiver.js";
@@ -30,10 +30,7 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
   const hub = new ServerHub(servers, opts.pollIntervalSec);
   const store = new SqliteSessionStore(opts.db, SESSION_TTL_MS);
 
-  if (opts.demoBypass && users.count() === 0) {
-    users.createFirstAdmin("demo", hashPassword(randomBytes(24).toString("hex")));
-  }
-  const demoAccounts = opts.demoAccounts?.length ? opts.demoAccounts : opts.demoBypass ? ["demo"] : null;
+  const demoAccounts = opts.demoAccounts?.length ? opts.demoAccounts : null;
 
   const guard = { viewer: { preHandler: requireRole("viewer") }, operator: { preHandler: requireRole("operator") }, admin: { preHandler: requireRole("admin") } };
 
@@ -76,7 +73,7 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
   };
 
   const pushConsole = (username: string, server: ServerConfig, command: string, output: string, ok: boolean) => {
-    hub.emit({ type: "console", serverId: server.id, username, command, output, ok, ts: new Date().toISOString() });
+    hub.emit({ type: "console", serverId: server.id, username, command: redactSecrets(command), output: redactSecrets(output), ok, ts: new Date().toISOString() });
   };
 
   const runScript: AppContext["runScript"] = async (req, server, action, lines) => {
@@ -116,7 +113,7 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
     log: (m) => app.log.warn(m),
   });
   const rank = new RankRepo(opts.db);
-  new RankService({ repo: rank, live, getServer: (id) => servers.get(id), say: async (s, text) => void (await hub.execMany(s, [sayText(text)])) });
+  new RankService({ repo: rank, live, getServer: (id) => servers.get(id), say: async (s, text) => void (hub.hasAuthFailure(s.id) || (await hub.execMany(s, [sayText(text)]))) });
 
   const lanRepo = new LanRepo(opts.db);
   const lanx = createLanServices({
@@ -139,6 +136,8 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
     script: (s, lines) => hub.execScript(s, lines),
     audit: (serverId, action, detail) => audit.add("scheduler", serverId, action, detail),
     extraTick: (now) => lanx.tick(now),
+    skip: (id) => hub.hasAuthFailure(id),
+    log: (m) => app.log.warn(m),
   });
 
   return {
@@ -158,6 +157,7 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
     rank,
     store,
     hub,
+    feeds: new LiveFeeds(users, store),
     live,
     matches,
     scheduler,
@@ -166,9 +166,14 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
     geo: await GeoIp.open(opts.geoipPath ?? null),
     notifier,
     flow: tournaments,
-    pki: opts.dataDir ? await AgentPki.load(opts.dataDir) : null,
+    pki: opts.dataDir ? await AgentPki.load(opts.dataDir, opts.box).catch((e: Error) => {
+          app.log.warn(`server manager disabled: ${e.message}`);
+          return null;
+        }) : null,
     metricsToken: opts.metricsToken ?? null,
     demoAccounts,
+    setupCode: opts.setupCode ?? null,
+    feedCheckMs: opts.feedCheckMs ?? 30_000,
     guard,
     loadServer,
     pushConsole,

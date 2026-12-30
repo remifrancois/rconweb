@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
 import path from "node:path";
 
 export type DB = DatabaseSync;
@@ -298,10 +299,34 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX lan_announcements_event ON lan_announcements(event_id, id);
   `,
+  // Server ids are never reused: schedules, messages and history refer to them. Start above every id
+  // ever mentioned, including by servers deleted before this migration.
+  `
+  CREATE TABLE server_seq (last INTEGER NOT NULL);
+  INSERT INTO server_seq SELECT COALESCE(MAX(id), 0) FROM (
+    SELECT id FROM servers
+    UNION ALL SELECT server_id FROM chat_messages
+    UNION ALL SELECT server_id FROM matches
+    UNION ALL SELECT server_id FROM player_stats
+    UNION ALL SELECT server_id FROM audit_log
+    UNION ALL SELECT j.value FROM messages, json_each(messages.server_ids) j
+    UNION ALL SELECT j.value FROM schedules, json_each(schedules.server_ids) j
+    UNION ALL SELECT j.value FROM lan_events, json_each(lan_events.server_ids) j
+    UNION ALL SELECT j.value FROM tournaments, json_each(tournaments.settings, '$.serverIds') j
+  );
+  `,
+  // Which players started on each team, so halftime scores stay right after a restart.
+  `ALTER TABLE matches ADD COLUMN rosters TEXT;`,
+  // Fingerprint of each agent's current certificate, so a re-issued bundle retires the old one.
+  `ALTER TABLE agents ADD COLUMN fingerprint TEXT;`,
 ];
 
 export function openDb(dataDir: string): DB {
-  const db = new DatabaseSync(path.join(dataDir, "rcon.sqlite"));
+  const file = path.join(dataDir, "rcon.sqlite");
+  // Owner only, also when the folder was created by hand. SQLite gives its -wal and -shm files the same mode.
+  fs.closeSync(fs.openSync(file, "a", 0o600));
+  if (process.platform !== "win32") fs.chmodSync(file, 0o600);
+  const db = new DatabaseSync(file);
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;");
   migrate(db);
   return db;

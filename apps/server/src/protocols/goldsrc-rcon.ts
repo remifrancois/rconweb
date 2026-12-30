@@ -10,7 +10,7 @@
  * quiet for `quietMs`.
  */
 import dgram from "node:dgram";
-import type { RconClient } from "./types.js";
+import { MAX_OUTPUT, type RconClient } from "./types.js";
 import { GoldSrcSplitAssembler } from "./split.js";
 
 const HEADER = Buffer.from([0xff, 0xff, 0xff, 0xff]);
@@ -64,20 +64,21 @@ export class GoldSrcRconClient implements RconClient {
 
   private async execOnce(command: string, retry: boolean): Promise<string> {
     const challenge = this.challenge ?? (await this.fetchChallenge());
+    // UTF-8, never latin1: latin1 keeps the low byte of each character, so "\u013b" would become ";" after the text was checked.
     const payload = Buffer.concat([
       HEADER,
-      Buffer.from(`rcon ${challenge} "${this.opts.password}" ${command}\n`, "latin1"),
+      Buffer.from(`rcon ${challenge} "${this.opts.password}" ${command}\n`, "utf8"),
     ]);
     const replies = await this.request(payload, false);
-    const text = replies
-      .map((b) => {
+    const text = Buffer.concat(
+      replies.map((b) => {
         // FF FF FF FF 'l' <text> NUL
         let body = b.subarray(4);
         if (body[0] === 0x6c /* l */) body = body.subarray(1);
         const nul = body.indexOf(0);
-        return (nul >= 0 ? body.subarray(0, nul) : body).toString("latin1");
-      })
-      .join("");
+        return nul >= 0 ? body.subarray(0, nul) : body;
+      }),
+    ).toString("utf8");
     if (/^Bad rcon_password/m.test(text)) {
       this.challenge = null;
       throw new Error("RCON authentication failed: bad password");
@@ -99,6 +100,7 @@ export class GoldSrcRconClient implements RconClient {
       const sock = dgram.createSocket(this.opts.host.includes(":") ? "udp6" : "udp4");
       const assembler = new GoldSrcSplitAssembler();
       const replies: Buffer[] = [];
+      let size = 0;
       let quiet: NodeJS.Timeout | undefined;
       const done = (err?: Error) => {
         clearTimeout(overall);
@@ -116,7 +118,8 @@ export class GoldSrcRconClient implements RconClient {
         const whole = assembler.push(msg);
         if (!whole) return;
         replies.push(whole);
-        if (firstOnly) return done();
+        size += whole.length;
+        if (firstOnly || size > MAX_OUTPUT) return done();
         if (quiet) clearTimeout(quiet);
         quiet = setTimeout(() => done(), this.quietMs);
       });

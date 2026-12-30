@@ -72,6 +72,7 @@ describe("filesystem path resolution", () => {
     fs.writeFileSync(path.join(game, "liblist.txt"), "x\n");
     fs.symlinkSync(path.join(outside, "secret.cfg"), path.join(game, "cfg", "link.cfg"));
     fs.symlinkSync(outside, path.join(game, "cfg", "linkdir"));
+    fs.symlinkSync(path.join(outside, "not-there-yet.cfg"), path.join(game, "cfg", "dangling.cfg"));
     fs.symlinkSync(path.join(game, "liblist.txt"), path.join(game, "cfg", "inside-but-not-allowed.txt"));
     fs.symlinkSync(path.join(game, "cfg", "server.cfg"), path.join(game, "cfg", "alias.cfg"));
   });
@@ -94,6 +95,10 @@ describe("filesystem path resolution", () => {
     expect(statusOf(() => resolveGamePath(game, "cs16", "cfg/linkdir/new.cfg", "file"))).toBe(403);
     expect(statusOf(() => resolveGamePath(game, "cs16", "cfg/linkdir", "dir"))).toBe(403);
     expect(statusOf(() => resolveGamePath(game, "cs16", "cfg/inside-but-not-allowed.txt", "file"))).toBe(403);
+  });
+
+  it("rejects a dangling symlink, which a write would follow", () => {
+    expect(statusOf(() => resolveGamePath(game, "cs16", "cfg/dangling.cfg", "file"))).toBe(403);
   });
 
   it("404s when the parent dir doesn't exist", () => {

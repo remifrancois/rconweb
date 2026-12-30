@@ -103,7 +103,10 @@ export class MatchManager {
     for (const m of this.d.repo.active()) {
       if (!this.d.getServer(m.serverId)) continue;
       this.matches.set(m.serverId, m);
-      this.runtime(m.serverId);
+      const r = this.runtime(m.serverId);
+      const [team1, team2] = this.d.repo.rosters(m.id);
+      r.roster1 = new Set(team1);
+      r.roster2 = new Set(team2);
       if (m.phase === "warmup" || m.phase === "halftime") this.startReminder(m);
     }
   }
@@ -114,6 +117,14 @@ export class MatchManager {
 
   get(serverId: number): MatchState | null {
     return this.matches.get(serverId) ?? null;
+  }
+
+  /** Drops a removed server's match without telling the server anything. */
+  forget(serverId: number): void {
+    const r = this.rt.get(serverId);
+    if (r?.reminder) clearInterval(r.reminder);
+    this.rt.delete(serverId);
+    this.matches.delete(serverId);
   }
 
   history(limit = 50) {
@@ -148,6 +159,12 @@ export class MatchManager {
     this.d.emit({ type: "match", match: m, serverId: m.serverId });
   }
 
+  /** Throws when a command didn't reach the server, so a step is never reported as done. */
+  private async must(results: Promise<CommandResult[]>): Promise<void> {
+    const failed = (await results).find((r) => !r.ok);
+    if (failed) throw new MatchError(failed.error ?? "RCON command failed", 502);
+  }
+
   private async say(m: MatchState, text: string): Promise<void> {
     await this.d.exec(this.server(m), [`say "${sanitizeText(`[MATCH] ${text}`, 180)}"`]);
   }
@@ -170,9 +187,11 @@ export class MatchManager {
         knife: input.knife && server.game === "cs2",
       };
 
-      if (settings.preCommands?.length) await this.d.exec(server, settings.preCommands);
+      if (settings.preCommands?.length) await this.must(this.d.exec(server, settings.preCommands));
       if (settings.map && (await this.d.currentMap(server)) !== settings.map) {
-        await this.d.exec(server, [`changelevel ${settings.map}`]);
+        const [changed] = await this.d.exec(server, [`changelevel ${settings.map}`]);
+        // A map load can cut the reply short; anything else (bad password, refused) stops here.
+        if (changed && !changed.ok && !/timeout|timed out|closed/i.test(changed.error ?? "")) throw new MatchError(changed.error ?? "RCON command failed", 502);
         // CS2 re-runs gamemode cfgs on map load, so wait for the new map before applying settings.
         for (let i = 0; i < 30; i++) {
           await this.sleep(2000);
@@ -181,14 +200,14 @@ export class MatchManager {
         await this.sleep(3000);
       }
 
-      await this.d.script(server, lines);
+      await this.must(this.d.script(server, lines));
       const extra: string[] = [];
       if (server.game === "cs2") {
         extra.push(`mp_teamname_1 "${settings.team1}"`, `mp_teamname_2 "${settings.team2}"`, "mp_warmup_pausetimer 1", "mp_warmup_start");
       }
       if (settings.password) extra.push(`sv_password "${sanitizeText(settings.password, 64)}"`);
-      if (extra.length) await this.d.exec(server, extra);
-      if (settings.postCommands?.length) await this.d.exec(server, settings.postCommands);
+      if (extra.length) await this.must(this.d.exec(server, extra));
+      if (settings.postCommands?.length) await this.must(this.d.exec(server, settings.postCommands));
 
       const state: Omit<MatchState, "id"> = {
         serverId: server.id,
@@ -275,6 +294,7 @@ export class MatchManager {
       if (team === m.team1Side) r.roster1.add(key);
       else if (team === other(m.team1Side)) r.roster2.add(key);
     }
+    this.d.repo.saveRosters(m.id, r.roster1, r.roster2);
   }
 
   /** Re-derives which side team1 is on from where its players are now (handles halftime and manual switches). */
@@ -295,16 +315,30 @@ export class MatchManager {
     if (ct !== t) m.team1Side = ct > t ? "CT" : "TERRORIST";
   }
 
+  /** Runs a phase change; if a command fails, the match goes back to where it was. */
+  private async attempt(m: MatchState, change: () => Promise<void>): Promise<void> {
+    const before = { phase: m.phase, half: m.half, pausedFrom: m.pausedFrom };
+    try {
+      await change();
+    } catch (e) {
+      Object.assign(m, before);
+      this.save(m);
+      throw e;
+    }
+  }
+
   private async leaveWarmup(m: MatchState): Promise<void> {
     m.ready = [];
     if (m.phase === "warmup") this.snapshotRoster(m);
     if (m.phase === "warmup" && m.settings.knife) {
       const server = this.server(m);
-      m.phase = "knife";
-      this.save(m);
-      await this.d.script(server, CS2_KNIFE_LINES);
-      await this.d.exec(server, ["mp_warmup_pausetimer 0", "mp_warmup_end", "mp_restartgame 1"]);
-      await this.say(m, "KNIFE ROUND! Winner chooses the side");
+      await this.attempt(m, async () => {
+        m.phase = "knife";
+        this.save(m);
+        await this.must(this.d.script(server, CS2_KNIFE_LINES));
+        await this.must(this.d.exec(server, ["mp_warmup_pausetimer 0", "mp_warmup_end", "mp_restartgame 1"]));
+        await this.say(m, "KNIFE ROUND! Winner chooses the side");
+      });
       return;
     }
     await this.goLive(m);
@@ -315,39 +349,41 @@ export class MatchManager {
     const fromHalftime = m.phase === "halftime";
     const fromWarmup = m.phase === "warmup";
     if (fromWarmup) this.snapshotRoster(m);
-    m.phase = "live";
-    m.ready = [];
-    m.unpauseVotes = [];
-    if (fromHalftime) m.half = 2;
-    this.save(m);
+    await this.attempt(m, async () => {
+      m.phase = "live";
+      m.ready = [];
+      m.unpauseVotes = [];
+      if (fromHalftime) m.half = 2;
+      this.save(m);
 
-    if (server.game === "cs2") {
-      const lines = resolvePreset(this.d.presets, m.settings.presetId, server);
-      if (m.settings.knife) await this.d.script(server, [...lines, ...CS2_KNIFE_RESTORE]);
-      await this.d.exec(server, fromWarmup ? ["mp_warmup_pausetimer 0", "mp_warmup_end", "mp_restartgame 1"] : ["mp_restartgame 1"]);
-      await this.sleep(1500);
-      await this.say(m, "LIVE! LIVE! LIVE! GL HF");
-      return;
-    }
-    // LO3: three restarts, then live.
-    const restart = server.game === "cs16" ? "sv_restart 1" : "mp_restartgame 1";
-    await this.say(m, "LO3: live after 3 restarts");
-    for (let i = 1; i <= 3; i++) {
-      await this.d.exec(server, [restart]);
-      await this.sleep(2500);
-      if (i < 3) await this.say(m, `Restart ${i}/3`);
-    }
-    await this.say(m, fromHalftime ? "SECOND HALF LIVE! GL HF" : "LIVE! LIVE! LIVE! GL HF");
+      if (server.game === "cs2") {
+        const lines = resolvePreset(this.d.presets, m.settings.presetId, server);
+        if (m.settings.knife) await this.must(this.d.script(server, [...lines, ...CS2_KNIFE_RESTORE]));
+        await this.must(this.d.exec(server, fromWarmup ? ["mp_warmup_pausetimer 0", "mp_warmup_end", "mp_restartgame 1"] : ["mp_restartgame 1"]));
+        await this.sleep(1500);
+        await this.say(m, "LIVE! LIVE! LIVE! GL HF");
+        return;
+      }
+      // LO3: three restarts, then live.
+      const restart = server.game === "cs16" ? "sv_restart 1" : "mp_restartgame 1";
+      await this.say(m, "LO3: live after 3 restarts");
+      for (let i = 1; i <= 3; i++) {
+        await this.must(this.d.exec(server, [restart]));
+        await this.sleep(2500);
+        if (i < 3) await this.say(m, `Restart ${i}/3`);
+      }
+      await this.say(m, fromHalftime ? "SECOND HALF LIVE! GL HF" : "LIVE! LIVE! LIVE! GL HF");
+    });
   }
 
   private async pause(m: MatchState, reason: string): Promise<void> {
     if (m.phase !== "live" && m.phase !== "knife") throw new MatchError("Nothing to pause");
     const server = this.server(m);
+    await this.must(this.d.exec(server, [server.game === "cs2" ? "mp_pause_match" : "pause"]));
     m.pausedFrom = m.phase;
     m.phase = "paused";
     m.unpauseVotes = [];
     this.save(m);
-    await this.d.exec(server, [server.game === "cs2" ? "mp_pause_match" : "pause"]);
     await this.say(m, `${reason}. Both teams type !unpause to resume`);
   }
 
@@ -362,11 +398,11 @@ export class MatchManager {
       }
     }
     const server = this.server(m);
+    await this.must(this.d.exec(server, [server.game === "cs2" ? "mp_unpause_match" : server.game === "css" ? "unpause" : "pause"]));
     m.phase = m.pausedFrom ?? "live";
     m.pausedFrom = null;
     m.unpauseVotes = [];
     this.save(m);
-    await this.d.exec(server, [server.game === "cs2" ? "mp_unpause_match" : server.game === "css" ? "unpause" : "pause"]);
     await this.say(m, "Match resumed");
   }
 
@@ -446,6 +482,8 @@ export class MatchManager {
     const cmd = chatCommand(message);
     if (!cmd) return;
     const side = team === "CT" || team === "TERRORIST" ? team : null;
+    // Only players on a team take part; spectators can't ready up, pause or resume.
+    if (!side && cmd !== "help") return;
 
     switch (cmd) {
       case "ready":
@@ -471,7 +509,7 @@ export class MatchManager {
         if (m.phase === "live" || m.phase === "knife") await this.pause(m, `${cmd === "tech" ? "Technical pause" : "Pause"} called by ${name}`);
         return;
       case "unpause":
-        if (m.phase === "paused") await this.unpause(m, false, side ?? undefined);
+        if (m.phase === "paused") await this.unpause(m, false, side!);
         return;
       case "stay":
       case "switch": {

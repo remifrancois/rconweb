@@ -3,14 +3,16 @@ import { z } from "zod";
 import { PLAYER_ACTIONS, QUICK_ACTIONS, type PlayerAction, type ServerConfig } from "@rcon/shared";
 import { renderPlayerAction, renderQuickAction } from "../services/templates.js";
 import { sayCommand } from "../services/scheduler.js";
-import { oneLine } from "./shared.js";
+import { assertAllowed } from "../services/console-policy.js";
+import { commandLine, oneLine } from "./shared.js";
 import type { AppContext } from "./context.js";
 
 export function registerRconRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { guard, hub, servers, loadServer, pushConsole, logCommand, runScript, notifier } = ctx;
   app.post("/api/servers/:id/command", guard.operator, async (req) => {
     const s = loadServer(req);
-    const { command } = z.object({ command: z.string().trim().min(1).max(1000).regex(/^[^\r\n]*$/, "One line only") }).parse(req.body);
+    const { command } = z.object({ command: commandLine }).parse(req.body);
+    assertAllowed(req.user!.role, [command], s.game);
     logCommand(req, s, "command", [command]);
     const result = await hub.exec(s, command);
     pushConsole(req.user!.username, s, command, result.ok ? result.output : (result.error ?? ""), result.ok);
@@ -23,6 +25,7 @@ export function registerRconRoutes(app: FastifyInstance, ctx: AppContext): void 
     const action = QUICK_ACTIONS.find((a) => a.id === body.actionId);
     if (action?.danger && req.user!.role !== "admin") return reply.code(403).send({ error: "Only admins can do this" });
     const commands = renderQuickAction(body.actionId, s.game, body.params, s.adminPlugin);
+    assertAllowed(req.user!.role, commands, s.game);
     logCommand(req, s, `action:${body.actionId}`, commands);
     const results = await hub.execMany(s, commands);
     for (const r of results) pushConsole(req.user!.username, s, r.command, r.ok ? r.output : (r.error ?? ""), r.ok);
@@ -60,10 +63,11 @@ export function registerRconRoutes(app: FastifyInstance, ctx: AppContext): void 
     const body = z
       .object({
         serverIds: z.array(z.number().int().positive()).min(1).max(200),
-        command: z.string().trim().min(1).max(1000).regex(/^[^\r\n]*$/, "One line only"),
+        command: commandLine,
       })
       .parse(req.body);
     const targets = body.serverIds.map((id) => servers.get(id)).filter((s): s is ServerConfig => !!s);
+    for (const s of targets) assertAllowed(req.user!.role, [body.command], s.game);
     const results = await Promise.all(
       targets.map(async (s) => {
         logCommand(req, s, "broadcast", [body.command]);

@@ -1,23 +1,22 @@
 import type { FastifyInstance } from "fastify";
-import type { WsEvent } from "@rcon/shared";
 import { requireRole, type AppContext } from "./context.js";
 
 export function registerWsRoutes(app: FastifyInstance, ctx: AppContext): void {
-  const { hub } = ctx;
+  const { hub, feeds } = ctx;
+  hub.events.on("event", (e) => feeds.broadcast(e));
 
   app.get("/api/ws", { websocket: true, preHandler: requireRole("viewer") }, (socket, req) => {
-    const send = (event: WsEvent) => {
-      if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(event));
-    };
-    for (const status of hub.allStatuses()) send({ type: "status", status });
-    hub.events.on("event", send);
-    const ping = setInterval(() => socket.ping(), 30_000);
+    const feed = { socket, userId: req.user!.id, sessionId: req.session.sessionId };
+    feeds.add(feed);
+    for (const status of hub.allStatuses()) feeds.send(feed, { type: "status", status });
+    const check = setInterval(() => feeds.check(feed), ctx.feedCheckMs);
     socket.on("close", () => {
-      clearInterval(ping);
-      hub.events.off("event", send);
+      clearInterval(check);
+      feeds.remove(feed);
     });
+    // An oversized message makes the socket fail; the close event follows.
+    socket.on("error", () => undefined);
     // The socket is push-only; ignore anything the client sends.
     socket.on("message", () => undefined);
-    void req;
   });
 }

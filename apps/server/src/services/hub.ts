@@ -7,6 +7,7 @@ import { Q3RconClient } from "../protocols/q3.js";
 import { queryPlayerList, queryServer } from "../protocols/query.js";
 import type { RconClient } from "../protocols/types.js";
 import { parseMaps, parseQ3Status, parseStatus } from "../games/status.js";
+import { redactSecrets } from "../lib/redact.js";
 import type { ServerRepo } from "./repos.js";
 
 const IDLE_CLOSE_MS = 5 * 60_000;
@@ -166,7 +167,7 @@ export class ServerHub {
       const client = this.clientFor(server);
       const output = await client.exec(command);
       this.authFailed.delete(server.id);
-      return { serverId: server.id, ok: true, command, output, durationMs: Math.round(performance.now() - started) };
+      return { serverId: server.id, ok: true, command: redactSecrets(command), output: redactSecrets(output), durationMs: Math.round(performance.now() - started) };
     } catch (e) {
       const err = e as Error;
       this.stats.commandErrors++;
@@ -177,7 +178,7 @@ export class ServerHub {
       return {
         serverId: server.id,
         ok: false,
-        command,
+        command: redactSecrets(command),
         output: "",
         error: err.message,
         durationMs: Math.round(performance.now() - started),
@@ -207,7 +208,10 @@ export class ServerHub {
     const queryPromise = module.caps.liveQuery ? queryPlayerList(target).catch(() => null) : Promise.resolve(null);
     let rconError: string | undefined;
     let fromRcon: Player[] | null = null;
-    if (module.caps.rcon && server.hasPassword) {
+    if (module.caps.rcon && server.hasPassword && this.authFailed.has(server.id)) {
+      // Opening a page must not repeat a rejected password until the game server bans the panel.
+      rconError = "The server rejected the RCON password. Update it, or run a console command once it is fixed";
+    } else if (module.caps.rcon && server.hasPassword) {
       const res = await this.exec(server, module.protocol === "minecraft-tcp" ? "list" : "status");
       if (res.ok) fromRcon = parseRconPlayers(module.protocol, res.output);
       else rconError = res.error;

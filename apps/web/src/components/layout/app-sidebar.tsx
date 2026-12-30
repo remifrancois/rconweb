@@ -1,17 +1,16 @@
 import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen, CalendarClock, Crosshair, HardDrive, LayoutDashboard, LogOut, Map as MapIcon, Medal, Megaphone, MessageSquareText, MessagesSquare, Network, Radar, ScrollText, Settings, SlidersHorizontal, Swords, Terminal, Trophy, Users } from "lucide-react";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { api } from "@/lib/api";
+import { api, STATIC_DEMO } from "@/lib/api";
 import { useAuth, useCan } from "@/lib/hooks";
-import { useT, type TKey } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
+import { PasswordButton } from "@/features/auth/password-button";
 import { LangSwitcher } from "@/components/layout/lang-switcher";
 import { NavItem } from "@/components/layout/nav-item";
 import { ServerNavGroups } from "@/components/layout/server-nav-groups";
-
-const PLANNED: { label: TKey; icon: typeof Trophy; phase: number }[] = [];
 
 export function AppSidebar() {
   const { data: auth } = useAuth();
@@ -87,19 +86,6 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {PLANNED.map((p) => (
-                <SidebarMenuItem key={p.label}>
-                  <SidebarMenuButton asChild tooltip={t("nav.plannedTooltip", { label: t(p.label), phase: p.phase })} className="text-muted-foreground">
-                    <Link to="/roadmap">
-                      <p.icon />
-                      <span>{t(p.label)}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                  <SidebarMenuBadge>
-                    <span className="text-[10px] uppercase tracking-wide text-muted-foreground">P{p.phase}</span>
-                  </SidebarMenuBadge>
-                </SidebarMenuItem>
-              ))}
               <NavItem to="/roadmap" icon={MapIcon} label={t("nav.roadmap")} />
             </SidebarMenu>
           </SidebarGroupContent>
@@ -112,6 +98,7 @@ export function AppSidebar() {
             <span className="text-xs text-muted-foreground">{auth?.user?.role && t(`roles.${auth.user.role}`)}</span>
           </div>
           <LangSwitcher />
+          {!STATIC_DEMO && !auth?.demo && <PasswordButton />}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon-sm" onClick={logout} aria-label={t("nav.signOut")}>

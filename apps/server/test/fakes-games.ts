@@ -73,8 +73,8 @@ export async function fakeQ3Server(o: FakeQ3Options = {}): Promise<FakeQ3> {
 
   sock.on("message", (msg, rinfo) => {
     if (msg.length < 4 || msg.readInt32LE(0) !== -1) return;
-    const text = msg.toString("latin1", 4);
-    const reply = (s: string) => sock.send(Buffer.concat([OOB, Buffer.from(s, "latin1")]), rinfo.port, rinfo.address);
+    const text = msg.toString("utf8", 4);
+    const reply = (s: string) => sock.send(Buffer.concat([OOB, Buffer.from(s, "utf8")]), rinfo.port, rinfo.address);
     if (text.startsWith("getstatus")) return void reply(statusText());
     const rcon = /^rcon (\S+) ([\s\S]*)$/.exec(text.replace(/\n$/, ""));
     if (rcon) {

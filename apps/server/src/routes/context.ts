@@ -6,6 +6,7 @@ import type { ChatRepo, LogSettingsRepo, MessageRepo, PresetRepo, ScheduleRepo }
 import type { AgentRepo, LanRepo, TournamentRepo, WebhookRepo } from "../services/repos3.js";
 import type { RankRepo } from "../services/rank.js";
 import type { ServerHub } from "../services/hub.js";
+import type { LiveFeeds } from "../services/live-feeds.js";
 import type { LiveTracker } from "../services/live.js";
 import type { LogReceiver } from "../services/log-receiver.js";
 import type { MatchManager } from "../services/match.js";
@@ -52,6 +53,7 @@ export interface AppContext {
   store: SqliteSessionStore;
   // services
   hub: ServerHub;
+  feeds: LiveFeeds;
   live: LiveTracker;
   matches: MatchManager;
   scheduler: Scheduler;
@@ -65,6 +67,10 @@ export interface AppContext {
   metricsToken: string | null;
   /** Usernames offered by the password-less demo sign-in, or null when demo mode is off. */
   demoAccounts: string[] | null;
+  /** Code that must be typed to create the first admin, or null. */
+  setupCode: string | null;
+  /** How often each live feed is checked against its session. */
+  feedCheckMs: number;
   // helpers
   guard: Record<Role, Guard>;
   loadServer: (req: FastifyRequest) => ServerConfig;

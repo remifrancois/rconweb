@@ -29,6 +29,8 @@ export interface AgentClientOptions {
   agentId: string;
   credentials: { ca: string; cert: string; key: string };
   timeoutMs?: number;
+  /** SHA-256 fingerprint of the only certificate accepted (the latest one issued). */
+  fingerprint?: string | null;
 }
 
 export interface AgentFileEntry {
@@ -57,6 +59,7 @@ export class AgentClient {
     this.agentId = opts.agentId;
     this.timeoutMs = opts.timeoutMs ?? 30_000;
     const expectedCn = agentCn(opts.agentId);
+    const fingerprint = opts.fingerprint;
     this.agent = new https.Agent({
       ca: opts.credentials.ca,
       cert: opts.credentials.cert,
@@ -67,7 +70,10 @@ export class AgentClient {
       // Called only after the chain was verified against the pinned CA.
       checkServerIdentity: (_host: string, cert: tls.PeerCertificate): Error | undefined => {
         const cn: unknown = cert.subject?.CN;
-        if (typeof cn === "string" && cn === expectedCn) return undefined;
+        if (typeof cn === "string" && cn === expectedCn) {
+          if (!fingerprint || cert.fingerprint256 === fingerprint) return undefined;
+          return new Error("the agent uses a replaced certificate: enroll it with the latest bundle");
+        }
         return new Error(`agent certificate CN ${JSON.stringify(cn)} does not match ${JSON.stringify(expectedCn)}`);
       },
     });

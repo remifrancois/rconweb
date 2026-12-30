@@ -10,6 +10,12 @@ interface StoredSession {
   __fastifySessionMetadata?: { generation?: string };
 }
 
+/**
+ * A browser keeps one row (`sid`) while its session id changes at each sign-in; the current id is
+ * stored as the row's "generation".
+ */
+const SESSION_ID = "COALESCE(json_extract(data, '$.__fastifySessionMetadata.generation'), sid)";
+
 /** @fastify/session store backed by the SQLite database, so logins survive restarts. */
 export class SqliteSessionStore implements SessionStore {
   constructor(
@@ -69,8 +75,13 @@ export class SqliteSessionStore implements SessionStore {
     }
   }
 
-  destroyForUser(userId: number): void {
-    this.db.prepare("DELETE FROM sessions WHERE json_extract(data, '$.userId') = ?").run(userId);
+  destroyForUser(userId: number, keepSessionId = ""): void {
+    this.db.prepare(`DELETE FROM sessions WHERE json_extract(data, '$.userId') = ? AND ${SESSION_ID} != ?`).run(userId, keepSessionId);
+  }
+
+  /** Whether `request.session.sessionId` still names a signed-in, unexpired session. */
+  isLive(sessionId: string): boolean {
+    return !!this.db.prepare(`SELECT 1 FROM sessions WHERE ${SESSION_ID} = ? AND expires_at >= ?`).get(sessionId, Date.now());
   }
 
   private prune(): void {
