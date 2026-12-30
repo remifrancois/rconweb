@@ -1,7 +1,7 @@
 import { hasPermission, runsGames, type Permission, type WsEvent } from "@rcon/shared";
 
 /** Settings that give control of a server or of its log stream. Nobody gets them back from the panel. */
-const SERVER_SECRETS = "rcon_password|rconpassword|sv_logsecret|sv_setsteamaccount|admin\\.password|vars\\.adminPassword|net_serverRemoteConsolePassword|net_clientRemoteConsolePassword|master_rcon_password";
+const SERVER_SECRETS = "rcon_password|rconpassword|sv_logsecret|sv_setsteamaccount|admin\\.password|vars\\.adminPassword|net_serverRemoteConsolePassword|net_clientRemoteConsolePassword|master_rcon_password|pb_sv_httpkey";
 /** Passwords players type to join: fine for the people running the games, not for viewers. */
 const JOIN_PASSWORDS = "sv_password|g_password|tv_password|tv_relaypassword|vars\\.gamePassword|SetServerPassword|SetServerPasswordForSpectator|SetRefereePassword|spectator_password|vip_password|qtv_password|g_privatePassword|sv_privatePassword";
 
@@ -11,19 +11,21 @@ const SECRETS = setting(SERVER_SECRETS);
 const SECRETS_AND_JOIN = setting(`${SERVER_SECRETS}|${JOIN_PASSWORDS}`);
 /** TrackMania: the new admin password is the second value, and settings print as `Password: value`. */
 const GBX_ADMIN = /\b(ChangeAuthPassword[ \t]+(?:"[^"\n]*"|[^\s"]+)[ \t]+)("(?:[^"\n]|"")*"?|\S+)/gi;
+/** PunkBuster: `pb_sv_uconadd <type> <address> <user> <password>`. */
+const PB_ADMIN = /(\bpb_sv_uconadd[ \t]+\S+[ \t]+\S+[ \t]+\S+[ \t]+)("[^"\n]*"?|[^\s;\]]+)/gi;
 const GBX_FIELDS = /^([ \t]*(?:Password|PasswordForSpectator|RefereePassword)[ \t]*:[ \t]*)\S.*$/gm;
 /** The CS2 log address ends with the server's log secret. */
 const LOG_URL = /(\/log\/\d+\/)\d+/g;
 
 /** Blanks RCON passwords, log secrets and Steam server tokens in console text. */
 export function redactSecrets(text: string): string {
-  return text.replace(SECRETS, "$1$2***").replace(GBX_ADMIN, "$1***").replace(LOG_URL, "$1***");
+  return text.replace(SECRETS, "$1$2***").replace(GBX_ADMIN, "$1***").replace(PB_ADMIN, "$1***").replace(LOG_URL, "$1***");
 }
 
 /** A copy of a JSON value with every `password` blanked, including ones typed into command lines. The original (often live state) is untouched. */
 export function redactPasswords(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redactPasswords);
-  if (typeof value === "string") return value.replace(SECRETS_AND_JOIN, "$1$2***").replace(GBX_ADMIN, "$1***").replace(GBX_FIELDS, "$1***").replace(LOG_URL, "$1***");
+  if (typeof value === "string") return value.replace(SECRETS_AND_JOIN, "$1$2***").replace(GBX_ADMIN, "$1***").replace(PB_ADMIN, "$1***").replace(GBX_FIELDS, "$1***").replace(LOG_URL, "$1***");
   if (!isPlainObject(value)) return value;
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, k === "password" && typeof v === "string" ? "" : redactPasswords(v)]));
 }

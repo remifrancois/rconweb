@@ -162,6 +162,9 @@ export class QuakeWorldRconClient extends UdpRconClient {
   }
 }
 
+/** Runs of spaces become one, so the patterns below have nothing to try twice on hostile padding. */
+const columns = (output: string): string[] => outputLines(output).map((l) => l.replace(/[ \t]+/g, " "));
+
 /**
  * Players of the remote `status`, two or three lines each. MVDSV:
  *   "name               ping frags   id" then "<name> <ping> <frags> <id>  (s)" and "<address>"
@@ -169,7 +172,7 @@ export class QuakeWorldRconClient extends UdpRconClient {
  *   "name               userid frags" then "<name> <id> <frags> (s)" and "  <address> <rate> <ping> <drop>"
  */
 export function parseQwPlayers(output: string): Player[] {
-  const lines = outputLines(output);
+  const lines = columns(output);
   const start = lines.findIndex((l) => /^-{4,}|^\s+-{4,}/.test(l));
   if (start < 0) return [];
   const mvdsv = lines.slice(0, start).some((l) => /^name\s+ping\s+frags\s+id/.test(l));
@@ -200,7 +203,7 @@ export function parseQwPlayers(output: string): Player[] {
 /** `listip`: "192.  0.  2.  7 |  ban | 540 s" (MVDSV), "192.  0.  2.  7" (qwsv), "192.0.2.7 ban +9:00" (FTE). */
 export function parseQwBans(output: string): BanEntry[] {
   const bans: BanEntry[] = [];
-  for (const line of outputLines(output)) {
+  for (const line of columns(output)) {
     const m = /^\s*(\d+)\.\s*(\d+)\.\s*(\d+)\.\s*(\d+)(\/\d+)?(?:\s*\|?\s*([\w,]+))?(?:\s*\|\s*(-?\d+) s|\s+\+(\d+):(\d+))?\s*$/.exec(line);
     if (!m) continue;
     const value = m.slice(1, 5).join(".") + (m[5] ?? "");

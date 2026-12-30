@@ -15,7 +15,7 @@
  */
 import dgram from "node:dgram";
 import { crc32 } from "node:zlib";
-import { MAX_OUTPUT, type ProtocolDriver, type RconClient, type StreamEvent } from "../types.js";
+import { CommandError, MAX_OUTPUT, type ProtocolDriver, type RconClient, type StreamEvent } from "../types.js";
 import { BeMessageParser, isBeGuid, isIpv4, parseBeBans, parseBePlayers, parseMissions } from "./battleye-parse.js";
 
 const LOGIN = 0;
@@ -274,7 +274,7 @@ export class BattleyeClient implements RconClient {
 
   exec(command: string): Promise<string> {
     if (/[\n\r\u0000]/.test(command)) return Promise.reject(new Error("Command may not contain newlines"));
-    if (Buffer.byteLength(command) > MAX_COMMAND_BYTES) return Promise.reject(new Error("Command is too long for BattlEye RCon"));
+    if (Buffer.byteLength(command) > MAX_COMMAND_BYTES) return Promise.reject(new CommandError("Command is too long for BattlEye RCon"));
     const run = () => this.run(command.trim());
     const p = this.queue.then(run, run);
     this.queue = p.catch(() => undefined);

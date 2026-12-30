@@ -17,7 +17,7 @@
  */
 import crypto from "node:crypto";
 import dgram from "node:dgram";
-import { blankInfo, MAX_OUTPUT, type ProtocolDriver, type RconClient, type StreamEvent } from "../types.js";
+import { CommandError, blankInfo, MAX_OUTPUT, type ProtocolDriver, type RconClient, type StreamEvent } from "../types.js";
 import { pbDigest, pbKeyStream, pbXor } from "./punkbuster-crypt.js";
 import { hidePbSecrets, isListEnd, isListLine, parsePbBans, parsePbPlayers, pbPlayerCount, stripPbPrefix } from "./punkbuster-parse.js";
 
@@ -294,7 +294,7 @@ export class PunkbusterClient implements RconClient {
   exec(command: string): Promise<string> {
     if (/[\n\r\u0000]/.test(command)) return Promise.reject(new Error("Command may not contain newlines"));
     if (!command.trim()) return Promise.resolve("");
-    if (Buffer.byteLength(command) > MAX_COMMAND_BYTES) return Promise.reject(new Error("Command is too long for PunkBuster UCON"));
+    if (Buffer.byteLength(command) > MAX_COMMAND_BYTES) return Promise.reject(new CommandError("Command is too long for PunkBuster UCON"));
     const run = () => this.run(command.trim());
     const p = this.queue.then(run, run);
     this.queue = p.catch(() => undefined);

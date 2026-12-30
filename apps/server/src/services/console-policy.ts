@@ -21,7 +21,7 @@ const ALWAYS = new Set([
 const MINECRAFT = new Set(["stop", "op", "deop", "reload", "function", "execute", "debug", "perf", "jfr", "lp", "luckperms", "pex", "plugman"]);
 
 /** Settings that control RCON access or the log stream. Refused anywhere in the line, so `toggle` or `sm_cvar` can't reach them. */
-const PROTECTED = /^(rcon_password|rconpassword|sv_rcon_\w+|sv_logsecret|logaddress_\w+|sv_setsteamaccount|admin\.password|vars\.adminpassword|net_(server|client)remoteconsolepassword|master_rcon_password)$/;
+const PROTECTED = /^(rcon_password|rconpassword|sv_rcon_\w+|sv_logsecret|logaddress_\w+|sv_setsteamaccount|admin\.password|vars\.adminpassword|net_(server|client)remoteconsolepassword|master_rcon_password|pb_sv_uconadd|pb_sv_httpkey)$/;
 
 /** Commands that are only restricted for some sub-commands. */
 const SOME: Record<string, (args: string[]) => boolean> = {
