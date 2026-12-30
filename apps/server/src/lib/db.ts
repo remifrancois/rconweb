@@ -343,6 +343,11 @@ const MIGRATIONS: string[] = [
     ('technician', 'Server technician', 'Adds and configures game servers, presets and schedules. No users, no tournaments.',
       '["servers.manage","servers.control","console.use","chat.send","presets.manage","schedules.manage"]');
   `,
+  // Skins saved for everyone, and panel-wide choices.
+  `
+  CREATE TABLE themes (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+  CREATE TABLE panel_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  `,
 ];
 
 export function openDb(dataDir: string): DB {

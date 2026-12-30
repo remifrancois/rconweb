@@ -118,6 +118,8 @@ export function useLiveEvents(enabled: boolean) {
         } else if (ev.type === "roles-changed") {
           void qc.invalidateQueries({ queryKey: ["auth"] });
           void qc.invalidateQueries({ queryKey: ["roles"] });
+        } else if (ev.type === "appearance-changed") {
+          void qc.invalidateQueries({ queryKey: ["appearance"] });
         } else if (ev.type === "servers-changed") {
           void qc.invalidateQueries({ queryKey: ["servers"] });
         }

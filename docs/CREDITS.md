@@ -14,3 +14,7 @@ as small previews only. Remove the folder to fall back to plain tiles.
 `apps/web/scripts/fetch-map-images.mjs` rebuilds the folder and `src/lib/map-catalog.json`.
 
 When a game has no picture of a map, the panel shows the same map from another game (for example `de_mirage` on a CS:Source server uses the CS2 picture).
+
+## Fonts
+
+Geist, Inter, Space Grotesk, Oxanium, Orbitron, JetBrains Mono and Atkinson Hyperlegible Next are bundled through [Fontsource](https://fontsource.org), under the SIL Open Font License 1.1.

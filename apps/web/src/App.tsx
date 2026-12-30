@@ -1,8 +1,10 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Navigate, Route, Routes } from "react-router";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/hooks";
-import { STATIC_DEMO } from "@/lib/api";
+import { api, STATIC_DEMO } from "@/lib/api";
+import { setPanelAppearance } from "@/lib/skin";
 import { useT } from "@/lib/i18n";
 import { useLiveEvents } from "@/lib/live";
 import { DemoFrame } from "@/components/demo-banner";
@@ -38,6 +40,11 @@ export function App() {
   const { data, isLoading, error } = useAuth();
   const { t } = useT();
   useLiveEvents(!!data?.user && !STATIC_DEMO);
+  // The sign-in page only gets the panel's theme; the shared ones come once signed in.
+  const appearance = useQuery({ queryKey: ["appearance", !!data?.user], queryFn: api.appearance, enabled: !isLoading, staleTime: Infinity });
+  useEffect(() => {
+    if (appearance.data) setPanelAppearance(appearance.data);
+  }, [appearance.data]);
 
   if (isLoading) {
     return (

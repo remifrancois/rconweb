@@ -20,7 +20,7 @@ export function AppSidebar() {
   const canScan = useCan("servers.manage");
   const canAgents = useCan("agents.manage");
   const canAudit = useCan("audit.view");
-  const canSettings = useCan("settings.manage");
+  const hasAdminGroup = isAdmin || canScan || canAgents || canAudit;
   const roleText = useRoleText();
   const qc = useQueryClient();
   const { t } = useT();
@@ -61,7 +61,7 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        {(isAdmin || canScan || canAgents || canAudit || canSettings) && (
+        {hasAdminGroup && (
           <SidebarGroup>
             <SidebarGroupLabel>{t("nav.admin")}</SidebarGroupLabel>
             <SidebarGroupContent>
@@ -71,7 +71,7 @@ export function AppSidebar() {
                 {canAudit && <NavItem to="/audit" icon={ScrollText} label={t("nav.audit")} />}
                 {isAdmin && <NavItem to="/users" icon={Users} label={t("nav.users")} />}
                 {isAdmin && <NavItem to="/roles" icon={KeyRound} label={t("nav.roles")} />}
-                {canSettings && <NavItem to="/settings" icon={Settings} label={t("nav.settings")} />}
+                <NavItem to="/settings" icon={Settings} label={t("nav.settings")} />
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -93,6 +93,8 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
+              {/* Everyone can pick a skin in Settings. */}
+              {!hasAdminGroup && <NavItem to="/settings" icon={Settings} label={t("nav.settings")} />}
               <NavItem to="/roadmap" icon={MapIcon} label={t("nav.roadmap")} />
             </SidebarMenu>
           </SidebarGroupContent>

@@ -9,6 +9,7 @@ A modern web panel to control **Counter-Strike 1.6**, **Counter-Strike: Source**
 - Quick actions: bots, change map, Workshop maps, restart, warmup, pause, game mode, shutdown
 - Broadcast a command to many servers
 - Multi-user with built-in and custom roles, and an audit log
+- Skins: nine colour themes (navy blue, military green, high contrast…), a live colour editor with contrast warnings, a font picker, and themes shared with everyone
 - **Matches**: 5v5, 2v2 wingman, 1v1 aim duel. Players type `!ready`; CS2 knife round with `!stay` / `!switch`; LO3 on CSS and 1.6; `!pause`, `!tech`, `!unpause`; live score and winner
 - **Live logs**: in-game chat (searchable history), kill feed, scoreboard, raw log
 - Config presets (built-in practice, deathmatch, bot training, or your own cfgs)

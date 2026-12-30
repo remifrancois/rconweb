@@ -4,7 +4,7 @@
  * the browser; changes live in memory until the page is reloaded.
  */
 import { toast } from "sonner";
-import { BUILTIN_ROLES, normalizePermissions, type BuiltinRole, type CommandResult, type RoleInfo, type User } from "@rcon/shared";
+import { BUILTIN_ROLES, DEFAULT_THEME_ID, normalizePermissions, type Appearance, type BuiltinRole, type CommandResult, type RoleInfo, type User } from "@rcon/shared";
 import { rolesEn } from "../lib/i18n-roles";
 import { newLanRead, newServer, newTournament, tournamentWrite } from "./created";
 import snapshotJson from "./snapshot.json";
@@ -63,6 +63,7 @@ function writeRole(method: string, id: string | undefined, body: Json): Json {
   return roleList().find((r) => r.id === role.id);
 }
 
+const appearance: Appearance = { defaultId: DEFAULT_THEME_ID, themes: [] };
 let nextId = 1000;
 let warned = false;
 
@@ -89,6 +90,7 @@ function read(path: string, query: URLSearchParams, full: string): Json {
   if (path === "/api/schedules") return store.schedules;
   if (path === "/api/users") return store.users.map(withRole);
   if (path === "/api/roles") return roleList();
+  if (path === "/api/appearance") return appearance;
   if (path === "/api/presets") return { builtin: snap["/api/presets"].builtin, saved: store.presets };
   if (path === "/api/webhooks") return { ...snap["/api/webhooks"], webhooks: store.webhooks };
 
@@ -189,6 +191,17 @@ function write(method: string, path: string, body: Json): Json {
     }
     if (!next) throw new MockError("Not available in the static demo", 404);
     return (store.tournaments[i] = next);
+  }
+
+  if (path === "/api/appearance/default") return (appearance.defaultId = body.id), appearance;
+  const themePath = /^\/api\/appearance\/themes(?:\/([a-z0-9-]+))?$/.exec(path);
+  if (themePath) {
+    const theme = { ...body, id: themePath[1] ?? `theme-${++nextId}` };
+    const i = appearance.themes.findIndex((x) => x.id === theme.id);
+    if (method === "DELETE") appearance.themes.splice(i, 1);
+    else if (i >= 0) appearance.themes[i] = theme;
+    else appearance.themes.push(theme);
+    return theme;
   }
 
   const rolePath = /^\/api\/roles(?:\/([a-z0-9-]+))?$/.exec(path);

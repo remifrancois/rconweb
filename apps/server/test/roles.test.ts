@@ -197,8 +197,13 @@ describe("no way around the console rules", () => {
 describe("database", () => {
   it("keeps the roles of existing accounts, and an unknown permission gives nothing", () => {
     const old = new DatabaseSync(":memory:");
-    const latest = (openMemoryDb().prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
-    migrate(old, latest - 1);
+    // Up to the version just before the roles table appeared.
+    const hasRoles = () => old.prepare("SELECT 1 FROM sqlite_master WHERE name = 'roles'").get() !== undefined;
+    const target = new DatabaseSync(":memory:");
+    let before = 0;
+    for (migrate(target, 1); target.prepare("SELECT 1 FROM sqlite_master WHERE name = 'roles'").get() === undefined; migrate(target, before + 1)) before++;
+    migrate(old, before - 1);
+    expect(hasRoles()).toBe(false);
     for (const role of ["admin", "operator", "viewer"]) old.prepare("INSERT INTO users (username, password_hash, role) VALUES (?, 'x', ?)").run(role, role);
     migrate(old);
     const users = new UserRepo(old);

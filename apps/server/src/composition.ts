@@ -16,6 +16,7 @@ import { GeoIp, SteamApi } from "./services/enrich.js";
 import { AgentRepo, LanRepo, TournamentRepo, WebhookRepo } from "./services/repos3.js";
 import { TournamentService } from "./services/tournaments.js";
 import { Notifier } from "./services/notify.js";
+import { AppearanceRepo } from "./services/appearance.js";
 import { RankRepo, RankService, sayText } from "./services/rank.js";
 import { createLanServices } from "./services/lan/index.js";
 import { AgentPki } from "./services/agent-pki.js";
@@ -27,6 +28,7 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
   const servers = new ServerRepo(opts.db, opts.box);
   const users = new UserRepo(opts.db);
   const roles = new RoleRepo(opts.db);
+  const appearance = new AppearanceRepo(opts.db);
   const audit = new AuditRepo(opts.db);
   const hub = new ServerHub(servers, opts.pollIntervalSec);
   const store = new SqliteSessionStore(opts.db, SESSION_TTL_MS);
@@ -146,6 +148,7 @@ export async function createContext(app: FastifyInstance, opts: AppOptions): Pro
     servers,
     users,
     roles,
+    appearance,
     audit,
     chat,
     logSettings,

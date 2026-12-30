@@ -1,4 +1,5 @@
 import type {
+  Appearance,
   AuditEntry,
   CommandResult,
   GameProfile,
@@ -10,6 +11,8 @@ import type {
   Role,
   RoleInfo,
   RoleInput,
+  Theme,
+  ThemeInput,
   ServerConfig,
   ServerInput,
   ServerStatus,
@@ -255,6 +258,12 @@ export const api = {
 
   scanNetworks: () => request<ScanNetwork[]>("GET", "/api/scan/networks"),
   scan: (r: ScanRequest) => request<ScanResponse>("POST", "/api/scan", r),
+
+  appearance: () => request<Appearance>("GET", "/api/appearance"),
+  setDefaultTheme: (id: string) => request<Appearance>("PUT", "/api/appearance/default", { id }),
+  createTheme: (input: ThemeInput) => request<Theme>("POST", "/api/appearance/themes", input),
+  updateTheme: (id: string, input: ThemeInput) => request<Theme>("PUT", `/api/appearance/themes/${id}`, input),
+  deleteTheme: (id: string) => request<{ ok: true }>("DELETE", `/api/appearance/themes/${id}`),
 
   roles: () => request<RoleInfo[]>("GET", "/api/roles"),
   createRole: (input: RoleInput) => request<RoleInfo>("POST", "/api/roles", input),

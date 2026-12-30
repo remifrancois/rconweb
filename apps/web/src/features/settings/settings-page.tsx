@@ -1,12 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Activity, CheckCircle2, CircleSlash, Globe, Radio, Shield } from "lucide-react";
+import { AppearanceCard } from "@/features/settings/appearance-card";
 import { WebhooksCard } from "@/features/settings/webhooks-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
+import { useCan } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 
 export function SettingsPage() {
-  const q = useQuery({ queryKey: ["integrations"], queryFn: api.integrations });
+  const canManage = useCan("settings.manage");
+  const q = useQuery({ queryKey: ["integrations"], queryFn: api.integrations, enabled: canManage });
   const i = q.data;
   const { t } = useT();
   const State = ({ on }: { on: boolean }) =>
@@ -24,8 +27,11 @@ export function SettingsPage() {
     <div className="mx-auto grid max-w-3xl gap-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{t("nav.settings")}</h1>
-        <p className="text-sm text-muted-foreground">{t("settings.subtitle")}</p>
+        {canManage && <p className="text-sm text-muted-foreground">{t("settings.subtitle")}</p>}
       </div>
+      <AppearanceCard />
+      {canManage && (
+        <>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center justify-between text-base">
@@ -80,6 +86,8 @@ export function SettingsPage() {
           </CardDescription>
         </CardHeader>
       </Card>
+        </>
+      )}
     </div>
   );
 }

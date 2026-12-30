@@ -210,7 +210,8 @@ export type WsEvent =
   | { type: "tournament"; id: number }
   | { type: "lan"; id: number }
   /** The rights of some users changed: each page asks again who it is. */
-  | { type: "roles-changed" };
+  | { type: "roles-changed" }
+  | { type: "appearance-changed" };
 
 // ---------------------------------------------------------------- phase 2
 

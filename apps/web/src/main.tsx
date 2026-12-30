@@ -9,9 +9,11 @@ import { onSessionLost } from "@/lib/api";
 import { I18nProvider } from "@/lib/i18n";
 import { App } from "./App";
 import "./index.css";
+import { initSkin } from "@/lib/skin";
 import { initTextSize } from "@/lib/text-size";
 
 initTextSize();
+initSkin();
 
 const queryClient = new QueryClient({
   defaultOptions: {

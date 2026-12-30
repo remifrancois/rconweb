@@ -14,6 +14,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { engineHintsEn, engineHintsFr } from "./i18n-engines";
 import { lanxEn, lanxFr } from "./i18n-lan";
 import { rolesEn, rolesFr } from "./i18n-roles";
+import { skinEn, skinFr } from "./i18n-skin";
 
 export type Lang = "en" | "fr";
 export const LANGS: Lang[] = ["en", "fr"];
@@ -155,6 +156,7 @@ const en = {
     confirmUnload: "Unload {name}? It stays unloaded until you load it again or the map changes.",
   },
   roles: rolesEn,
+  skin: skinEn,
   common: {
     servers: "Servers",
     all: "All",
@@ -1374,6 +1376,7 @@ const fr: Messages = {
     confirmUnload: "Décharger {name} ? Il reste déchargé jusqu'à ce que vous le rechargiez ou que la carte change.",
   },
   roles: rolesFr,
+  skin: skinFr,
   common: {
     servers: "Serveurs",
     all: "Tous",

@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { hasPermission, type Permission, type ServerConfig } from "@rcon/shared";
+import type { AppearanceRepo } from "../services/appearance.js";
 import type { SqliteSessionStore } from "../lib/session-store.js";
 import type { AuditRepo, RoleRepo, ServerRepo, UserRepo } from "../services/repos.js";
 import type { ChatRepo, LogSettingsRepo, MessageRepo, PresetRepo, ScheduleRepo } from "../services/repos2.js";
@@ -47,6 +48,7 @@ export interface AppContext {
   servers: ServerRepo;
   users: UserRepo;
   roles: RoleRepo;
+  appearance: AppearanceRepo;
   audit: AuditRepo;
   chat: ChatRepo;
   logSettings: LogSettingsRepo;
