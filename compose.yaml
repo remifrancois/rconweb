@@ -1,6 +1,7 @@
 # docker compose up -d   →   http://127.0.0.1:8742
 #
 # Ports are published on 127.0.0.1 only: the panel holds the RCON passwords of all your servers.
+# The first visit asks for a setup code:  docker compose logs rcon | grep "Setup code"
 # From another machine, use an SSH tunnel:  ssh -L 8742:127.0.0.1:8742 you@docker-host
 #
 # Game servers on OTHER machines must reach the log receiver (8743). Only then, publish 8743 on
@@ -11,6 +12,13 @@ services:
     build: .
     image: rcon-admin
     restart: unless-stopped
+    # The panel only needs its data volume: no extra privileges, no writes elsewhere.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:8742:8742"
       - "127.0.0.1:8743:8743/tcp"
@@ -23,6 +31,11 @@ services:
       METRICS_TOKEN: ${METRICS_TOKEN:-}
       # Extra Host header names, e.g. "rcon" when Prometheus scrapes http://rcon:8742/metrics.
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      # Set when the panel is opened at another address, e.g. https://rcon.example.org behind a reverse proxy.
+      PANEL_URL: ${PANEL_URL:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      # Days of chat, audit log and finished matches to keep (0 = everything).
+      RETENTION_DAYS: ${RETENTION_DAYS:-0}
     volumes:
       - rcon-data:/data
 

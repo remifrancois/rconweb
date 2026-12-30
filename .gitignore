@@ -8,5 +8,4 @@ data/
 .DS_Store
 coverage/
 *.tsbuildinfo
-data-demo/
-data-bypass/
+data-*/

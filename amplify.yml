@@ -1,5 +1,5 @@
 # AWS Amplify Hosting: static DEMO ONLY (browser-side mock API, no backend, no real servers).
-# Connect the repo's `demo` branch. See docs/AMPLIFY.md.
+# The real panel needs a server (see README.md). See docs/AMPLIFY.md.
 version: 1
 frontend:
   phases:
