@@ -111,7 +111,7 @@ export async function fakeUdpServer(o: {
     const reply = (b: Buffer) => sock.send(b, rinfo.port, rinfo.address);
     if (msg.readInt32LE(0) !== -1) return;
     const type = msg[4];
-    const text = msg.subarray(4).toString("latin1");
+    const text = msg.subarray(4).toString("utf8");
 
     if (text.startsWith("challenge rcon")) {
       reply(Buffer.concat([FF, Buffer.from(`challenge rcon ${rconChallenge}\n`)]));
@@ -124,7 +124,7 @@ export async function fakeUdpServer(o: {
       if (ch !== rconChallenge) out = "Bad challenge.\n";
       else if (pw !== o.password) out = "Bad rcon_password.\n";
       else out = o.onCommand?.(cmd!) ?? o.responses?.[cmd!] ?? (cmd!.startsWith("echo ") ? `${cmd!.slice(5)}\n` : `Unknown command: ${cmd}\n`);
-      const payload = Buffer.concat([FF, Buffer.from("l" + out + "\0", "latin1")]);
+      const payload = Buffer.concat([FF, Buffer.from("l" + out + "\0", "utf8")]);
       if (!o.splitRcon) return reply(payload);
       const half = Math.ceil(payload.length / 2);
       const parts = [payload.subarray(0, half), payload.subarray(half)];

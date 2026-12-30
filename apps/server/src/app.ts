@@ -5,6 +5,7 @@ import fastifyStatic from "@fastify/static";
 import type { AppOptions } from "./options.js";
 import { registerPlugins } from "./plugins.js";
 import { createContext } from "./composition.js";
+import { pruneHistory } from "./lib/retention.js";
 import { registerRoutes } from "./routes/index.js";
 import type { AppContext } from "./routes/context.js";
 import type { ServerHub } from "./services/hub.js";
@@ -18,7 +19,8 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
   const app = Fastify({
     logger: opts.logger ?? false,
     bodyLimit: 64 * 1024,
-    trustProxy: false,
+    // X-Forwarded-* is only believed when a proxy is declared, and only from that proxy.
+    trustProxy: opts.panelUrl ? (opts.trustedProxies ?? "loopback") : false,
   });
   const ctx = await createContext(app, opts);
   const { hub, receiver, matches, scheduler } = ctx;
@@ -44,13 +46,20 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     app.addHook("onClose", async () => receiver.stop());
   }
   matches.restore();
+  if (opts.retentionDays) {
+    const days = opts.retentionDays;
+    pruneHistory(opts.db, days);
+    const daily = setInterval(() => pruneHistory(opts.db, days), 24 * 3600_000);
+    daily.unref();
+    app.addHook("onClose", async () => clearInterval(daily));
+  }
   app.addHook("onClose", async () => matches.stop());
   if (opts.startPoller !== false) {
     let keeper: NodeJS.Timeout | null = null;
     app.addHook("onReady", async () => {
       hub.start();
       scheduler.start();
-      keeper = startLogKeeper(ctx);
+      keeper = startLogKeeper({ ...ctx, log: (m) => app.log.warn(m) });
     });
     app.addHook("onClose", async () => {
       hub.stop();

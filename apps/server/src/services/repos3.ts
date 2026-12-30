@@ -220,6 +220,13 @@ export class AgentRepo {
   get(id: string): AgentRecord | null {
     return this.list().find((a) => a.id === id) ?? null;
   }
+  fingerprint(id: string): string | null {
+    const r = this.db.prepare("SELECT fingerprint FROM agents WHERE id = ?").get(id) as { fingerprint: string | null } | undefined;
+    return r?.fingerprint ?? null;
+  }
+  setFingerprint(id: string, value: string): void {
+    this.db.prepare("UPDATE agents SET fingerprint = ? WHERE id = ?").run(value, id);
+  }
   create(a: Omit<AgentRecord, "createdAt">): AgentRecord {
     this.db.prepare("INSERT INTO agents (id, name, url) VALUES (?, ?, ?)").run(a.id, a.name, a.url);
     return this.get(a.id)!;

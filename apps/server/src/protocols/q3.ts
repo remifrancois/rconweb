@@ -11,11 +11,15 @@
  */
 import dgram from "node:dgram";
 import type { A2SInfo, A2SPlayer } from "@rcon/shared";
-import type { RconClient } from "./types.js";
+import { MAX_OUTPUT, type RconClient } from "./types.js";
 
 const OOB = Buffer.from([0xff, 0xff, 0xff, 0xff]);
 
-export const q3Packet = (text: string): Buffer => Buffer.concat([OOB, Buffer.from(text, "latin1")]);
+/**
+ * UTF-8, never latin1: Node keeps only the low byte of each character in latin1, which turns
+ * harmless letters into quotes, semicolons and newlines after the text was checked.
+ */
+export const q3Packet = (text: string): Buffer => Buffer.concat([OOB, Buffer.from(text, "utf8")]);
 
 /** Strips the 4-byte OOB header, or returns null when the datagram is not out-of-band. */
 export function oobText(msg: Buffer): string | null {
@@ -154,6 +158,7 @@ export class Q3RconClient implements RconClient {
     const sock = dgram.createSocket(host.includes(":") ? "udp6" : "udp4");
     return new Promise<string>((resolve, reject) => {
       const chunks: string[] = [];
+      let size = 0;
       let quiet: NodeJS.Timeout | undefined;
       const done = (err: Error | null, out?: string) => {
         clearTimeout(timer);
@@ -172,6 +177,8 @@ export class Q3RconClient implements RconClient {
         const text = oobText(msg);
         if (text === null || !text.startsWith("print")) return;
         chunks.push(text.replace(/^print\n?/, ""));
+        size += text.length;
+        if (size > MAX_OUTPUT) return done(null, finish(chunks));
         if (quiet) clearTimeout(quiet);
         quiet = setTimeout(() => {
           const out = finish(chunks);

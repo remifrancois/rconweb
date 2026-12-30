@@ -12,12 +12,13 @@ import { useT } from "@/lib/i18n";
 import { LangSwitcher } from "@/components/layout/lang-switcher";
 import { DisplayControls } from "@/components/layout/display-controls";
 
-export function LoginPage({ setup, demo }: { setup: boolean; demo?: { username: string; role: Role | null }[] }) {
+export function LoginPage({ setup, codeRequired, demo }: { setup: boolean; codeRequired?: boolean; demo?: { username: string; role: Role | null }[] }) {
   const qc = useQueryClient();
   const { t } = useT();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -30,7 +31,7 @@ export function LoginPage({ setup, demo }: { setup: boolean; demo?: { username: 
     }
     setBusy(true);
     try {
-      if (setup) await api.setup(username, password);
+      if (setup) await api.setup(username, password, codeRequired ? code : undefined);
       else await api.login(username, password);
       await qc.invalidateQueries({ queryKey: ["auth"] });
     } catch (err) {
@@ -80,6 +81,13 @@ export function LoginPage({ setup, demo }: { setup: boolean; demo?: { username: 
               <div className="grid gap-2">
                 <Label htmlFor="confirm">{t("login.confirm")}</Label>
                 <Input id="confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+              </div>
+            )}
+            {setup && codeRequired && (
+              <div className="grid gap-2">
+                <Label htmlFor="setup-code">{t("login.setupCode")}</Label>
+                <Input id="setup-code" className="font-mono" autoComplete="off" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} aria-describedby="setup-code-help" required />
+                <p id="setup-code-help" className="text-xs text-muted-foreground">{t("login.setupCodeHelp")}</p>
               </div>
             )}
             {error && (

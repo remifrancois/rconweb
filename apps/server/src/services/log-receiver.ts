@@ -48,7 +48,7 @@ export class LogReceiver {
   async start(): Promise<void> {
     const family = this.o.host.includes(":") ? "udp6" : "udp4";
     this.udp = dgram.createSocket(family);
-    this.udp.on("message", (msg, rinfo) => void this.onUdp(msg, rinfo));
+    this.udp.on("message", (msg, rinfo) => void this.onUdp(msg, rinfo).catch((e: Error) => this.o.logger?.warn(`log line: ${e.message}`)));
     this.udp.on("error", (e) => this.o.logger?.warn(`log receiver UDP error: ${e.message}`));
     await new Promise<void>((resolve, reject) => {
       this.udp!.once("error", reject);
@@ -162,7 +162,11 @@ export class LogReceiver {
       const text = Buffer.concat(chunks).toString("utf8");
       for (const raw of text.split(/\r?\n/)) {
         const body = stripLogPrefix(raw);
-        if (body) this.o.onLine(serverId, body);
+        try {
+          if (body) this.o.onLine(serverId, body);
+        } catch (e) {
+          this.o.logger?.warn(`log line: ${(e as Error).message}`);
+        }
       }
       res.writeHead(200).end();
     });

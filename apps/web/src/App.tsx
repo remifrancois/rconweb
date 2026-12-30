@@ -55,7 +55,7 @@ export function App() {
   if (!data?.user) {
     return (
       <DemoFrame>
-        <LoginPage setup={!!data?.setupRequired} demo={data?.demo} />
+        <LoginPage setup={!!data?.setupRequired} codeRequired={data?.setupCodeRequired} demo={data?.demo} />
       </DemoFrame>
     );
   }

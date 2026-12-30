@@ -11,6 +11,9 @@ export interface SchedulerDeps {
   now?: () => Date;
   /** Extra work per tick (LAN reminders, auto-publish). */
   extraTick?: (now: Date) => Promise<void>;
+  /** Servers that timed jobs must leave alone (rejected RCON password). */
+  skip?: (serverId: number) => boolean;
+  log?: (msg: string) => void;
 }
 
 /** Daily schedules missed by more than this (panel was down) are skipped until the next day. */
@@ -53,7 +56,7 @@ export class Scheduler {
   }
 
   start(): void {
-    this.timer = setInterval(() => void this.tick(), 20_000);
+    this.timer = setInterval(() => void this.tick().catch((e: Error) => this.d.log?.(`scheduler: ${e.message}`)), 20_000);
     this.timer.unref?.();
   }
 
@@ -69,19 +72,23 @@ export class Scheduler {
       for (const msg of this.d.messages.list()) {
         if (!msg.enabled || !msg.intervalMin || !intervalDue(msg.intervalMin, msg.lastSentAt, now)) continue;
         this.d.messages.markSent(msg.id, now.toISOString());
-        await this.sendTo(msg.serverIds, [sayCommand(msg.text)], "auto-message", msg.text);
+        await this.sendTo(this.reachable(msg.serverIds), [sayCommand(msg.text)], "auto-message", msg.text);
       }
       for (const s of this.d.schedules.list()) {
         if (!s.enabled) continue;
         const due = s.kind === "daily" ? !!s.time && dailyDue(s.time, s.lastRunAt, now) : !!s.intervalMin && intervalDue(s.intervalMin, s.lastRunAt, now);
         if (!due) continue;
         this.d.schedules.markRun(s.id, now.toISOString());
-        await this.sendTo(s.serverIds, presetCommands(s.commands), `schedule:${s.name}`, s.commands);
+        await this.sendTo(this.reachable(s.serverIds), presetCommands(s.commands), `schedule:${s.name}`, s.commands);
       }
       await this.d.extraTick?.(now);
     } finally {
       this.running = false;
     }
+  }
+
+  private reachable(ids: number[]): number[] {
+    return ids.filter((id) => !this.d.skip?.(id));
   }
 
   async sendTo(serverIds: number[], lines: string[], action: string, detail: string): Promise<{ serverId: number; ok: boolean }[]> {

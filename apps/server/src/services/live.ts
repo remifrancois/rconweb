@@ -3,6 +3,8 @@ import { parseLogBody } from "../games/logs.js";
 import type { ChatRepo } from "./repos2.js";
 
 const MAX_KILLS = 30;
+/** Real log lines are a few hundred characters. Longer ones only cost parsing time. */
+const MAX_LINE = 2000;
 
 /** Key that identifies a player across log lines: SteamID when real, else the name. */
 export function playerKey(p: { steamId: string | null; name: string }): string {
@@ -36,7 +38,8 @@ export class LiveTracker {
   get(serverId: number, logsEnabled = false): LiveState {
     let s = this.states.get(serverId);
     if (!s) {
-      s = { serverId, logsEnabled, lastLogAt: null, map: null, scoreCT: 0, scoreT: 0, round: 0, kills: [], players: {} };
+      // No prototype: player ids come from the network and are used as keys.
+      s = { serverId, logsEnabled, lastLogAt: null, map: null, scoreCT: 0, scoreT: 0, round: 0, kills: [], players: Object.create(null) as LiveState["players"] };
       this.states.set(serverId, s);
     }
     return s;
@@ -52,7 +55,8 @@ export class LiveTracker {
   }
 
   /** Feeds one log body (prefix already stripped). */
-  ingest(serverId: number, body: string, ts = new Date().toISOString()): void {
+  ingest(serverId: number, raw: string, ts = new Date().toISOString()): void {
+    const body = raw.slice(0, MAX_LINE);
     const event = parseLogBody(body);
     const line: LogLine = { serverId, ts, raw: body.slice(0, 1000), event };
     const s = this.get(serverId, true);

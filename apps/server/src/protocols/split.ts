@@ -3,6 +3,10 @@
  * Returns the whole payload (starting with FF FF FF FF) once all parts arrived, or null while waiting.
  */
 
+/** Limits for replies from servers we do not control: unfinished answers kept at once, and bytes per answer. */
+const MAX_PENDING = 8;
+const MAX_BYTES = 1024 * 1024;
+
 interface Partial {
   total: number;
   parts: Map<number, Buffer>;
@@ -50,10 +54,17 @@ function collect(
   if (total === 0 || index >= total) return null;
   let p = pending.get(id);
   if (!p) {
+    if (pending.size >= MAX_PENDING) pending.delete(pending.keys().next().value!);
     p = { total, parts: new Map() };
     pending.set(id, p);
   }
   p.parts.set(index, payload);
+  let bytes = 0;
+  for (const part of p.parts.values()) bytes += part.length;
+  if (bytes > MAX_BYTES) {
+    pending.delete(id);
+    return null;
+  }
   if (p.parts.size < p.total) return null;
   pending.delete(id);
   const ordered: Buffer[] = [];

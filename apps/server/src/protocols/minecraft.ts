@@ -11,7 +11,7 @@
 import net from "node:net";
 import type { A2SInfo, A2SPlayer } from "@rcon/shared";
 import { PacketDecoder, encodePacket, type SourcePacket } from "./source-rcon.js";
-import type { RconClient } from "./types.js";
+import { MAX_OUTPUT, type RconClient } from "./types.js";
 
 const LOGIN = 3;
 const COMMAND = 2;
@@ -127,6 +127,7 @@ export class MinecraftRconClient implements RconClient {
       }
       const id = this.nextId++;
       const parts: string[] = [];
+      let size = 0;
       let wait: NodeJS.Timeout | undefined;
       const end = (err: Error | null) => {
         clearTimeout(timer);
@@ -141,6 +142,8 @@ export class MinecraftRconClient implements RconClient {
       this.waiter = (p) => {
         if (p.id !== id || p.type !== 0) return;
         parts.push(p.body);
+        size += p.body.length;
+        if (size > MAX_OUTPUT) return this.teardown(new Error("The server sent too much output"));
         if (wait) clearTimeout(wait);
         if (Buffer.byteLength(p.body, "utf8") >= FRAGMENT_BYTES - 14) wait = setTimeout(() => end(null), this.fragmentWaitMs);
         else end(null);
@@ -248,33 +251,41 @@ interface SlpJson {
   description?: unknown;
 }
 
-function motdText(d: unknown): string {
+function motdText(d: unknown, depth = 0): string {
+  if (depth > 16) return "";
   if (typeof d === "string") return d;
   if (d && typeof d === "object") {
     const o = d as { text?: unknown; extra?: unknown };
     const own = typeof o.text === "string" ? o.text : "";
-    const extra = Array.isArray(o.extra) ? o.extra.map(motdText).join("") : "";
+    const extra = Array.isArray(o.extra) ? o.extra.map((x) => motdText(x, depth + 1)).join("") : "";
     return own + extra;
   }
   return "";
 }
 
 export function slpToResult(json: string, ping: number): { info: A2SInfo; ping: number; players: A2SPlayer[] } {
-  const j = JSON.parse(json) as SlpJson;
-  const sample = (j.players?.sample ?? []).map((p) => stripMcFormatting(p.name ?? "")).filter(Boolean);
+  const parsed: unknown = JSON.parse(json);
+  if (!parsed || typeof parsed !== "object") throw new Error("Unexpected Minecraft status reply");
+  const j = parsed as SlpJson;
+  const list: unknown[] = Array.isArray(j.players?.sample) ? j.players.sample : [];
+  const sample = list
+    .slice(0, 1000)
+    .map((p) => stripMcFormatting(String((p as { name?: unknown } | null)?.name ?? "")).slice(0, 64))
+    .filter(Boolean);
   const info: A2SInfo = {
-    name: stripMcFormatting(motdText(j.description)).replace(/\s+/g, " ").trim(),
+    name: stripMcFormatting(motdText(j.description)).replace(/\s+/g, " ").trim().slice(0, 256),
     map: "",
     folder: "",
     game: "Minecraft",
-    players: j.players?.online ?? 0,
-    maxPlayers: j.players?.max ?? 0,
+    // The reply comes from an unknown server: never trust the types.
+    players: Number(j.players?.online) || 0,
+    maxPlayers: Number(j.players?.max) || 0,
     bots: 0,
     serverType: "d",
     environment: "",
     visibility: "public",
     vac: false,
-    version: stripMcFormatting(j.version?.name ?? ""),
+    version: stripMcFormatting(String(j.version?.name ?? "")).slice(0, 64),
   };
   return { info, ping, players: sample.map((name) => ({ name, score: 0, duration: 0 })) };
 }

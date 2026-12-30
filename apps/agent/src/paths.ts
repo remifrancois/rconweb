@@ -67,6 +67,14 @@ function realpathOrNull(p: string): string | null {
   }
 }
 
+function isSymlink(p: string): boolean {
+  try {
+    return fs.lstatSync(p).isSymbolicLink();
+  } catch {
+    return false;
+  }
+}
+
 export interface ResolvedPath {
   /** Normalised API path, e.g. "cfg/server.cfg". */
   rel: string;
@@ -93,6 +101,8 @@ export function resolveGamePath(root: string, game: AgentGameId, rel: unknown, k
   let realTarget = realpathOrNull(target);
   const exists = realTarget !== null;
   if (!realTarget) {
+    // A dangling symlink also has no real path, but writing to it would create its target, wherever that is.
+    if (isSymlink(target)) throw new HttpError(403, "path is a broken symbolic link");
     const parentReal = realpathOrNull(path.dirname(target));
     if (!parentReal) throw notFound(`no such directory: ${segments.slice(0, -1).join("/") || "."}`);
     realTarget = path.join(parentReal, path.basename(target));

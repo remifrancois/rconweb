@@ -13,6 +13,8 @@ export interface ConsoleLine {
   ok: boolean;
 }
 
+/** WebSocket close code the panel uses when the session behind the live feed is over. */
+const SESSION_ENDED = 4401;
 const MAX_LINES = 500;
 let seq = 0;
 const lines = new Map<number, ConsoleLine[]>();
@@ -117,10 +119,12 @@ export function useLiveEvents(enabled: boolean) {
           void qc.invalidateQueries({ queryKey: ["servers"] });
         }
       };
-      ws.onclose = () => {
+      ws.onclose = (ev) => {
         connected = false;
         notify();
         if (stopped) return;
+        // The session ended (signed out, role changed, account removed): find out who we are now.
+        if (ev.code === SESSION_ENDED) void qc.invalidateQueries({ queryKey: ["auth"] });
         retry = setTimeout(open, delay);
         delay = Math.min(delay * 2, 15000);
       };

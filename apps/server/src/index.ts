@@ -1,9 +1,13 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import { buildApp } from "./app.js";
 import { config } from "./lib/config.js";
 import { loadKey, SecretBox } from "./lib/crypto.js";
 import { openDb } from "./lib/db.js";
-import { assertDemoBypassAllowed } from "./lib/loopback.js";
+import { UserRepo } from "./services/repos.js";
+
+// A failed background job (webhook, log line, timer) must not take the panel down.
+process.on("unhandledRejection", (e) => console.error("unhandled rejection:", e));
 
 fs.mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
 
@@ -27,16 +31,13 @@ if (!loopback.includes(config.logHost) && config.logHost !== "::1" && config.log
   );
 }
 
-const demoBypass = process.env.DEMO_BYPASS === "1";
-try {
-  assertDemoBypassAllowed(demoBypass, config.host);
-} catch (e) {
-  console.error((e as Error).message);
-  process.exit(1);
-}
+// Until the first admin exists, whoever opens the panel first owns it. When it can be reached from
+// elsewhere (or through a proxy), creating that account needs a code only the operator can see.
+const exposed = !(loopback.includes(config.host) || config.host === "::1") || !!config.panelUrl || config.extraHosts.length > 0;
+const setupCode = exposed && new UserRepo(db).count() === 0 ? crypto.randomBytes(8).toString("hex") : null;
+if (setupCode) console.warn(`\n  First start. Setup code for creating the admin account:  ${setupCode}\n`);
 
 const { app } = await buildApp({
-  demoBypass,
   db,
   box,
   sessionSecret,
@@ -44,6 +45,10 @@ const { app } = await buildApp({
   pollIntervalSec: config.pollIntervalSec,
   allowedHosts,
   extraOrigins: config.devOrigins,
+  panelUrl: config.panelUrl,
+  trustedProxies: config.trustedProxies,
+  setupCode,
+  retentionDays: config.retentionDays,
   webDist: config.webDist,
   logger: true,
   logReceiver: config.logPort ? { host: config.logHost, port: config.logPort, publicAddress: config.logPublicAddress } : undefined,

@@ -186,6 +186,15 @@ describe("mutual TLS", () => {
     expect(err.status).toBe(502);
   });
 
+  it("accepts only the latest certificate issued to an agent", async () => {
+    const current = new x509.X509Certificate(bundle.cert);
+    const hex = Buffer.from(await current.getThumbprint("SHA-256")).toString("hex").toUpperCase().match(/../g)!.join(":");
+    expect((await newClient({ fingerprint: hex }).info()).agentId).toBe(AGENT_ID);
+    const err = await rejection(newClient({ fingerprint: hex.replace(/^../, hex.startsWith("00") ? "01" : "00") }).info());
+    expect(err.status).toBe(502);
+    expect(err.message).toMatch(/replaced certificate/);
+  });
+
   it("rejects non-https agent URLs", () => {
     expect(() => new AgentClient({ url: `http://127.0.0.1:${port}`, agentId: AGENT_ID, credentials: pki.clientCredentials() })).toThrow(/https/);
   });

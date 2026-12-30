@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { PidFile } from "./pidfile.js";
 import os from "node:os";
 import path from "node:path";
 import type { AgentInfo, AgentInstance, AgentInstanceConfig, AgentJob } from "@rcon/shared";
@@ -43,6 +44,7 @@ export class AgentManager {
   private readonly steamcmdPath: string | null;
   private readonly backoff: BackoffOptions;
   private readonly stopTimings: StopTimings;
+  private readonly pids: PidFile;
   private readonly store: InstanceStore;
   private readonly supervisors = new Map<string, Supervisor>();
   readonly jobs = new JobRunner();
@@ -59,6 +61,8 @@ export class AgentManager {
     this.backoff = { ...DEFAULT_BACKOFF, ...opts.backoff };
     this.stopTimings = { ...DEFAULT_STOP, ...opts.stop };
     this.store = new InstanceStore(this.dataDir);
+    this.pids = new PidFile(this.dataDir, this.platform !== "win32");
+    for (const id of this.pids.reap()) this.supervisor(id).note("stopped a server left running by a previous agent");
   }
 
   // ---- instances -------------------------------------------------------------------------
@@ -81,6 +85,7 @@ export class AgentManager {
           return cfg ? this.spawnSpec(cfg) : null;
         },
         autoRestart: () => this.store.get(id)?.autoRestart ?? false,
+        onPid: (pid) => this.pids.set(id, pid),
       });
       this.supervisors.set(id, s);
     }

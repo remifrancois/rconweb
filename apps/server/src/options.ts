@@ -10,6 +10,16 @@ export interface AppOptions {
   /** Hostnames the panel answers to. Anything else is rejected (DNS rebinding protection). */
   allowedHosts: string[];
   extraOrigins: string[];
+  /** Public address of the panel behind a reverse proxy or a remapped port. */
+  panelUrl?: URL | null;
+  /** Proxies whose X-Forwarded-* headers are believed (addresses, CIDRs, or names such as "loopback"). Only used with panelUrl. */
+  trustedProxies?: string;
+  /** One-time code required to create the first admin. Set when strangers may reach a fresh panel. */
+  setupCode?: string | null;
+  /** Days of history to keep; 0 or unset keeps everything. */
+  retentionDays?: number;
+  /** How often open live feeds are checked against their session (tests shorten it). */
+  feedCheckMs?: number;
   webDist?: string;
   /** Starts the status poller, scheduler and log keeper. Off in tests. */
   startPoller?: boolean;
@@ -29,10 +39,4 @@ export interface AppOptions {
    * without a password via POST /api/auth/demo. When unset the route does not exist.
    */
   demoAccounts?: string[];
-  /**
-   * LOCAL DEV ONLY (env DEMO_BYPASS=1, loopback host only): skips the first-admin setup. Creates an
-   * admin "demo" with a random password if the panel has no user yet, and enables the password-less
-   * "Enter demo mode" button for that account.
-   */
-  demoBypass?: boolean;
 }
