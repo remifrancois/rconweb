@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MapPin, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useCreateIntent } from "@/features/intro/create-intent";
 import { api } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
@@ -11,6 +12,7 @@ import { LanDialog } from "@/features/lan/lan-dialog";
 export function LanListPage() {
   const isAdmin = useCan("admin");
   const navigate = useNavigate();
+  const create = useCreateIntent();
   const q = useQuery({ queryKey: ["lan-events"], queryFn: api.lanEvents });
   const { t, tp, formatDate } = useT();
   return (
@@ -22,6 +24,7 @@ export function LanListPage() {
         </div>
         {isAdmin && (
           <LanDialog
+            defaultOpen={create}
             onSaved={(e) => navigate(`/lan/${e.id}`)}
             trigger={
               <Button>

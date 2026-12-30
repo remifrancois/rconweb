@@ -11,9 +11,9 @@ import { blank, type SetOption, type SetSetting } from "@/features/tournaments/t
 import { TournamentFormatFields } from "@/features/tournaments/tournament-format-fields";
 import { TournamentRunFields } from "@/features/tournaments/tournament-run-fields";
 
-export function TournamentFormDialog({ tournament, trigger, onSaved }: { tournament?: TournamentRecord; trigger: ReactNode; onSaved?: (t: TournamentRecord) => void }) {
+export function TournamentFormDialog({ tournament, trigger, defaultOpen = false, onSaved }: { tournament?: TournamentRecord; trigger: ReactNode; defaultOpen?: boolean; onSaved?: (t: TournamentRecord) => void }) {
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [f, setF] = useState<TournamentInput>(blank);
   const presets = useQuery({ queryKey: ["presets"], queryFn: api.presets });
   const lans = useQuery({ queryKey: ["lan-events"], queryFn: api.lanEvents });
