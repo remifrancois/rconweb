@@ -19,6 +19,7 @@ A modern web panel to control **Counter-Strike 1.6**, **Counter-Strike: Source**
 - **Tournaments**: single elimination, double elimination, round robin groups, Swiss. BO1/BO3/BO5, map veto, seeding, and a **“Start this game”** button that previews and runs the whole RCON workflow on a free server, reads the score from the logs and moves the bracket on
 - **LAN events**: servers, player check-in (CSV import), bulk actions, big-screen wall view, schedule with reminders, match calls, seating map, team registrations, rules and news, "Now playing" screen, results archive and a static public page ([docs/LAN-PUBLIC-SITE.md](docs/LAN-PUBLIC-SITE.md))
 - **Server manager**: an agent on each game host installs and updates servers with SteamCMD, starts/stops/supervises them, edits cfg files, and adds them to the panel in one click (mutual TLS)
+- **Appendix**: CS: Source and CS2 console commands, and how to start your own server, inside the panel
 - Plugin command sets (Metamod, SourceMod, AMX Mod X, CounterStrikeSharp), Discord/JSON webhooks, Prometheus metrics, French/English UI, Docker
 
 [docs/ROADMAP.md](docs/ROADMAP.md) lists everything per phase.
