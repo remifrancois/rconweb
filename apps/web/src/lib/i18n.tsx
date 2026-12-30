@@ -210,7 +210,7 @@ const en = {
     queryPort: "query port {port}",
   },
   status: {
-    demoBanner: "DEMO ONLY · fake servers and players · nothing is saved",
+    demoBanner: "FOR DEMO ONLY · CANNOT MANAGE SERVERS · DEPLOY LOCALLY OR TO A VPS",
     servers: "Servers",
     inGame: "In game",
     serversOnline: "{online}/{total} online",
@@ -1384,7 +1384,7 @@ const fr: Messages = {
     queryPort: "port de requête {port}",
   },
   status: {
-    demoBanner: "DÉMO UNIQUEMENT · faux serveurs et joueurs · rien n'est enregistré",
+    demoBanner: "DÉMO UNIQUEMENT · NE PEUT PAS GÉRER DE SERVEURS · À DÉPLOYER EN LOCAL OU SUR UN VPS",
     servers: "Serveurs",
     inGame: "En jeu",
     serversOnline: "{online}/{total} en ligne",

@@ -63,6 +63,29 @@ describe("static demo mock API", () => {
     expect(r.hits.length).toBeGreaterThan(5);
   });
 
+  it("follows the intro popup: a created server, LAN and tournament have working pages", async () => {
+    const s = await mockRequest("POST", "/api/servers", { name: "Mine", game: "tf2", host: "10.0.0.1", port: 27015, rconPassword: "typed-by-a-visitor", adminPlugin: "none" });
+    expect(s).toMatchObject({ hasPassword: true, status: { online: true, serverId: s.id } });
+    await mockRequest("PUT", `/api/servers/${s.id}`, { name: "Mine 2", rconPassword: "typed-again" });
+    expect(JSON.stringify(await mockRequest("GET", "/api/servers"))).not.toMatch(/typed-/);
+    expect((await mockRequest("POST", `/api/servers/${s.id}/refresh`, {})).online).toBe(true);
+    const players = await mockRequest("GET", `/api/servers/${s.id}/players`);
+    expect(players.players.length).toBeGreaterThan(0);
+    expect(players.rconError).toBeUndefined();
+
+    const lan = await mockRequest("POST", "/api/lan", { name: "My LAN", venue: "", startsAt: null, endsAt: null, notes: "", serverIds: [s.id] });
+    expect((await mockRequest("GET", `/api/lan/${lan.id}`)).name).toBe("My LAN");
+    expect(await mockRequest("GET", `/api/lan/${lan.id}/players`)).toEqual([]);
+    expect((await mockRequest("GET", `/api/lan/${lan.id}/wall`)).servers).toHaveLength(1);
+
+    const teams = ["A", "B"].map((name, i) => ({ id: `t${i}`, name, seed: i + 1, players: [] }));
+    const cup = await mockRequest("POST", "/api/tournaments", { name: "Cup", game: "cs2", format: "single-elim", teams, options: { bestOf: 1, mapPool: ["de_nuke"], thirdPlace: false, grandFinalReset: true, groups: 1 }, settings: {}, lanEventId: null });
+    expect(cup).toMatchObject({ status: "draft", data: null });
+    const started = await mockRequest("POST", `/api/tournaments/${cup.id}/start`, {});
+    expect(started.data.matches).toHaveLength(1);
+    await expect(mockRequest("POST", `/api/tournaments/${cup.id}/matches/x/launch`, {})).rejects.toBeInstanceOf(MockError);
+  });
+
   it("answers unknown reads with a 404", async () => {
     await expect(mockRequest("GET", "/api/nope")).rejects.toMatchObject({ status: 404 });
   });

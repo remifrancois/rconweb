@@ -5,6 +5,7 @@
  */
 import { toast } from "sonner";
 import type { CommandResult, User } from "@rcon/shared";
+import { newLanRead, newServer, newTournament, tournamentWrite } from "./created";
 import snapshotJson from "./snapshot.json";
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -88,6 +89,19 @@ function read(path: string, query: URLSearchParams, full: string): Json {
     const s = store.servers.find((x) => String(x.id) === sid[1]);
     if (s) return s;
   }
+  // Servers and LAN events created in this visit have no captured responses of their own.
+  const created = /^\/api\/(servers|lan)\/(\d+)(?:\/(.+))?$/.exec(path);
+  const item = created && !(path in snap) ? store[created[1] as "servers" | "lan"].find((x) => String(x.id) === created[2]) : undefined;
+  if (created && item) {
+    if (!created[3]) return item;
+    if (created[1] === "lan") {
+      const data = newLanRead(snap, item, created[3], store.servers, store.tournaments);
+      if (data !== undefined) return data;
+    } else if (item.twinId) {
+      const data = snap[`/api/servers/${item.twinId}/${created[3]}`];
+      if (data) return "serverId" in data ? { ...data, serverId: item.id } : data;
+    }
+  }
   if (full in snap) return snap[full];
   if (path in snap) return snap[path];
   if (/^\/api\/servers\/\d+\/plugins\//.test(path)) return { raw: "", rows: [] };
@@ -132,17 +146,35 @@ function write(method: string, path: string, body: Json): Json {
     return { ok: true, results: ids.map((serverId) => ({ serverId, ok: true, command: "(demo)", output: "[demo] not sent", durationMs: 8 })) };
   }
 
+  const tw = /^\/api\/tournaments\/(\d+)\/(.+)$/.exec(path);
+  if (tw) {
+    const i = store.tournaments.findIndex((x) => String(x.id) === tw[1]);
+    let next: Json;
+    try {
+      next = i >= 0 ? tournamentWrite(store.tournaments[i], tw[2]!, body) : undefined;
+    } catch (e) {
+      throw new MockError((e as Error).message, 400);
+    }
+    if (!next) throw new MockError("Not available in the static demo", 404);
+    return (store.tournaments[i] = next);
+  }
+
   const list = listFor(path);
   const m = /^\/api\/[a-z]+\/(\d+)$/.exec(path);
   if (list) {
     if (method === "POST" && !path.slice(5).includes("/")) {
-      const item = { id: ++nextId, createdAt: new Date().toISOString(), lastSentAt: null, lastRunAt: null, ...body };
+      let item = { id: ++nextId, createdAt: new Date().toISOString(), lastSentAt: null, lastRunAt: null, ...body };
+      if (path === "/api/servers") item = newServer(snap, item);
+      if (path === "/api/tournaments") item = newTournament(item);
       list.push(item);
       return item;
     }
     if (m && method === "PUT") {
       const i = list.findIndex((x) => String(x.id) === m[1]);
-      if (i >= 0) list[i] = { ...list[i], ...body };
+      if (i >= 0) {
+        const { rconPassword: _dropped, ...fields } = body ?? {};
+        list[i] = { ...list[i], ...fields };
+      }
       return list[i] ?? { ok: true };
     }
     if (m && method === "DELETE") {

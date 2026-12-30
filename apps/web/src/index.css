@@ -131,11 +131,20 @@
     @apply font-sans;
     }
 }
+/* Height of the demo banner: two lines of text on a phone. */
+:root {
+  --demo-banner-h: 2.5rem;
+}
+@media (min-width: 40rem) {
+  :root {
+    --demo-banner-h: 1.75rem;
+  }
+}
 /* Static demo: leave room for the fixed banner. The transform makes position:fixed children
    (sidebar, sticky headers) relative to this box instead of the viewport. */
 .static-demo-body {
   position: fixed;
-  inset: 1.75rem 0 0 0;
+  inset: var(--demo-banner-h) 0 0 0;
   overflow: auto;
   transform: translateZ(0);
 }
