@@ -71,7 +71,7 @@ export function ServerPage() {
       )}
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="flex-wrap">
+        <TabsList className="flex-wrap group-data-horizontal/tabs:h-auto *:h-[26px]">
           <TabsTrigger value="overview">{t("serverTabs.overview")}</TabsTrigger>
           {caps.console && <TabsTrigger value="console">{t("serverTabs.console")}</TabsTrigger>}
           {caps.match && (

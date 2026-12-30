@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanMapName, mapCatalog, mapImage, prettyMap } from "./maps";
+import { cleanMapName, mapCatalog, mapImage, mapParts, prettyMap } from "./maps";
 
 describe("maps", () => {
   it("normalises map names from servers", () => {
@@ -28,6 +28,10 @@ describe("maps", () => {
       expect(mapImage(g, undefined), g).toBeNull();
       expect(mapCatalog(g), g).toEqual([]);
     }
+    expect(prettyMap("foy_warfare", "hll")).toBe("Foy warfare");
+    expect(prettyMap("battle_of_britain", "bf1942")).toBe("Battle of britain");
+    expect(prettyMap("MP_Siege", "bf4")).toBe("Siege");
+    expect(mapParts("dalian_plant", "bf2")).toEqual({ type: null, name: "dalian_plant" });
     expect(prettyMap("q3dm17")).toBe("Q3dm17");
     expect(prettyMap("Echo Isles")).toBe("Echo isles");
   });

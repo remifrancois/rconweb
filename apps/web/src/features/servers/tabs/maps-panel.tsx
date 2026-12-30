@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
-import { mapCatalog, cleanMapName } from "@/lib/maps";
+import { mapCatalog, cleanMapName, mapParts } from "@/lib/maps";
 import { MapImage } from "@/components/map-image";
 import {
   AlertDialog,
@@ -84,8 +84,8 @@ export function MapsPanel({ serverId, serverName, game, currentMap }: { serverId
           >
             <MapImage game={game} map={m} className="absolute inset-0" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
-            <span className="absolute top-1.5 right-2 rounded bg-black/60 px-1 text-[10px] font-normal text-white/80 uppercase">{m.split("_")[0]}</span>
-            <span className="absolute inset-x-2 bottom-1.5 truncate text-white drop-shadow">{m.split("_").slice(1).join("_") || m}</span>
+            {mapParts(m, game).type && <span className="absolute top-1.5 right-2 rounded bg-black/60 px-1 text-[10px] font-normal text-white/80 uppercase">{mapParts(m, game).type}</span>}
+            <span className="absolute inset-x-2 bottom-1.5 truncate text-white drop-shadow">{mapParts(m, game).name}</span>
             {cleanMapName(m) === cleanMapName(currentMap ?? "") && <span className="absolute top-1.5 left-2 rounded bg-white px-1 text-[10px] text-black">{t("maps.current")}</span>}
           </button>
         ))}

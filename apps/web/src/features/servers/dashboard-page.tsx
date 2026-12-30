@@ -133,7 +133,7 @@ function ServerCard({ server: s }: { server: ServerView }) {
       <div className="relative h-28 border-b">
         <MapImage game={s.game} map={info?.map} className="size-full" />
         <div className="absolute inset-0 bg-gradient-to-t from-card via-card/10 to-transparent" />
-        <div className="absolute bottom-2 left-4 text-lg leading-none font-semibold tracking-tight drop-shadow">{info ? (hasMaps && info.map ? prettyMap(info.map) : info.game || GAMES[s.game].name) : "—"}</div>
+        <div className="absolute bottom-2 left-4 text-lg leading-none font-semibold tracking-tight drop-shadow">{info ? (hasMaps && info.map ? prettyMap(info.map, s.game) : info.game || GAMES[s.game].name) : "—"}</div>
         {info && hasMaps && <div className="absolute right-4 bottom-2 font-mono text-[11px] text-muted-foreground">{info.map}</div>}
       </div>
       <CardHeader className="gap-1">

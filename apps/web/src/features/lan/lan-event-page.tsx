@@ -40,7 +40,7 @@ export function LanEventPage() {
     <div className="mx-auto grid max-w-7xl gap-5">
       <LanEventHeader e={e} closed={closed} />
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="flex-wrap">
+        <TabsList className="flex-wrap group-data-horizontal/tabs:h-auto *:h-[26px]">
           <TabsTrigger value="overview">{t("lanx.tabs.overview")}</TabsTrigger>
           <TabsTrigger value="schedule">{t("lanx.tabs.schedule")}</TabsTrigger>
           <TabsTrigger value="calls">{t("lanx.tabs.calls")}</TabsTrigger>

@@ -1,4 +1,4 @@
-import type { GameId } from "@rcon/shared";
+import { GAMES, type GameId, type GameFamily } from "@rcon/shared";
 import catalogJson from "./map-catalog.json";
 
 /** Map pictures exist for the Counter-Strike games only; every other game uses the neutral tile. */
@@ -24,9 +24,18 @@ export function mapImage(game: GameId, map: string | undefined | null): string |
 /** Every map we have a preview for, per game. */
 export const mapCatalog = (game: GameId): string[] => catalog[game] ?? [];
 
-/** "de_dust2" -> "Dust2", "cs_italy" -> "Italy" */
-export function prettyMap(map: string): string {
-  const parts = cleanMapName(map).split("_");
-  const name = parts.length > 1 ? parts.slice(1).join(" ") : parts[0]!;
+/** Games whose map names are plain words: "battle_of_britain" has no "battle" map type, unlike "de_dust2" or "MP_Siege". */
+const WHOLE_NAMES = new Set<GameFamily>(["refractor", "hll", "battleye"]);
+
+/** Map type (de, ctf, MP...) and name, as written by the game. */
+export function mapParts(map: string, game?: GameId): { type: string | null; name: string } {
+  const at = map.indexOf("_");
+  if (at <= 0 || at === map.length - 1 || (game && WHOLE_NAMES.has(GAMES[game].family))) return { type: null, name: map };
+  return { type: map.slice(0, at), name: map.slice(at + 1) };
+}
+
+/** A readable name: de_dust2 -> Dust2, foy_warfare -> Foy warfare (Hell Let Loose). */
+export function prettyMap(map: string, game?: GameId): string {
+  const name = mapParts(cleanMapName(map), game).name.replace(/_/g, " ").trim();
   return name.charAt(0).toUpperCase() + name.slice(1);
 }

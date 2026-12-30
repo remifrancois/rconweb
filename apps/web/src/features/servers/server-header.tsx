@@ -67,18 +67,18 @@ export function ServerHeader({ server }: { server: ServerView }) {
               {server.host}:{server.port}
             </span>
             {info?.name && <span className="truncate">{info.name}</span>}
-            <span>{server.adminPlugin === "none" ? t("servers.pluginNone") : PLUGIN_LABELS[server.adminPlugin]}</span>
+            {module.plugins.length > 1 && <span>{server.adminPlugin === "none" ? t("servers.pluginNone") : PLUGIN_LABELS[server.adminPlugin]}</span>}
             {info?.version && <span className="font-mono text-xs">v{info.version}</span>}
           </div>
         </div>
         {info ? (
-          <div className="flex items-center gap-8">
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
             {module.caps.maps && info.map && (
               <div className="flex items-center gap-3">
                 <MapImage game={server.game} map={info.map} className="size-14 shrink-0 rounded-md border" />
                 <div>
                   <div className="text-xs text-muted-foreground">{t("servers.map")}</div>
-                  <div className="font-medium">{prettyMap(info.map)}</div>
+                  <div className="font-medium">{prettyMap(info.map, server.game)}</div>
                   <div className="font-mono text-[11px] text-muted-foreground">{info.map}</div>
                 </div>
               </div>
