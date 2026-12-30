@@ -11,7 +11,7 @@ export const engineHintsEn = {
   // bf2
   bf2: "",
   // frostbite
-  frostbite: "",
+  frostbite: "The port above is the game port. The admin port is a separate TCP port (usually 47200 for Battlefield 3 and 4, 48888 for Bad Company 2): open it for the panel only. The password is admin.password in Admin/Startup.txt (vars.adminPassword in AdminScripts/startup.txt on Bad Company 2). It is sent hashed, but the rest of the connection is not encrypted.",
   // battleye
   battleye: "",
   // hll
@@ -36,7 +36,7 @@ export const engineHintsFr: Record<keyof typeof engineHintsEn, string> = {
   // bf2
   bf2: "",
   // frostbite
-  frostbite: "",
+  frostbite: "Le port ci-dessus est le port de jeu. Le port d'administration est un port TCP séparé (en général 47200 pour Battlefield 3 et 4, 48888 pour Bad Company 2) : ouvrez-le seulement pour le panneau. Le mot de passe est admin.password dans Admin/Startup.txt (vars.adminPassword dans AdminScripts/startup.txt pour Bad Company 2). Il est envoyé haché, mais le reste de la connexion n'est pas chiffré.",
   // battleye
   battleye: "",
   // hll
