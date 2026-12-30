@@ -2,7 +2,7 @@
 
 The `demo` branch builds a **static demo**: the React app with a browser-side mock API
 (`apps/web/src/demo/`). There is no server, no database and no RCON traffic. A top banner says
-"DEMO ONLY", and anyone can click "Enter demo mode" (that is the demo bypass). Nothing is saved.
+"FOR DEMO ONLY · CANNOT MANAGE SERVERS · DEPLOY LOCALLY OR TO A VPS", and anyone can click "Enter demo mode" (that is the demo bypass). Nothing is saved.
 
 ## Create the app
 
