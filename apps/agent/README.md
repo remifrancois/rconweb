@@ -49,10 +49,10 @@ When the panel and the agent are on different hosts and you don't want a LAN bin
 ## Security model
 
 - TLS 1.2+ with `requestCert` and `rejectUnauthorized`: a client must present a certificate signed by the panel CA. After the handshake, the agent also requires the certificate subject CN to be `rcon-panel` and answers 403 otherwise.
-- The panel pins its CA and accepts the agent only if its certificate CN is `rcon-agent:<agentId>`, so plain IP URLs work without relying on SANs.
+- The panel pins its CA and accepts the agent only if its certificate CN is `rcon-agent:<agentId>` and it is the last one issued for that agent (downloading a new bundle retires the old one), so plain IP URLs work without relying on SANs.
 - No shell is ever used: every process is started with `spawn(cmd, args, { shell: false })`.
 - Every id is validated (`[a-z0-9-]{1,32}`). Launch options are validated: port 1024-65535, max players 1-64, map `[A-Za-z0-9_-.]{1,64}`, each extra argument token `[A-Za-z0-9_-+.:=/,"]+` (shell metacharacters such as `;`, `&`, `|`, `$`, backticks and parentheses are rejected).
-- The file API only reaches the game config area: `cfg/**`, plus `mapcycle.txt` and `motd.txt` for CS 1.6/CSS, and `gamemodes_server.txt` for CS2. Only `.cfg`, `.txt` and `.ini` files up to 1 MB, text only. `..`, absolute paths, drive letters, backslashes and NUL bytes are rejected, and the path is checked again after resolving symlinks, so a symlink pointing outside is refused.
+- The file API only reaches the game config area: `cfg/**`, plus `mapcycle.txt` and `motd.txt` for CS 1.6/CSS, and `gamemodes_server.txt` for CS2. Only `.cfg`, `.txt` and `.ini` files up to 1 MB, text only. `..`, absolute paths, drive letters, backslashes and NUL bytes are rejected, and the path is checked again after resolving symlinks, so a symlink pointing outside (or to nothing) is refused.
 - The GSLT is write-only: it is stored in `instances.json` (mode 0600), returned as `"***"`, masked in console output, and never logged. It is passed on the server command line (`+sv_setsteamaccount`), so local users of the host who can list processes can see it.
 - Deleting an instance's files only removes `<instancesRoot>/<id>` after checking that the resolved path is a direct child of the instances root and not a symlink.
 
@@ -93,7 +93,7 @@ CSS and CS2 get `+sv_setsteamaccount <GSLT>` when a token is set; extra argument
 
 - **Stop**: writes `quit` to the server console, sends SIGTERM to the server's process group after 3 s, then SIGKILL 10 s later (Windows: `child.kill()`).
 - **Auto restart**: when `autoRestart` is on and the server exits without a stop request, it is restarted after 5 s, doubling up to 5 min; the delay resets once a run lasted 10 min. `status.restarts` and `status.lastExit` track this.
-- **Agent shutdown**: on SIGINT/SIGTERM the agent stops every game server cleanly (as above) and terminates running SteamCMD jobs before exiting. Game servers are not restarted automatically when the agent starts again. If the agent is killed with SIGKILL, its game servers keep running and must be stopped by hand.
+- **Agent shutdown**: on SIGINT/SIGTERM the agent stops every game server cleanly (as above) and terminates running SteamCMD jobs before exiting. Game servers are not restarted automatically when the agent starts again. If the agent is killed (SIGKILL, crash), its game servers keep running until it starts again: it then stops them, because it could no longer control them (Linux and macOS; on Windows stop them by hand).
 
 ## Test-only hooks
 

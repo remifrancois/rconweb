@@ -15,7 +15,7 @@ The in-app page `/roadmap` shows a short version of this file. Keep both in sync
 | Quick actions | Change map, Workshop map/collection, restart, warmup, pause, swap teams, bots (add/quota/difficulty/kick), CS2 game mode, password, exec, shutdown |
 | Maps | Stock lists, `maps *` from the server, one-click change level |
 | Broadcast | One command to many servers, per-server result |
-| Security | Local accounts (scrypt), sessions in SQLite, roles admin/operator/viewer, audit log, RCON passwords AES-256-GCM at rest, loopback bind, Host and Origin checks |
+| Security | Local accounts (scrypt), sessions in SQLite, roles admin/operator/viewer, audit log, RCON passwords AES-256-GCM at rest, loopback bind, Host and Origin checks. See the README's security model |
 
 ## Phase 2: Match operations (v0.2, available)
 
@@ -96,7 +96,8 @@ Webhook events added: `lan.schedule`, `lan.matchcall` (enable them in Settings, 
 
 ## Later ideas
 - Containerised agent image with SteamCMD
-- Agent: re-adopt game servers still running after an agent restart; scheduled updates
+- Agent: scheduled updates
+- Two-factor authentication
 - Public read-only tournament page (opt-in, separate from the admin panel)
 - Demo upload/browser
 
