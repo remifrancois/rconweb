@@ -15,7 +15,7 @@
 import crypto from "node:crypto";
 import net from "node:net";
 import { GAMES, type A2SPlayer, type BanEntry, type Player } from "@rcon/shared";
-import { blankInfo, blankPlayer, type Exec, type ProtocolDriver, type RconClient, type ServerInfoResult, type StreamEvent } from "../types.js";
+import { CommandError, blankInfo, blankPlayer, type Exec, type ProtocolDriver, type RconClient, type ServerInfoResult, type StreamEvent } from "../types.js";
 import { FrostbiteDecoder, SEQUENCE_MASK, encodeFrostbite, formatReply, parseReply, quoteWord, splitWords, toInt } from "./frostbite-wire.js";
 
 /** The server is not reading our answers: stop before they pile up in memory. */
@@ -46,7 +46,7 @@ function replyError(words: string[]): Error {
   const code = clean(words[0] ?? "", 100) || "Empty reply";
   const detail = words.slice(1, 6).map((w) => clean(w, 100)).join(" ");
   const why = Object.hasOwn(EXPLAIN, code) ? `: ${EXPLAIN[code]}` : "";
-  return new Error(`${code}${detail ? ` ${detail}` : ""}${why}`);
+  return new CommandError(`${code}${detail ? ` ${detail}` : ""}${why}`);
 }
 
 // ---------------------------------------------------------------- connection
@@ -379,8 +379,8 @@ export class FrostbiteClient implements RconClient {
   async exec(command: string): Promise<string> {
     const words = splitWords(command);
     const name = (words[0] ?? "").toLowerCase();
-    if (!name) throw new Error("Empty command");
-    if (RESERVED.has(name) || (EVENTS.has(name) && words.length > 1)) throw new Error(`The panel handles ${words[0]} itself`);
+    if (!name) throw new CommandError("Empty command");
+    if (RESERVED.has(name) || (EVENTS.has(name) && words.length > 1)) throw new CommandError(`The panel handles ${words[0]} itself`);
     if (ADMIN_PASSWORD.has(name) && words.length === 1) return "The panel does not show the admin password";
     return this.enqueue(() => {
       if (name === "panel.changemap") return this.changeMap(words.slice(1));
@@ -416,7 +416,7 @@ export class FrostbiteClient implements RconClient {
   }
 
   private async changeMap(args: string[]): Promise<string> {
-    if (args.length !== 1 || !args[0]) throw new Error("Usage: panel.changeMap <map>[/<gamemode>]");
+    if (args.length !== 1 || !args[0]) throw new CommandError("Usage: panel.changeMap <map>[/<gamemode>]");
     this.game ??= (await this.run(["version"]))[0] ?? "";
     const wanted = args[0];
     if (this.game === "BFBC2") {
@@ -454,7 +454,7 @@ export class FrostbiteClient implements RconClient {
   private async ban(args: string[]): Promise<string> {
     const [type = "", id = "", minutes = "", reason = ""] = args;
     if (!["guid", "name", "ip"].includes(type) || !id || !/^\d{1,7}$/.test(minutes) || args.length > 4) {
-      throw new Error('Usage: panel.ban guid|name|ip <id> <minutes, 0 = permanent> ["reason"]');
+      throw new CommandError('Usage: panel.ban guid|name|ip <id> <minutes, 0 = permanent> ["reason"]');
     }
     const time = Number(minutes) === 0 ? ["perm"] : ["seconds", String(Number(minutes) * 60)];
     // Whole characters only, within the 80 bytes the game accepts.

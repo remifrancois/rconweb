@@ -2,7 +2,7 @@ import { useNavigate } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, Pencil, Play, RefreshCw, Trash2 } from "lucide-react";
-import { GAMES, PLUGIN_LABELS, joinUrl } from "@rcon/shared";
+import { GAMES, PLUGIN_LABELS, joinUrl, isCounterStrike } from "@rcon/shared";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -95,7 +95,7 @@ export function ServerHeader({ server }: { server: ServerView }) {
           <span className="text-sm text-muted-foreground">{server.status?.error ?? t("servers.offline")}</span>
         )}
         <div className="flex items-center gap-1.5">
-          {module.caps.logs && <LogsToggle serverId={server.id} enabled={!!live.data?.logsEnabled} lastLogAt={live.data?.lastLogAt ?? null} disabled={!server.hasPassword} />}
+          {module.caps.logs && <LogsToggle serverId={server.id} overRcon={!isCounterStrike(server.game)} enabled={!!live.data?.logsEnabled} lastLogAt={live.data?.lastLogAt ?? null} disabled={!server.hasPassword} />}
           <Button variant="outline" size="sm" onClick={() => refresh.mutate()} disabled={refresh.isPending}>
             {refresh.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
             {t("common.refresh")}

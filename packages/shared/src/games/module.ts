@@ -120,6 +120,8 @@ export interface GameModule {
   commands: string[];
   /** Vanilla moderation commands (no admin plugin). */
   moderation: PlayerActionTemplates;
+  /** The server cannot end a ban by itself: the panel doesn't offer a duration. */
+  permanentBansOnly: boolean;
   /** Extra SourceMod group targets valid for this game (e.g. @ct/@t for CS, @red/@blue for TF2). */
   groupTargets: { value: string; label: string }[];
   hints: GameHint[];
@@ -154,6 +156,7 @@ export function defineGame(m: Partial<GameModule> & Pick<GameModule, "id" | "nam
     maps: [],
     commands: [],
     moderation: {},
+    permanentBansOnly: false,
     groupTargets: [],
     hints: [],
     ...m,

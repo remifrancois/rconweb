@@ -8,7 +8,7 @@ import { useCan } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 
-export function LogsToggle({ serverId, enabled, lastLogAt, disabled }: { serverId: number; enabled: boolean; lastLogAt: string | null; disabled: boolean }) {
+export function LogsToggle({ serverId, overRcon, enabled, lastLogAt, disabled }: { serverId: number; overRcon: boolean; enabled: boolean; lastLogAt: string | null; disabled: boolean }) {
   const canOperate = useCan("servers.control", "matches.run");
   const qc = useQueryClient();
   const { t, formatTime } = useT();
@@ -32,7 +32,7 @@ export function LogsToggle({ serverId, enabled, lastLogAt, disabled }: { serverI
         </label>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs">
-        {t("servers.logsTooltip")}
+        {t(overRcon ? "servers.logsTooltipStream" : "servers.logsTooltip")}
         {enabled && <span className="block">{lastLogAt ? t("servers.lastLine", { time: formatTime(lastLogAt) }) : t("servers.noLineYet")}</span>}
       </TooltipContent>
     </Tooltip>

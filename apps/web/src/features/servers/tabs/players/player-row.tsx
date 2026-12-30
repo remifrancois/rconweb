@@ -1,5 +1,5 @@
 import { Bot, MoreHorizontal } from "lucide-react";
-import { GAMES, countryFlag, type Player, type PlayerAction } from "@rcon/shared";
+import { actionFitsPlayer, countryFlag, type Player, type PlayerAction } from "@rcon/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -9,9 +9,10 @@ import { useCan } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { ACTION_META } from "@/features/servers/tabs/players/player-action-dialog";
 
-export function PlayerRow({ p, server, onAction }: { p: Player; server: ServerView; onAction: (a: PlayerAction) => void }) {
+export function PlayerRow({ p, server, showId, onAction }: { p: Player; server: ServerView; showId: boolean; onAction: (a: PlayerAction) => void }) {
   const canOperate = useCan("players.moderate");
   const { t } = useT();
+  const actions = server.playerActions.filter((a) => actionFitsPlayer(server.game, server.adminPlugin, a, p));
   return (
     <TableRow>
       <TableCell className="font-mono text-xs text-muted-foreground">{p.userId ?? "—"}</TableCell>
@@ -38,13 +39,13 @@ export function PlayerRow({ p, server, onAction }: { p: Player; server: ServerVi
           )}
         </span>
       </TableCell>
-      {GAMES[server.game].join === "steam" && <TableCell className="font-mono text-xs">{p.steamId ?? "—"}</TableCell>}
+      {showId && <TableCell className="font-mono text-xs">{p.steamId ?? "—"}</TableCell>}
       <TableCell className="font-mono text-xs">{p.ip ?? "—"}</TableCell>
       <TableCell className="text-right tabular-nums">{p.score ?? "—"}</TableCell>
       <TableCell className="text-right tabular-nums">{p.ping ?? "—"}</TableCell>
       <TableCell className="text-right font-mono text-xs">{p.time ?? "—"}</TableCell>
       <TableCell>
-        {canOperate && p.userId !== null && server.playerActions.length > 0 && (
+        {canOperate && actions.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label={t("players.actionsFor", { name: p.name })}>
@@ -54,8 +55,7 @@ export function PlayerRow({ p, server, onAction }: { p: Player; server: ServerVi
             <DropdownMenuContent align="end">
               <DropdownMenuLabel className="max-w-48 truncate">{p.name}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {server.playerActions
-                .filter((a) => a !== "banip" || p.ip)
+              {actions
                 .map((a) => {
                   const m = ACTION_META[a];
                   return (

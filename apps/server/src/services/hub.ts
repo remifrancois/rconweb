@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { GAMES, queryPort, type BanEntry, type CommandResult, type Player, type PlayersResult, type ServerConfig, type ServerStatus, type WsEvent } from "@rcon/shared";
 import { DRIVERS } from "../protocols/drivers.js";
 import { queryPlayerList, queryServer } from "../protocols/query.js";
-import type { Exec, ProtocolDriver, RconClient, StreamEvent } from "../protocols/types.js";
+import { CommandError, type Exec, type ProtocolDriver, type RconClient, type StreamEvent } from "../protocols/types.js";
 import { redactSecrets } from "../lib/redact.js";
 import type { ServerRepo } from "./repos.js";
 
@@ -246,7 +246,7 @@ export class ServerHub {
     } catch (e) {
       const err = e as Error;
       if (count) this.stats.commandErrors++;
-      this.dropClient(server.id, err);
+      if (!(err instanceof CommandError)) this.dropClient(server.id, err);
       return {
         serverId: server.id,
         ok: false,

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Ban, Crosshair, Flame, Hand, Loader2, MessageCircle, MicOff, PenLine, Radar, Skull, UserX, Vote, VolumeX, Volume2, MessageSquareOff, Mic, MessageSquare } from "lucide-react";
-import { type Player, type PlayerAction } from "@rcon/shared";
+import { GAMES, type Player, type PlayerAction } from "@rcon/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -45,6 +45,7 @@ export function PlayerActionDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const permanentOnly = GAMES[server.game].permanentBansOnly;
   const [reason, setReason] = useState("");
   const [minutes, setMinutes] = useState(30);
   const [damage, setDamage] = useState(0);
@@ -62,7 +63,7 @@ export function PlayerActionDialog({
         ip: p.ip && p.ip !== "loopback" ? p.ip : undefined,
         steamId: p.steamId ?? undefined,
         reason: reason || undefined,
-        minutes,
+        minutes: permanentOnly ? 0 : minutes,
         damage,
         seconds,
         message: message || undefined,
@@ -98,7 +99,8 @@ export function PlayerActionDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
-          {meta.duration && (
+          {meta.duration && permanentOnly && <p className="text-sm text-muted-foreground">{t("players.permanentOnly")}</p>}
+          {meta.duration && !permanentOnly && (
             <div className="grid gap-2">
               <Label htmlFor="minutes">{t("players.duration")}</Label>
               <div className="flex gap-2">

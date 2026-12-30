@@ -13,6 +13,7 @@ export const gbxShared = {
     logs: true, quickActions: true,
   }),
   hints: ["gbx"],
+  permanentBansOnly: true,
   say: 'ChatSendServerMessage "{message}"',
   // `kick`, `ban` and `map` are helpers of the driver. `ban` refuses a duration: the servers have no timed bans.
   moderation: { kick: ['kick "{guid}" "{reason}"'], ban: ['ban "{guid}" {minutes} "{reason}"'] },

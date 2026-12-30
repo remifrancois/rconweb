@@ -5,6 +5,9 @@ export type StreamEvent =
   | { kind: "log"; text: string }
   | { kind: "chat"; name: string; message: string; steamId?: string | null; teamOnly?: boolean };
 
+/** The server answered that a command failed. The connection itself is fine and stays open. */
+export class CommandError extends Error {}
+
 /**
  * One admin connection. A wrong password must reject with a message containing "authentication failed":
  * the hub then stops automatic retries, so the game server doesn't ban the panel.

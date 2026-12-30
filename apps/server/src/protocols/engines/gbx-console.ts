@@ -8,7 +8,7 @@
  * file names use it. Lower-case names (map, maps, kick, ban, unban) are helpers of the panel; they also
  * take a single word without quotes.
  */
-import { MAX_OUTPUT } from "../types.js";
+import { CommandError, MAX_OUTPUT } from "../types.js";
 import { Double, isStruct, type XmlArg, type XmlValue } from "./gbx-xml.js";
 
 const MAX_LINE = 32_768;
@@ -21,9 +21,7 @@ export class Word {
 }
 
 /** The line was wrong, or the server answered "no". The connection is still good. */
-export class GbxRefusal extends Error {
-  readonly answered = true;
-}
+export class GbxRefusal extends CommandError {}
 
 export interface ConsoleCall {
   name: string;

@@ -11,6 +11,9 @@ import { useT } from "@/lib/i18n";
 
 export function BansPanel({ server }: { server: ServerView }) {
   const { t } = useT();
+  // The console commands behind the list, for the games where people know them.
+  const { family } = GAMES[server.game];
+  const lists = family === "minecraft" ? "banlist" : family === "source2" ? "listid" : family === "source" || family === "goldsrc" ? "listid, listip" : null;
   const bans = useQuery({ queryKey: ["bans", server.id], queryFn: () => api.bans(server.id), enabled: server.hasPassword });
   const unban = useMutation({
     mutationFn: (b: { kind: "id" | "ip"; value: string }) => api.unban(server.id, b.kind, b.value),
@@ -26,20 +29,13 @@ export function BansPanel({ server }: { server: ServerView }) {
     <div className="grid gap-3">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          {t("bans.intro")} (
-          {GAMES[server.game].protocol === "minecraft-tcp" ? (
-            <span className="font-mono">banlist</span>
-          ) : (
+          {t("bans.intro")}
+          {lists && (
             <>
-              <span className="font-mono">listid</span>
-              {server.game !== "cs2" && (
-                <>
-                  , <span className="font-mono">listip</span>
-                </>
-              )}
+              {" "}(<span className="font-mono">{lists}</span>)
             </>
           )}
-          ). {GAMES[server.game].protocol !== "minecraft-tcp" && t("bans.pluginNote")}
+          . {GAMES[server.game].plugins.length > 1 && t("bans.pluginNote")}
         </p>
         <Button variant="outline" size="sm" onClick={() => void bans.refetch()} disabled={bans.isFetching}>
           <RefreshCw className={bans.isFetching ? "animate-spin" : ""} /> {t("common.refresh")}

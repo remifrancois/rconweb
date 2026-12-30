@@ -902,6 +902,13 @@ export function supportedPlayerActions(game: GameId, plugin: AdminPlugin): Playe
 }
 
 /** Whether a quick action is offered for a server's game and admin plugin. */
+/** Whether the action's commands can be filled in for this player (some need an id or an address the server didn't give). */
+export function actionFitsPlayer(game: GameId, plugin: AdminPlugin, action: PlayerAction, p: { userId: number | null; steamId: string | null; ip: string | null }): boolean {
+  const text = playerActionTemplates(game, plugin, action)?.join(" ") ?? "";
+  if (!text) return false;
+  return !(text.includes("{userid}") && p.userId === null) && !(/\{(steamid|guid)\}/.test(text) && !p.steamId) && !(text.includes("{ip}") && !p.ip);
+}
+
 export function actionAvailable(action: QuickAction, game: GameId, plugin: AdminPlugin): boolean {
   return !!action.commands[game] && (!action.plugins || action.plugins.includes(plugin));
 }

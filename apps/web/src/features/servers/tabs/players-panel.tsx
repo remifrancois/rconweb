@@ -22,7 +22,9 @@ export function PlayersPanel({ server }: { server: ServerView }) {
 
   const list = players.data?.players ?? [];
   const steam = GAMES[server.game].join === "steam";
-  const cols = steam ? 8 : 7;
+  // Other games have an id of their own (EA GUID, login…), when the server gives it.
+  const showId = steam || list.some((p) => p.steamId);
+  const cols = showId ? 8 : 7;
   const humans = list.filter((p) => !p.bot);
   const bots = list.filter((p) => p.bot);
 
@@ -63,7 +65,7 @@ export function PlayersPanel({ server }: { server: ServerView }) {
             <TableRow>
               <TableHead className="w-14">#</TableHead>
               <TableHead>{t("players.name")}</TableHead>
-              {steam && <TableHead>SteamID</TableHead>}
+              {showId && <TableHead>{steam ? "SteamID" : "ID"}</TableHead>}
               <TableHead>IP</TableHead>
               <TableHead className="text-right">{t("players.score")}</TableHead>
               <TableHead className="text-right">{t("servers.ping")}</TableHead>
@@ -86,7 +88,7 @@ export function PlayersPanel({ server }: { server: ServerView }) {
               </TableRow>
             ) : (
               list.map((p, i) => (
-                <PlayerRow key={`${p.userId ?? "a"}-${p.name}-${i}`} p={p} server={server} onAction={(action) => setPending({ player: p, action })} />
+                <PlayerRow showId={showId} key={`${p.userId ?? "a"}-${p.name}-${i}`} p={p} server={server} onAction={(action) => setPending({ player: p, action })} />
               ))
             )}
           </TableBody>
