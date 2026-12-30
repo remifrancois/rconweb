@@ -112,10 +112,24 @@ Each game is a module (`packages/shared/src/games/<id>.ts`) with its protocol, s
 | Quake Live | getstatus | Status and players (RCON needs ZeroMQ, not supported) |
 | Minecraft Java | Minecraft RCON (TCP), Server List Ping | Status, players, console, kick/ban/pardon/ban-ip, whitelist, op/deop, time, weather, difficulty, gamemode, save-all |
 | Unreal Tournament 99 / 2004 | GameSpy v1 query (port +1 / +10) | Status, map, players (administration in WebAdmin) |
+| QuakeWorld (qwsv, MVDSV, FTE) | QuakeWorld UDP RCON (hashed password on MVDSV and FTE), status | Status, players, console, kick, IP ban, map change, say |
+| Doom 3, Quake 4 | id Tech 4 UDP RCON, getInfo | Status, players, console, kick, map change, restart, say. No ban command, no scores |
+| Medal of Honor: Allied Assault | MoH UDP RCON, getstatus, GameSpy for scores | Status, players, console, kick, map change, restart, say. Bans on OpenMoHAA only, by IP, permanent |
+| Battlefield 1942 | Remote console (TCP 4711), GameSpy | Status, players, console, kick, ban, IP ban, map change, restart, say, live chat |
+| Battlefield 2 | Admin script RCON (TCP 4711), GameSpy 3 | Same; only maps already in the map list, live chat needs ModManager |
+| Battlefield: Bad Company 2, 3, 4 | Frostbite admin protocol (TCP 48888 / 47200) | Status, players, console, kick, ban, slay, private message, map change, restart, join password, say, live chat and events |
+| Arma 3 | BattlEye RCon v2 (UDP), A2S | Status, players, console, kick, ban, IP ban, missions, restart, say, live chat and log |
+| DayZ | BattlEye RCon v2 (UDP), A2S | Same, without mission change or restart |
+| Hell Let Loose | RCON v2 (TCP) | Status, players, console, kick, ban (whole hours), punish, private message, map change, say, live chat and log |
+| Rust | WebRCON (WebSocket), A2S | Status, players, console, kick, ban, kill, say, live chat and log |
+| PunkBuster | UCON (UDP) | Player count, players, console, kick, ban (timed bans are lost at a restart), say, live log |
+| TrackMania Forever, Trackmania (2020) | GBXRemote 2 (TCP 5000) | Status, players, console, kick, permanent ban, map change, restart, join password, say, live chat and events |
 | Warcraft III, Fortnite | none | Tournaments with manual results (Warcraft III map veto) |
 
 ### Scan servers
 Admin page that finds game servers and adds them in one click: "This machine" (127.0.0.1, ports 27000-27200, 27950-27970, UT query 7778-7798/7878-7898, Minecraft 25565-25570), "Local network" (a /24 of this machine's private networks) or a custom private CIDR (/24 or smaller) / IP list. It sends only the public status queries (A2S, Quake getstatus, GameSpy, Minecraft Server List Ping), identifies the game module (Steam app id / folder, Quake Live vs Quake III, UT99 vs UT2004), and marks servers already in the panel. Public addresses are refused; one scan at a time, 6 per minute, audit-logged.
+
+The scan does not look for the engines from QuakeWorld to TrackMania in the table above: add those servers by address.
 
 Only tested against the fake servers in `apps/server/test` and `pnpm demo`.
 

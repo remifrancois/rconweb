@@ -976,6 +976,8 @@ const en = {
       i5: "Warcraft III and Fortnite: tournaments with manual results (map veto for Warcraft III)",
       i6: "The UI hides what a game can't do; match automation, rank, presets and the server manager stay Counter-Strike only",
       i7: "Scan servers: find game servers on this machine or a private network (A2S, Quake, GameSpy, Minecraft queries) and add them in one click",
+      i8: "More engines: QuakeWorld, Doom 3, Quake 4, Medal of Honor: Allied Assault, Battlefield 1942, 2, Bad Company 2, 3 and 4, Arma 3, DayZ, Hell Let Loose, Rust, PunkBuster UCON, TrackMania Forever and Trackmania (2020)",
+      i9: "Console, players and kick everywhere; bans, map change, live chat and logs where the engine allows it. These were only tested against simulated servers",
     },
     p4: {
       title: "Integrations and packaging",
@@ -2199,6 +2201,8 @@ const fr: Messages = {
       i5: "Warcraft III et Fortnite : tournois avec résultats saisis à la main (veto de cartes pour Warcraft III)",
       i6: "L'interface masque ce qu'un jeu ne sait pas faire ; automatisation des matchs, classement, préréglages et gestionnaire de serveurs restent réservés à Counter-Strike",
       i7: "Scanner les serveurs : trouver les serveurs de jeu de cette machine ou d'un réseau privé (requêtes A2S, Quake, GameSpy, Minecraft) et les ajouter en un clic",
+      i8: "Autres moteurs : QuakeWorld, Doom 3, Quake 4, Medal of Honor : Débarquement allié, Battlefield 1942, 2, Bad Company 2, 3 et 4, Arma 3, DayZ, Hell Let Loose, Rust, PunkBuster UCON, TrackMania Forever et Trackmania (2020)",
+      i9: "Console, joueurs et expulsion partout ; bans, changement de carte, chat et logs en direct quand le moteur le permet. Testés uniquement avec des serveurs simulés",
     },
     p4: {
       title: "Intégrations et packaging",

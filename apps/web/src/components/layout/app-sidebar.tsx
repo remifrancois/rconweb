@@ -40,7 +40,7 @@ export function AppSidebar() {
           </div>
           <div className="grid leading-tight group-data-[collapsible=icon]:hidden">
             <span className="font-semibold">RCON Admin</span>
-            <span className="text-xs text-muted-foreground">CS · TF2 · Q3 · Minecraft…</span>
+            <span className="text-xs text-muted-foreground">CS · BF · Rust · Quake…</span>
           </div>
         </Link>
       </SidebarHeader>

@@ -19,7 +19,7 @@ import dgram from "node:dgram";
 import net from "node:net";
 import { GAMES, type A2SPlayer, type Player } from "@rcon/shared";
 import { gameSpyToInfo, joinGameSpyPackets } from "../gamespy.js";
-import { MAX_OUTPUT, type ProtocolDriver, type RconClient, type ServerInfoResult, type StreamEvent } from "../types.js";
+import { CommandError, MAX_OUTPUT, type ProtocolDriver, type RconClient, type ServerInfoResult, type StreamEvent } from "../types.js";
 import {
   cleanLine, decodeText, hasControlChars, parseRefractorBans, parseRefractorPlayers, parseRotation, permanentBan, refractorUnban, rotationMaps, sameMap, splitSay,
 } from "./bf1942-common.js";
@@ -281,8 +281,8 @@ export class Bf1942Client implements RconClient {
   }
 
   async exec(command: string): Promise<string> {
-    if (hasControlChars(command)) throw new Error("Commands cannot contain newlines or control characters");
-    if (Buffer.byteLength(command, "utf8") > MAX_COMMAND_BYTES) throw new Error("Command too long");
+    if (hasControlChars(command)) throw new CommandError("Commands cannot contain newlines or control characters");
+    if (Buffer.byteLength(command, "utf8") > MAX_COMMAND_BYTES) throw new CommandError("Command too long");
     return this.enqueue(async () => {
       await this.connect();
       const change = /^\s*admin\.changeMap\s+"?([A-Za-z0-9_.\-]+)"?\s*$/i.exec(command);

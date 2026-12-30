@@ -38,18 +38,21 @@ Run console commands, change maps, kick or ban players, follow the chat and read
 | QuakeWorld | QuakeWorld (qwsv, MVDSV, FTE) | ✓ | ✓ | by IP | ✓ | – |
 | id Tech 4 | Doom 3, Quake 4 | ✓ | ✓ | – | ✓ | – |
 | Medal of Honor | Medal of Honor: Allied Assault | ✓ | ✓ | by IP, permanent, OpenMoHAA only | ✓ | – |
+| Refractor | Battlefield 1942 | ✓ | ✓ | ✓ | ✓ | chat only |
+| Refractor 2 | Battlefield 2 | ✓ | ✓ | ✓ | ✓ (maps in its list) | chat only, needs ModManager |
 | Frostbite | Battlefield: Bad Company 2, Battlefield 3, Battlefield 4 | ✓ | ✓ | ✓ | ✓ | ✓ |
 | BattlEye | Arma 3 | ✓ | ✓ | ✓ | ✓ (missions) | ✓ |
 | BattlEye | DayZ | ✓ | ✓ | ✓ | – | ✓ |
+| Hell Let Loose | Hell Let Loose | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Rust (WebRCON) | Rust | ✓ | ✓ | ✓ | – | ✓ |
 | PunkBuster UCON | Any game server running PunkBuster | ✓ | ✓ | ✓ | – | log only |
 | TrackMania (GBX) | TrackMania Forever, Trackmania (2020) | ✓ | ✓ | permanent only | ✓ | ✓ |
 | Minecraft | Minecraft Java | ✓ | ✓ | ✓ | – | – |
 
-Battlefield 1942, Battlefield 2, Hell Let Loose and Rust (WebRCON) are being added.
-
 - **Status and players only:** Quake Live, Unreal Tournament 99 and 2004. **Tournaments with results typed in by hand:** Warcraft III, Fortnite.
 - Matches, rank, live scores, config presets and the server manager are for the Counter-Strike games.
-- **Not tried on real servers yet:** QuakeWorld, id Tech 4, Medal of Honor, Frostbite, BattlEye, PunkBuster and TrackMania were only tested against simulated servers. Try them on a test server first, and please [report](https://github.com/remifrancois/rconweb/issues) what you find.
+- **Not tried on real servers yet:** QuakeWorld, id Tech 4, Medal of Honor, all Battlefield games, BattlEye, Hell Let Loose, Rust, PunkBuster and TrackMania were only tested against simulated servers. Try them on a test server first, and please [report](https://github.com/remifrancois/rconweb/issues) what you find.
+- **Scan servers** finds Source, GoldSrc, Quake III, Unreal Tournament and Minecraft servers. Add the others by address.
 - The server form explains what to set up for each engine. [docs/ROADMAP.md](docs/ROADMAP.md) has more detail per game.
 
 ## Requirements
@@ -198,14 +201,14 @@ The panel holds the RCON password of every server, so treat it like a root conso
 - Requests with an unknown `Host` header are rejected (DNS-rebinding protection). Cross-origin writes and WebSocket upgrades are rejected (CSRF protection).
 - Quick-action parameters are validated per type, so a map name or reason can't inject a second console command.
 - Every command, moderation action, login and config change goes to the audit log. RCON passwords, log secrets and Steam tokens are blanked there and in console output.
-- The status poller uses each game's public status query, without a password. PunkBuster and TrackMania have none, so it uses the admin connection there. Automatic jobs (log keeper) skip servers whose last RCON login failed, so the panel won't trip `sv_rcon_maxfailures` bans.
+- The status poller uses each game's public status query, without a password. Hell Let Loose, PunkBuster and TrackMania have none, so it uses the admin connection there. Automatic jobs (log keeper) skip servers whose last RCON login failed, so the panel won't trip `sv_rcon_maxfailures` bans.
 - The log receiver only accepts lines from enabled servers that prove who they are (per-server secret, or source address for CS 1.6). It never accepts commands.
 - Scheduled commands run unattended, so creating them needs its own permission, which the operator and viewer roles don't have. The same goes for the server manager, tournament setup and webhooks.
 - Agents: mutual TLS with a CA private to your panel, pinned on both sides; the agent checks the panel's certificate name and the panel only accepts the last certificate it issued to that agent. No shell is ever used to launch processes, launch arguments are validated, and the file editor is limited to cfg, mapcycle and motd files.
 - Webhook URLs (they contain tokens) are encrypted at rest and never returned to the browser; Discord webhooks must point at discord.com.
 - `/metrics` is off unless `METRICS_TOKEN` is set.
 
-Known limits: there is no two-factor authentication, almost every game sends the RCON password in clear text or weakly protected (it is hashed on Frostbite and modern QuakeWorld servers), so keep RCON on a LAN or a VPN, and anyone who can read `DATA_DIR` can read everything in it.
+Known limits: there is no two-factor authentication, almost every game sends the RCON password in clear text or weakly protected (it is hashed on Battlefield 2, Frostbite and modern QuakeWorld servers), so keep RCON on a LAN or a VPN, and anyone who can read `DATA_DIR` can read everything in it.
 
 Found a vulnerability? See [SECURITY.md](SECURITY.md).
 

@@ -15,7 +15,7 @@ import crypto from "node:crypto";
 import dgram from "node:dgram";
 import net from "node:net";
 import { type A2SPlayer, type Player } from "@rcon/shared";
-import { MAX_OUTPUT, blankInfo, blankPlayer, type ProtocolDriver, type RconClient, type ServerInfoResult, type StreamEvent } from "../types.js";
+import { CommandError, MAX_OUTPUT, blankInfo, blankPlayer, type ProtocolDriver, type RconClient, type ServerInfoResult, type StreamEvent } from "../types.js";
 import {
   cleanLine, decodeText, hasControlChars, isIpv4, isKeyHash, parseRefractorBans, parseRefractorPlayers, parseRotation, permanentBan, refractorUnban, rotationMaps, sameMap, splitSay,
 } from "./bf1942-common.js";
@@ -132,8 +132,8 @@ export class Bf2Client implements RconClient {
   }
 
   async exec(command: string): Promise<string> {
-    if (hasControlChars(command)) throw new Error("Commands cannot contain newlines or control characters");
-    if (Buffer.byteLength(command, "utf8") > MAX_COMMAND_BYTES - "exec ".length) throw new Error("Command too long");
+    if (hasControlChars(command)) throw new CommandError("Commands cannot contain newlines or control characters");
+    if (Buffer.byteLength(command, "utf8") > MAX_COMMAND_BYTES - "exec ".length) throw new CommandError("Command too long");
     return this.enqueue(async () => {
       await this.connect();
       const line = permanentBan(withExec(command));
@@ -158,10 +158,10 @@ export class Bf2Client implements RconClient {
    */
   private async changeMap(map: string): Promise<string> {
     const entry = parseRotation(await this.send("exec mapList.list")).find((e) => sameMap(e.map, map));
-    if (!entry) throw new Error(`${map} is not in the server's map list. Add it first, for example: exec mapList.append ${map} gpm_cq 64`);
+    if (!entry) throw new CommandError(`${map} is not in the server's map list. Add it first, for example: exec mapList.append ${map} gpm_cq 64`);
     await this.send(`exec admin.nextLevel ${entry.index}`);
     const next = /^\D{0,40}(\d{1,6})\b/.exec(await this.send("exec admin.nextLevel"))?.[1];
-    if (Number(next ?? -1) !== entry.index) throw new Error(`The server did not accept ${map} as the next map`);
+    if (Number(next ?? -1) !== entry.index) throw new CommandError(`The server did not accept ${map} as the next map`);
     return (await this.send("exec admin.runNextLevel")).trim();
   }
 
