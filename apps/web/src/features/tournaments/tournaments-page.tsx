@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { GameBadge } from "@/components/shared/server-bits";
 import { FORMAT_LABEL } from "@/features/tournaments/tournament-form-utils";
 import { TournamentFormDialog } from "@/features/tournaments/tournament-form";
+import { useCreateIntent } from "@/features/intro/create-intent";
 import { api } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
@@ -15,6 +16,7 @@ import { useT } from "@/lib/i18n";
 export function TournamentsPage() {
   const isAdmin = useCan("admin");
   const navigate = useNavigate();
+  const create = useCreateIntent();
   const q = useQuery({ queryKey: ["tournaments"], queryFn: api.tournaments });
   const { t: tr, tp } = useT();
 
@@ -27,6 +29,7 @@ export function TournamentsPage() {
         </div>
         {isAdmin && (
           <TournamentFormDialog
+            defaultOpen={create}
             onSaved={(t) => navigate(`/tournaments/${t.id}`)}
             trigger={
               <Button>
