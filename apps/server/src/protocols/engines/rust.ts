@@ -11,16 +11,14 @@
  * Messages with an Identifier of 0 or -1 are the server's own: its log, and chat (Type "Chat", itself JSON).
  *
  * A wrong password gets no answer: the server closes the connection during the handshake. It does the same past 5
- * connections in 5 seconds and, for 5 minutes, to an address that sent 5 wrong passwords. (Something else answering
- * 401, such as a proxy, gets the request twice: Node's own doing, which can't be turned off.)
+ * connections in 5 seconds and, for 5 minutes, to an address that sent 5 wrong passwords.
  *
  * The password is part of the URL. Nothing here puts the URL, or an error that could quote it, in a message.
  */
-import net from "node:net";
 import type { BanEntry, Player } from "@rcon/shared";
 import { queryInfo } from "../a2s.js";
 import { blankPlayer, CommandError, MAX_OUTPUT, type ProtocolDriver, type RconClient, type ServerInfoResult, type StreamEvent } from "../types.js";
-import { type HeldSocket, openWebSocket } from "./rust-socket.js";
+import { type GameSocket, openWebSocket } from "./rust-socket.js";
 
 const MARKER = "rcon.web";
 const MAX_COMMAND_BYTES = 8192;
@@ -65,7 +63,7 @@ export class RustRconClient implements RconClient {
   private readonly url: string;
   private readonly timeoutMs: number;
   private readonly maxOutput: number;
-  private socket: HeldSocket | null = null;
+  private socket: GameSocket | null = null;
   private ready = false;
   private nextId = 1;
   private connecting: Promise<void> | null = null;
@@ -74,7 +72,6 @@ export class RustRconClient implements RconClient {
   private on: ((e: StreamEvent) => void) | null = null;
   /** Counts the calls of close(): a command queued, or a connection started, before one must not go on after it. */
   private closes = 0;
-  private probe: net.Socket | null = null;
 
   constructor(private readonly opts: RustClientOptions) {
     this.url = webRconUrl(opts.host, opts.port, opts.password);
@@ -83,7 +80,7 @@ export class RustRconClient implements RconClient {
   }
 
   get connected(): boolean {
-    return this.ready && this.socket?.ws.readyState === WebSocket.OPEN;
+    return this.ready && this.socket?.open === true;
   }
 
   connect(): Promise<void> {
@@ -96,79 +93,59 @@ export class RustRconClient implements RconClient {
 
   private async open(): Promise<void> {
     this.teardown(new Error("RCON connection closed"));
-    let socket: HeldSocket;
-    try {
-      // A character of a message takes up to 3 bytes.
-      socket = openWebSocket(this.url, this.maxOutput * 8, () => {
-        if (this.socket === socket) this.teardown(new Error("The server sent too much output"));
-      });
-    } catch {
-      throw new Error("Invalid RCON address");
-    }
-    const { ws } = socket;
-    this.socket = socket;
     this.ready = false;
-    const { closes } = this;
-    let timedOut = false;
-    let refused = false;
-    ws.addEventListener("message", (e) => {
-      socket.received();
-      if (this.socket === socket) this.onMessage(e.data);
-    });
-    // The event carries nothing usable, and "close" always follows. Without a listener it would be an uncaught error.
-    ws.addEventListener("error", () => undefined);
-    ws.addEventListener("close", () => {
-      if (this.socket === socket) this.teardown(new Error("RCON connection closed"));
-    });
+    let failure: "refused" | "unreachable" | null = null;
+    let socket: GameSocket | null = null;
     try {
       await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => {
-          timedOut = true;
-          reject(new Error("RCON connection timed out"));
-        }, this.timeoutMs);
-        ws.addEventListener("open", () => {
+        const timer = setTimeout(() => reject(new Error("RCON connection timed out")), this.timeoutMs);
+        const mine = () => socket !== null && this.socket === socket;
+        try {
+          // A character of a message takes up to 3 bytes.
+          socket = openWebSocket(this.url, this.maxOutput * 8, {
+            open: () => {
+              clearTimeout(timer);
+              // Some server versions accept the handshake first and close right after: only an answer proves the password.
+              this.send(null).then(() => resolve(), reject);
+            },
+            message: (text) => {
+              if (mine()) this.onMessage(text);
+            },
+            tooLarge: () => {
+              if (mine()) this.teardown(new Error("The server sent too much output"));
+            },
+            close: (unreachable) => {
+              clearTimeout(timer);
+              // Not when this side ended it: a timeout, or close().
+              if (mine()) {
+                if (!this.ready) failure = unreachable ? "unreachable" : "refused";
+                this.teardown(new Error("RCON connection closed"));
+              }
+              reject(new Error("RCON connection closed"));
+            },
+          });
+        } catch {
           clearTimeout(timer);
-          resolve();
-        });
-        ws.addEventListener("close", () => {
-          clearTimeout(timer);
-          refused = !timedOut && closes === this.closes;
-          reject(new Error("RCON connection closed"));
-        });
-      });
-      // Some server versions accept the handshake first and close right after: only an answer proves the password.
-      await this.send(null).catch((e: Error) => {
-        refused = e.message === "RCON connection closed";
-        throw e;
+          return reject(new Error("Invalid RCON address"));
+        }
+        this.socket = socket;
       });
     } catch (e) {
-      if (this.socket === socket) this.teardown(e as Error);
-      if (refused && (await this.listening())) {
-        throw new Error("RCON authentication failed: the server closed the connection. The password is wrong, or this address is blocked for 5 minutes after 5 wrong passwords");
+      if (socket && this.socket === socket) this.teardown(e as Error);
+      switch (failure as "refused" | "unreachable" | null) {
+        case "refused":
+          throw new Error("RCON authentication failed: the server closed the connection. The password is wrong, or this address is blocked for 5 minutes after 5 wrong passwords");
+        case "unreachable":
+          throw new Error("RCON connection refused: nothing answers at this address and port. Check rcon.port and rcon.web 1");
+        default:
+          throw e;
       }
-      throw refused ? new Error("RCON connection refused: nothing answers at this address and port. Check rcon.port and rcon.web 1") : e;
     }
     this.ready = true;
   }
 
-  /** A failed WebSocket doesn't say why. A port that still accepts connections turned this one down on purpose. */
-  private listening(): Promise<boolean> {
-    return new Promise((resolve) => {
-      const s = net.createConnection({ host: this.opts.host, port: this.opts.port });
-      this.probe = s;
-      const end = (ok: boolean) => {
-        s.destroy();
-        resolve(ok);
-      };
-      s.setTimeout(Math.min(this.timeoutMs, 3000), () => end(false));
-      s.once("connect", () => end(true));
-      s.on("error", () => end(false));
-      s.once("close", () => end(false));
-    });
-  }
-
-  private onMessage(data: unknown): void {
-    if (typeof data !== "string") return this.teardown(new Error("Unexpected data from the server"));
+  private onMessage(data: string | null): void {
+    if (data === null) return this.teardown(new Error("Unexpected data from the server"));
     if (data.length > this.maxOutput * 2) return this.teardown(new Error("The server sent too much output"));
     let m: { Identifier?: unknown; Message?: unknown; Type?: unknown };
     try {
@@ -217,14 +194,14 @@ export class RustRconClient implements RconClient {
   /** Sends a command and the marker that ends its reply; null sends the marker alone. */
   private send(command: string | null): Promise<string> {
     return new Promise<string>((resolve, reject) => {
-      const ws = this.socket?.ws;
-      if (!ws || ws.readyState !== WebSocket.OPEN) return reject(new Error("RCON not connected"));
+      const { socket } = this;
+      if (!socket?.open) return reject(new Error("RCON not connected"));
       if (this.nextId > MAX_IDENTIFIER) this.nextId = 1;
       const id = this.nextId;
       this.nextId += 2;
       const timer = setTimeout(() => this.teardown(new Error("RCON timed out")), this.timeoutMs);
       this.waiting = { id, parts: [], size: 0, resolve, reject, timer };
-      const message = (Identifier: number, Message: string) => ws.send(JSON.stringify({ Identifier, Message, Name: "WebRcon" }));
+      const message = (Identifier: number, Message: string) => socket.send(JSON.stringify({ Identifier, Message, Name: "WebRcon" }));
       if (command !== null) message(id, command);
       message(id + 1, MARKER);
     });
@@ -252,7 +229,6 @@ export class RustRconClient implements RconClient {
   close(): void {
     this.closes++;
     this.on = null;
-    this.probe?.destroy();
     this.teardown(new Error("RCON connection closed by client"));
   }
 }

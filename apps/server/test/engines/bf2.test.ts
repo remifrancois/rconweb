@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import type net from "node:net";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GAMES, queryPort } from "@rcon/shared";
 import { Bf2Client, bf2Driver, parseBf2Status, parseBf2ccPlayers, parseChatBuffer, queryBf2, withExec } from "../../src/protocols/engines/bf2.js";
 import type { StreamEvent } from "../../src/protocols/types.js";
@@ -70,8 +71,10 @@ describe("Battlefield 2 commands", () => {
   it("does not take a late or extra piece for the next answer", async () => {
     const { srv, c } = await setup({ replies: { next: "right" }, raw: { twice: (s) => s.write("one\x04two\x04") } });
     expect(await c.exec("twice")).toBe("one");
+    const { socket } = c as unknown as { socket: net.Socket };
+    const before = socket.bytesRead;
     srv.write("status\x04");
-    await new Promise((r) => setTimeout(r, 20));
+    await vi.waitFor(() => expect(socket.bytesRead).toBe(before + 7));
     expect(await c.exec("next")).toBe("right");
   });
 

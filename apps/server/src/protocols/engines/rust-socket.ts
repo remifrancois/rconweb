@@ -1,59 +1,48 @@
-/**
- * Node's WebSocket with two things it lacks: an immediate close (its own waits for ever for a server that doesn't
- * answer the closing message) and a limit on a message still being received (Node keeps it all in memory first).
- *
- * Both need the TCP socket, which only the diagnostics channel of Node's HTTP client gives. Should a future version
- * stop doing so, the WebSocket still works, without these two.
- */
-import { AsyncLocalStorage } from "node:async_hooks";
-import { subscribe } from "node:diagnostics_channel";
-import net from "node:net";
+/** One WebSocket to a game server, with a size limit and an end that doesn't depend on the server. */
+import { WebSocket } from "ws";
 
-export interface HeldSocket {
-  ws: WebSocket;
-  /** Call for each message received: the size limit counts from the last one. */
-  received(): void;
+/** Time left for the server to answer the closing message. */
+const CLOSE_MS = 250;
+
+export interface GameSocket {
+  readonly open: boolean;
+  send(text: string): void;
   close(): void;
 }
 
-interface Holder {
-  tcp: net.Socket | null;
+export interface GameSocketEvents {
+  open(): void;
+  /** null for binary data. */
+  message(text: string | null): void;
+  tooLarge(): void;
+  /** Once, also when the connection never opened. `unreachable`: nothing accepted the connection. */
+  close(unreachable: boolean): void;
 }
 
-const opening = new AsyncLocalStorage<Holder>();
-let subscribed = false;
-
 /** Throws when the URL is invalid; the error quotes it, so callers must not pass it on. */
-export function openWebSocket(url: string, maxBytes: number, tooLarge: () => void): HeldSocket {
-  if (!subscribed) {
-    subscribed = true;
-    subscribe("undici:client:sendHeaders", (m) => {
-      const holder = opening.getStore();
-      const { socket } = m as { socket?: unknown };
-      if (holder && socket instanceof net.Socket) holder.tcp = socket;
-    });
-  }
-  const holder: Holder = { tcp: null };
-  const ws = opening.run(holder, () => new WebSocket(url));
-  let bytes = 0;
-  ws.addEventListener("open", () => {
-    // Notices a server that vanished while nothing is sent.
-    holder.tcp?.setKeepAlive(true, 30_000);
-    holder.tcp?.on("data", (d: Buffer) => {
-      bytes += d.length;
-      if (bytes > maxBytes) tooLarge();
-    });
+export function openWebSocket(url: string, maxBytes: number, on: GameSocketEvents): GameSocket {
+  const ws = new WebSocket(url, { maxPayload: maxBytes, perMessageDeflate: false });
+  let unreachable = false;
+  ws.on("open", () => {
+    on.open();
   });
+  ws.on("message", (data: Buffer, isBinary: boolean) => on.message(isBinary ? null : data.toString("utf8")));
+  // "close" always follows.
+  ws.on("error", (e: NodeJS.ErrnoException) => {
+    if (e.code === "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH") on.tooLarge();
+    // Set for errors of connect() and of the name lookup, not when a server hangs up.
+    else if (e.syscall === "connect" || e.syscall === "getaddrinfo" || e instanceof AggregateError) unreachable = true;
+  });
+  ws.on("close", () => on.close(unreachable));
   return {
-    ws,
-    received: () => {
-      bytes = 0;
+    get open() {
+      return ws.readyState === WebSocket.OPEN;
     },
+    send: (text) => ws.send(text),
     close() {
-      const waiting = (holder.tcp?.writableLength ?? 0) > 0;
+      if (ws.readyState !== WebSocket.OPEN) return ws.terminate();
       ws.close();
-      if (waiting) holder.tcp?.destroy();
-      else holder.tcp?.destroySoon();
+      setTimeout(() => ws.terminate(), CLOSE_MS).unref();
     },
   };
 }

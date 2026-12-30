@@ -40,8 +40,7 @@ describe("Rust WebRCON connection", () => {
     const e = (await client.exec("status").catch((x: Error) => x)) as Error;
     expect(e.message).toContain("authentication failed");
     for (const s of ["wrong", encodeURIComponent("wrong secret/é"), "ws:"]) expect(`${e.message} ${e.stack} ${String(e.cause)}`.replaceAll("password is wrong", "").replaceAll("wrong passwords", "")).not.toContain(s);
-    // Node repeats a request answered with 401 by itself. Rust doesn't answer that.
-    expect(fake.attempts).toBe(refuse === "401" ? 2 : 1);
+    expect(fake.attempts).toBe(1);
     expect(client.connected).toBe(false);
   });
 
