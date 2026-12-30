@@ -37,7 +37,7 @@ pnpm build
 pnpm start            # http://127.0.0.1:8742
 ```
 
-Open http://127.0.0.1:8742. The first visit asks you to create the admin account.
+Open http://127.0.0.1:8742. The first visit asks you to create the admin account. If the panel can be reached from other machines (`HOST` is not loopback, `PANEL_URL` or `ALLOWED_HOSTS` is set, or it runs in Docker), it also asks for the **setup code** printed in its log at startup.
 
 On an empty panel, a popup then asks what you want to do: start a LAN, start a tournament, or manage a server (pick the game, then enter its IP and RCON password). **Get started** on the dashboard opens it again.
 
@@ -75,6 +75,9 @@ Copy `.env.example` to `.env`.
 | `GEOIP_DB` | – | Path to a MaxMind GeoLite2-Country `.mmdb` for country flags |
 | `METRICS_TOKEN` | – | Enables `GET /metrics` (Prometheus) with `Authorization: Bearer <token>` |
 | `ALLOWED_HOSTS` | – | Extra Host names the panel answers to, comma separated |
+| `PANEL_URL` | – | Public address behind a reverse proxy, e.g. `https://rcon.example.org` |
+| `TRUSTED_PROXIES` | this machine | Proxies whose `X-Forwarded-*` headers are believed (used with `PANEL_URL`) |
+| `RETENTION_DAYS` | `0` | Days of chat, audit log and finished matches to keep. `0` keeps everything |
 
 ### Live logs
 
@@ -91,10 +94,27 @@ The default `127.0.0.1` works when the game servers run on the same machine. For
 ### Docker
 
 ```bash
-docker compose up -d          # http://127.0.0.1:8742
+docker compose up -d                              # http://127.0.0.1:8742
+docker compose logs rcon | grep "Setup code"      # needed to create the admin account
 ```
 
 `compose.yaml` publishes the panel and the log receiver on `127.0.0.1` only and keeps data in the `rcon-data` volume. If game servers on other machines must send logs, publish port 8743 on the Docker host's LAN IP and set `LOG_PUBLIC_ADDRESS` (see the comments in `compose.yaml`).
+
+### Behind an HTTPS reverse proxy (VPS)
+
+An SSH tunnel is the safest way in. If you need a public address, keep `HOST=127.0.0.1`, set `PANEL_URL=https://rcon.example.org` and let a proxy on the same machine handle TLS. With [Caddy](https://caddyserver.com):
+
+```
+rcon.example.org {
+  reverse_proxy 127.0.0.1:8742
+}
+```
+
+Restrict the address to your own IPs or a VPN when you can, and never open port 8742 itself.
+
+### Online demo
+
+`pnpm --filter @rcon/web build:demo` builds a static demo with fake data and no server. [docs/AMPLIFY.md](docs/AMPLIFY.md) explains how to host it.
 
 ## Tournaments
 
@@ -139,18 +159,25 @@ rcon_password "a-long-random-password"
 The panel holds the RCON password of every server, so treat it like a root console.
 
 - It listens on **127.0.0.1 only** by default. To use it from another machine, use an SSH tunnel: `ssh -L 8742:127.0.0.1:8742 you@panel-host`. If you set `HOST` to another address, the panel prints a warning at startup.
-- Local accounts with scrypt-hashed passwords. Sessions are stored in SQLite, with `HttpOnly` and `SameSite=Strict` cookies. Logins are rate-limited.
-- Roles: **admin** (everything), **operator** (console, actions, moderation, broadcast), **viewer** (status and public player list only).
+- The first admin account can only be created with the setup code from the panel's log, unless the panel is reachable from its own machine only.
+- Local accounts with scrypt-hashed passwords; trivial passwords are refused. Sessions are stored in SQLite, with `HttpOnly` and `SameSite=Strict` cookies (`Secure` with an https `PANEL_URL`). They end after 7 days without use and 30 days in any case. Logins are rate-limited.
+- Changing a password or role, deleting a user or signing out ends the matching sessions and their live feeds at once. Everyone can change their own password.
+- Roles: **admin** (everything), **operator** (console, actions, moderation, broadcast), **viewer** (read-only: no console output, raw logs, join passwords or team contacts).
+- Operators can't stop servers, change RCON access, load plugins or create in-game admins from the console. This is a block list against mistakes and obvious bypasses, not a sandbox: only give the operator role to people you trust with your servers.
 - RCON passwords are encrypted with AES-256-GCM. The key lives in `DATA_DIR/secret.key` (mode 600) or in `RCON_SECRET_KEY`. Passwords are never sent back to the browser.
 - Requests with an unknown `Host` header are rejected (DNS-rebinding protection). Cross-origin writes and WebSocket upgrades are rejected (CSRF protection).
 - Quick-action parameters are validated per type, so a map name or reason can't inject a second console command.
-- Every command, moderation action, login and config change goes to the audit log.
+- Every command, moderation action, login and config change goes to the audit log. RCON passwords, log secrets and Steam tokens are blanked there and in console output.
 - The status poller only uses A2S. Automatic jobs (log keeper) skip servers whose last RCON login failed, so the panel won't trip `sv_rcon_maxfailures` bans.
 - The log receiver only accepts lines from enabled servers that prove who they are (per-server secret, or source address for CS 1.6). It never accepts commands.
 - Scheduled commands run unattended, so only admins can create them. The same goes for the server manager, tournaments setup and webhooks.
-- Agents: mutual TLS with a CA private to your panel, pinned on both sides; the agent checks the panel's certificate name and the panel checks the agent's. No shell is ever used to launch processes, launch arguments are validated, and the file editor is limited to cfg, mapcycle and motd files.
+- Agents: mutual TLS with a CA private to your panel, pinned on both sides; the agent checks the panel's certificate name and the panel only accepts the last certificate it issued to that agent. No shell is ever used to launch processes, launch arguments are validated, and the file editor is limited to cfg, mapcycle and motd files.
 - Webhook URLs (they contain tokens) are encrypted at rest and never returned to the browser; Discord webhooks must point at discord.com.
 - `/metrics` is off unless `METRICS_TOKEN` is set.
+
+Known limits: there is no two-factor authentication, CS 1.6 and Quake III send the RCON password in clear text, and anyone who can read `DATA_DIR` can read everything in it.
+
+Found a vulnerability? See [SECURITY.md](SECURITY.md).
 
 ## Project layout
 
@@ -159,10 +186,10 @@ apps/server     Fastify API, RCON/A2S protocols, logs, matches, tournaments, ran
 apps/web        React + Vite + Tailwind CSS v4 + shadcn/ui (English / French)
 apps/agent      Server manager agent for game hosts (SteamCMD, supervision, mTLS)
 packages/shared Types, game profiles, presets, tournament engine, agent API contract
-docs/           Roadmap
+docs/           Roadmap, LAN public page, static demo hosting, credits
 ```
 
-Game-specific commands live in `packages/shared/src/games.ts`. Contributions with better per-game commands are welcome.
+Game-specific commands live in `packages/shared/src/games.ts`. Contributions with better per-game commands are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
@@ -170,10 +197,6 @@ Protocol references: [Valve Source RCON Protocol](https://developer.valvesoftwar
 
 ## License
 
-MIT
+[MIT](LICENSE) for the code. The map pictures in `apps/web/public/maps/` belong to their authors and are not covered by it: see [docs/CREDITS.md](docs/CREDITS.md).
 
-## Local demo bypass
-
-`DEMO_BYPASS=1 pnpm start` skips the first-admin setup: it uses its own data folder (`data-bypass/`, never your real `data/`), creates an admin `demo` (random password) when that folder has no user, and shows the "Enter demo mode" button on the login page. The server refuses to start with this flag unless `HOST` is loopback. Do not use it on a shared or public panel.
-
-Map pictures: see [docs/CREDITS.md](docs/CREDITS.md).
+This project is not affiliated with or endorsed by Valve or any other game publisher.
